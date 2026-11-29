@@ -1,0 +1,114 @@
+// sim_main.cpp — Verilator system testbench for OnionSoC
+//
+// Runs soc_top until the sim-control EXIT register is written or +max_cycles
+// is reached. Also models the board around the chip:
+//   * UART RX line idle-high; UART TX decoded at +uart_div (clocks/bit − 1)
+//     and printed to stdout
+//   * SPI MOSI looped back to MISO (loop-back test of the SPI master)
+//   * GPIO inputs = GPIO outputs rotated by 8 (loop-back for the demo),
+//     except bit 0 which comes from +gpio0 (boot-mode strap, default 0)
+// Exit status: 0 on EXIT code 0, 1 otherwise / timeout.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <memory>
+#include "Vsoc_top.h"
+#include "verilated.h"
+#if VM_TRACE
+#include "verilated_fst_c.h"
+#endif
+#if VM_COVERAGE
+#include "verilated_cov.h"
+#endif
+
+static long plusarg_long(VerilatedContext *ctx, const char *name, long dflt) {
+    const char *m = ctx->commandArgsPlusMatch(name);
+    if (!m || !*m) return dflt;
+    const char *eq = strchr(m, '=');
+    return eq ? strtol(eq + 1, nullptr, 0) : dflt;
+}
+
+int main(int argc, char **argv) {
+    auto ctx = std::make_unique<VerilatedContext>();
+    ctx->commandArgs(argc, argv);
+    auto top = std::make_unique<Vsoc_top>(ctx.get());
+
+    long max_cycles = plusarg_long(ctx.get(), "max_cycles", 20000000);
+    long uart_div   = plusarg_long(ctx.get(), "uart_div", 867);
+    long gpio0      = plusarg_long(ctx.get(), "gpio0", 0);
+
+#if VM_TRACE
+    std::unique_ptr<VerilatedFstC> tfp;
+    if (ctx->commandArgsPlusMatch("wave")[0]) {
+        ctx->traceEverOn(true);
+        tfp = std::make_unique<VerilatedFstC>();
+        top->trace(tfp.get(), 99);
+        tfp->open("wave.fst");
+    }
+#endif
+
+    top->clk = 0;
+    top->rst_ni = 0;
+    top->uart_rx_i = 1;
+    top->gpio_i = 0;
+    top->spi_miso_i = 0;
+
+    // UART TX decoder state
+    int  u_state = 0;          // 0 idle, 1 receiving
+    long u_cnt = 0;
+    int  u_bit = 0;
+    int  u_byte = 0;
+    int  prev_tx = 1;
+
+    long cyc = 0;
+    long exit_at = -1;
+    int  rc = 1;
+    for (; cyc < max_cycles; cyc++) {
+        if (cyc == 10) top->rst_ni = 1;
+        // board model (inputs sampled by the chip at the next edge)
+        top->spi_miso_i = top->spi_mosi_o;
+        uint32_t go = top->gpio_o;
+        top->gpio_i = (((go << 8) | (go >> 24)) & ~1u) | (gpio0 & 1);
+
+        top->clk = 1;
+        top->eval();
+#if VM_TRACE
+        if (tfp) tfp->dump(cyc * 10);
+#endif
+        top->clk = 0;
+        top->eval();
+#if VM_TRACE
+        if (tfp) tfp->dump(cyc * 10 + 5);
+#endif
+        // UART TX decode (sample in the middle of each bit)
+        int tx = top->uart_tx_o;
+        if (u_state == 0) {
+            if (prev_tx == 1 && tx == 0) { u_state = 1; u_cnt = (uart_div + 1) + (uart_div + 1) / 2; u_bit = 0; u_byte = 0; }
+        } else if (--u_cnt == 0) {
+            if (u_bit < 8) { u_byte |= tx << u_bit; u_bit++; u_cnt = uart_div + 1; }
+            else { putchar(u_byte); fflush(stdout); u_state = 0; }
+        }
+        prev_tx = tx;
+
+        if (top->sim_exit_valid && exit_at < 0) {
+            exit_at = cyc;
+            rc = top->sim_exit_code == 0 ? 0 : 1;
+            printf("\n[tb] EXIT code=%u after %ld cycles\n", (unsigned)top->sim_exit_code, cyc);
+        }
+        // let the EXIT store itself retire through WB before stopping
+        if (exit_at >= 0 && cyc >= exit_at + 4) break;
+    }
+    if (exit_at < 0) printf("\n[tb] TIMEOUT after %ld cycles\n", cyc);
+    top->final();
+#if VM_TRACE
+    if (tfp) tfp->close();
+#endif
+#if VM_COVERAGE
+    {
+        const char *cov = ctx->commandArgsPlusMatch("cov");
+        const char *eq = cov ? strchr(cov, '=') : nullptr;
+        ctx->coveragep()->write(eq ? eq + 1 : "coverage.dat");
+    }
+#endif
+    return rc;
+}

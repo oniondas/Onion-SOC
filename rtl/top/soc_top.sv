@@ -1,0 +1,176 @@
+// =============================================================================
+// soc_top.sv — OnionSoC v1 top level
+// -----------------------------------------------------------------------------
+//            ┌──────────── core (RV32IM, 5-stage) ────────────┐
+//            │   I-cache 4 KB            D-cache 4 KB (WB)    │
+//            └──────┬─────────────────────────┬───────────────┘
+//                   │ M1 (AXI-Lite)           │ M0 (AXI-Lite)
+//            ┌──────┴─────────────────────────┴───────┐
+//            │        axil_xbar (RR arbiter + decoder) │
+//            └─┬────┬────┬────┬────┬────┬────┬────┬───┘
+//             ROM SRAM UART GPIO TMR  SPI INTC ACC SIM
+//
+// Single clock domain. The external active-low reset is synchronised
+// (assert asynchronously-safe via 2 flops, de-assert synchronously) and then
+// used as a *synchronous* active-high reset everywhere inside.
+// =============================================================================
+module soc_top #(
+  parameter BOOTROM_FILE = "bootrom.hex"
+) (
+  input  logic        clk,
+  input  logic        rst_ni,
+  // UART
+  input  logic        uart_rx_i,
+  output logic        uart_tx_o,
+  // GPIO
+  input  logic [31:0] gpio_i,
+  output logic [31:0] gpio_o,
+  output logic [31:0] gpio_oe,
+  // SPI
+  output logic        spi_sck_o,
+  output logic        spi_mosi_o,
+  input  logic        spi_miso_i,
+  output logic        spi_cs_n_o,
+  // simulation control (unused in hardware)
+  output logic        sim_exit_valid,
+  output logic [30:0] sim_exit_code
+);
+  // ------------------------------------------------------------ reset sync
+  logic rst_s1, rst;
+  always_ff @(posedge clk) begin
+    rst_s1 <= ~rst_ni;
+    rst    <= rst_s1;
+  end
+
+  // ------------------------------------------------------------ core + caches
+  logic [31:0] ic_addr_next, ic_addr_cur, ic_instr;
+  logic        ic_valid, ic_fault, ic_inval;
+  logic [31:0] dc_addr_next, dc_addr, dc_wdata, dc_rdata;
+  logic        dc_req, dc_we, dc_flush, dc_stall;
+  logic [3:0]  dc_be;
+  logic        irq_msip, irq_mtip, irq_meip;
+  logic [63:0] mtime;
+
+  core u_core (
+    .clk, .rst,
+    .ic_addr_next, .ic_addr_cur, .ic_valid, .ic_instr, .ic_fault,
+    .ic_invalidate (ic_inval),
+    .dc_addr_next, .dc_req, .dc_we, .dc_be, .dc_addr, .dc_wdata, .dc_flush,
+    .dc_rdata, .dc_stall,
+    .irq_msip, .irq_mtip, .irq_meip, .mtime
+  );
+
+  localparam int NM = 2;
+  localparam int NS = 9;
+  // master 0 = D-cache, master 1 = I-cache
+  logic [NM-1:0]    m_awvalid, m_awready, m_wvalid, m_wready, m_bvalid, m_bready;
+  logic [NM-1:0]    m_arvalid, m_arready, m_rvalid, m_rready;
+  logic [NM*32-1:0] m_awaddr, m_wdata, m_araddr, m_rdata;
+  logic [NM*4-1:0]  m_wstrb;
+  logic [NM*2-1:0]  m_bresp, m_rresp;
+
+  icache u_icache (
+    .clk, .rst,
+    .addr_next (ic_addr_next), .addr_cur (ic_addr_cur),
+    .valid (ic_valid), .instr (ic_instr), .fault (ic_fault), .invalidate (ic_inval),
+    .m_arvalid (m_arvalid[1]), .m_arready (m_arready[1]), .m_araddr (m_araddr[63:32]),
+    .m_rvalid  (m_rvalid[1]),  .m_rready  (m_rready[1]),  .m_rdata  (m_rdata[63:32]),
+    .m_rresp   (m_rresp[3:2])
+  );
+  assign m_awvalid[1] = 1'b0;
+  assign m_awaddr[63:32] = 32'd0;
+  assign m_wvalid[1]  = 1'b0;
+  assign m_wdata[63:32] = 32'd0;
+  assign m_wstrb[7:4] = 4'd0;
+  assign m_bready[1]  = 1'b1;
+
+  dcache u_dcache (
+    .clk, .rst,
+    .addr_next (dc_addr_next), .req (dc_req), .we (dc_we), .be (dc_be),
+    .addr (dc_addr), .wdata (dc_wdata), .flush (dc_flush),
+    .rdata (dc_rdata), .stall (dc_stall),
+    .m_awvalid (m_awvalid[0]), .m_awready (m_awready[0]), .m_awaddr (m_awaddr[31:0]),
+    .m_wvalid  (m_wvalid[0]),  .m_wready  (m_wready[0]),  .m_wdata  (m_wdata[31:0]),
+    .m_wstrb   (m_wstrb[3:0]),
+    .m_bvalid  (m_bvalid[0]),  .m_bready  (m_bready[0]),  .m_bresp  (m_bresp[1:0]),
+    .m_arvalid (m_arvalid[0]), .m_arready (m_arready[0]), .m_araddr (m_araddr[31:0]),
+    .m_rvalid  (m_rvalid[0]),  .m_rready  (m_rready[0]),  .m_rdata  (m_rdata[31:0]),
+    .m_rresp   (m_rresp[1:0])
+  );
+
+  // ------------------------------------------------------------ interconnect
+  localparam logic [NS*32-1:0] SLV_BASE = {
+    32'h2000_F000,   // 8 simctrl
+    32'h2000_5000,   // 7 accel
+    32'h2000_4000,   // 6 intc
+    32'h2000_3000,   // 5 spi
+    32'h2000_2000,   // 4 timer
+    32'h2000_1000,   // 3 gpio
+    32'h2000_0000,   // 2 uart
+    32'h1000_0000,   // 1 sram
+    32'h0000_0000    // 0 rom
+  };
+  localparam logic [NS*32-1:0] SLV_MASK = {
+    {7{32'hFFFF_F000}},
+    32'hFFFF_0000,   // sram 64 KB
+    32'hFFFF_F000    // rom 4 KB
+  };
+
+  logic [NS-1:0]    s_awvalid, s_awready, s_wvalid, s_wready, s_bvalid, s_bready;
+  logic [NS-1:0]    s_arvalid, s_arready, s_rvalid, s_rready;
+  logic [31:0]      s_awaddr, s_wdata, s_araddr;
+  logic [3:0]       s_wstrb;
+  logic [NS*32-1:0] s_rdata;
+  logic [NS*2-1:0]  s_bresp, s_rresp;
+
+  axil_xbar #(.NM(NM), .NS(NS), .SLV_BASE(SLV_BASE), .SLV_MASK(SLV_MASK)) u_xbar (
+    .clk, .rst,
+    .m_awvalid, .m_awready, .m_awaddr, .m_wvalid, .m_wready, .m_wdata, .m_wstrb,
+    .m_bvalid, .m_bready, .m_bresp, .m_arvalid, .m_arready, .m_araddr,
+    .m_rvalid, .m_rready, .m_rdata, .m_rresp,
+    .s_awvalid, .s_awready, .s_awaddr, .s_wvalid, .s_wready, .s_wdata, .s_wstrb,
+    .s_bvalid, .s_bready, .s_bresp, .s_arvalid, .s_arready, .s_araddr,
+    .s_rvalid, .s_rready, .s_rdata, .s_rresp
+  );
+
+  // ------------------------------------------------------------ slaves
+  logic [NS-1:0]    r_req, r_we;
+  logic [NS*32-1:0] r_addr, r_wdata, r_rdata;
+  logic [NS*4-1:0]  r_wstrb;
+
+  for (genvar s = 0; s < NS; s++) begin : g_bridge
+    axil_reg_bridge u_br (
+      .clk, .rst,
+      .s_awvalid (s_awvalid[s]), .s_awready (s_awready[s]), .s_awaddr (s_awaddr),
+      .s_wvalid  (s_wvalid[s]),  .s_wready  (s_wready[s]),  .s_wdata  (s_wdata),
+      .s_wstrb   (s_wstrb),
+      .s_bvalid  (s_bvalid[s]),  .s_bready  (s_bready[s]),  .s_bresp  (s_bresp[s*2 +: 2]),
+      .s_arvalid (s_arvalid[s]), .s_arready (s_arready[s]), .s_araddr (s_araddr),
+      .s_rvalid  (s_rvalid[s]),  .s_rready  (s_rready[s]),  .s_rdata  (s_rdata[s*32 +: 32]),
+      .s_rresp   (s_rresp[s*2 +: 2]),
+      .reg_req   (r_req[s]), .reg_we (r_we[s]), .reg_addr (r_addr[s*32 +: 32]),
+      .reg_wdata (r_wdata[s*32 +: 32]), .reg_wstrb (r_wstrb[s*4 +: 4]),
+      .reg_rdata (r_rdata[s*32 +: 32])
+    );
+  end
+
+`define SLV(i) .reg_req(r_req[i]), .reg_we(r_we[i]), .reg_addr(r_addr[i*32 +: 32]), \
+               .reg_wdata(r_wdata[i*32 +: 32]), .reg_wstrb(r_wstrb[i*4 +: 4]),      \
+               .reg_rdata(r_rdata[i*32 +: 32])
+
+  logic irq_uart, irq_gpio, irq_spi, irq_acc;
+
+  bootrom #(.INIT_FILE(BOOTROM_FILE)) u_rom (.clk, `SLV(0));
+  sram    u_sram  (.clk, `SLV(1));
+  uart    u_uart  (.clk, .rst, `SLV(2), .irq(irq_uart), .rx_i(uart_rx_i), .tx_o(uart_tx_o));
+  gpio    u_gpio  (.clk, .rst, `SLV(3), .irq(irq_gpio), .gpio_i, .gpio_o, .gpio_oe);
+  timer   u_timer (.clk, .rst, `SLV(4), .mtip(irq_mtip), .msip(irq_msip), .mtime);
+  spi     u_spi   (.clk, .rst, `SLV(5), .irq(irq_spi), .sck_o(spi_sck_o), .mosi_o(spi_mosi_o),
+                   .miso_i(spi_miso_i), .cs_n_o(spi_cs_n_o));
+  intc #(.NSRC(8)) u_intc (.clk, .rst, `SLV(6),
+                   .src({3'b0, irq_acc, irq_spi, irq_gpio, irq_uart, 1'b0}), .meip(irq_meip));
+  mac_accel u_acc (.clk, .rst, `SLV(7), .irq(irq_acc));
+  simctrl u_sim   (.clk, .rst, `SLV(8), .exit_valid(sim_exit_valid), .exit_code(sim_exit_code));
+
+`undef SLV
+endmodule

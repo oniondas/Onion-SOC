@@ -1,0 +1,141 @@
+// =============================================================================
+// onion_pkg.sv — shared types and constants for the OnionSoC RV32IM core
+// -----------------------------------------------------------------------------
+// Every encoding here comes straight from the RISC-V Unprivileged ISA (v20191213)
+// and Privileged ISA (v20211203) tables. Nothing is derived from any other core.
+// =============================================================================
+package onion_pkg;
+
+  // ---------------------------------------------------------------- opcodes
+  localparam logic [6:0] OPC_LUI    = 7'b0110111;
+  localparam logic [6:0] OPC_AUIPC  = 7'b0010111;
+  localparam logic [6:0] OPC_JAL    = 7'b1101111;
+  localparam logic [6:0] OPC_JALR   = 7'b1100111;
+  localparam logic [6:0] OPC_BRANCH = 7'b1100011;
+  localparam logic [6:0] OPC_LOAD   = 7'b0000011;
+  localparam logic [6:0] OPC_STORE  = 7'b0100011;
+  localparam logic [6:0] OPC_OPIMM  = 7'b0010011;
+  localparam logic [6:0] OPC_OP     = 7'b0110011;
+  localparam logic [6:0] OPC_FENCE  = 7'b0001111;
+  localparam logic [6:0] OPC_SYSTEM = 7'b1110011;
+
+  localparam logic [31:0] NOP_INSTR = 32'h0000_0013;   // addi x0,x0,0
+
+  // ---------------------------------------------------------------- ALU ops
+  typedef enum logic [3:0] {
+    ALU_ADD  = 4'd0,
+    ALU_SUB  = 4'd1,
+    ALU_SLL  = 4'd2,
+    ALU_SLT  = 4'd3,
+    ALU_SLTU = 4'd4,
+    ALU_XOR  = 4'd5,
+    ALU_SRL  = 4'd6,
+    ALU_SRA  = 4'd7,
+    ALU_OR   = 4'd8,
+    ALU_AND  = 4'd9,
+    ALU_PASSB= 4'd10
+  } alu_op_e;
+
+  // ---------------------------------------------------------------- MDU ops (= funct3)
+  typedef enum logic [2:0] {
+    MDU_MUL    = 3'd0,
+    MDU_MULH   = 3'd1,
+    MDU_MULHSU = 3'd2,
+    MDU_MULHU  = 3'd3,
+    MDU_DIV    = 3'd4,
+    MDU_DIVU   = 3'd5,
+    MDU_REM    = 3'd6,
+    MDU_REMU   = 3'd7
+  } mdu_op_e;
+
+  typedef enum logic [1:0] { SRCA_RS1 = 2'd0, SRCA_PC = 2'd1, SRCA_ZERO = 2'd2 } srca_e;
+  typedef enum logic [0:0] { SRCB_RS2 = 1'b0, SRCB_IMM = 1'b1 } srcb_e;
+  typedef enum logic [2:0] { WB_ALU = 3'd0, WB_PC4 = 3'd1, WB_CSR = 3'd2,
+                             WB_MDU = 3'd3, WB_MEM = 3'd4 } wbsel_e;
+
+  // CSR operation (funct3[1:0])
+  typedef enum logic [1:0] { CSR_NONE = 2'd0, CSR_RW = 2'd1, CSR_RS = 2'd2, CSR_RC = 2'd3 } csr_op_e;
+
+  // ---------------------------------------------------------------- decoded control
+  typedef struct packed {
+    alu_op_e     alu_op;
+    srca_e       src_a;
+    srcb_e       src_b;
+    logic [31:0] imm;
+    logic        rf_we;
+    logic [4:0]  rd;
+    logic [4:0]  rs1;
+    logic [4:0]  rs2;
+    logic        use_rs1;
+    logic        use_rs2;
+    logic        is_load;
+    logic        is_store;
+    logic [1:0]  mem_size;     // 0=byte 1=half 2=word
+    logic        mem_unsigned;
+    logic        is_branch;
+    logic        is_jal;
+    logic        is_jalr;
+    logic [2:0]  funct3;
+    logic        is_mdu;
+    mdu_op_e     mdu_op;
+    csr_op_e     csr_op;       // CSR_NONE when not a CSR instruction
+    logic        csr_imm;      // use zimm (rs1 field) instead of rs1 value
+    logic        csr_wr;       // instruction actually writes the CSR
+    logic [11:0] csr_addr;
+    logic        is_ecall;
+    logic        is_ebreak;
+    logic        is_mret;
+    logic        is_fencei;
+    logic        illegal;
+    wbsel_e      wb_sel;
+  } ctrl_t;
+
+  // ---------------------------------------------------------------- CSR addresses
+  localparam logic [11:0] CSR_MSTATUS   = 12'h300;
+  localparam logic [11:0] CSR_MISA      = 12'h301;
+  localparam logic [11:0] CSR_MIE       = 12'h304;
+  localparam logic [11:0] CSR_MTVEC     = 12'h305;
+  localparam logic [11:0] CSR_MSCRATCH  = 12'h340;
+  localparam logic [11:0] CSR_MEPC      = 12'h341;
+  localparam logic [11:0] CSR_MCAUSE    = 12'h342;
+  localparam logic [11:0] CSR_MTVAL     = 12'h343;
+  localparam logic [11:0] CSR_MIP       = 12'h344;
+  localparam logic [11:0] CSR_MCYCLE    = 12'hB00;
+  localparam logic [11:0] CSR_MINSTRET  = 12'hB02;
+  localparam logic [11:0] CSR_MCYCLEH   = 12'hB80;
+  localparam logic [11:0] CSR_MINSTRETH = 12'hB82;
+  localparam logic [11:0] CSR_CYCLE     = 12'hC00;
+  localparam logic [11:0] CSR_TIME      = 12'hC01;
+  localparam logic [11:0] CSR_INSTRET   = 12'hC02;
+  localparam logic [11:0] CSR_CYCLEH    = 12'hC80;
+  localparam logic [11:0] CSR_TIMEH     = 12'hC81;
+  localparam logic [11:0] CSR_INSTRETH  = 12'hC82;
+  localparam logic [11:0] CSR_MVENDORID = 12'hF11;
+  localparam logic [11:0] CSR_MARCHID   = 12'hF12;
+  localparam logic [11:0] CSR_MIMPID    = 12'hF13;
+  localparam logic [11:0] CSR_MHARTID   = 12'hF14;
+
+  // exception causes (mcause, interrupt bit clear)
+  localparam logic [4:0] EXC_IADDR_MISALIGN = 5'd0;
+  localparam logic [4:0] EXC_IACCESS        = 5'd1;
+  localparam logic [4:0] EXC_ILLEGAL        = 5'd2;
+  localparam logic [4:0] EXC_BREAKPOINT     = 5'd3;
+  localparam logic [4:0] EXC_LADDR_MISALIGN = 5'd4;
+  localparam logic [4:0] EXC_SADDR_MISALIGN = 5'd6;
+  localparam logic [4:0] EXC_ECALL_M        = 5'd11;
+  // interrupt causes
+  localparam logic [4:0] IRQ_MSI = 5'd3;
+  localparam logic [4:0] IRQ_MTI = 5'd7;
+  localparam logic [4:0] IRQ_MEI = 5'd11;
+
+  // ---------------------------------------------------------------- memory map
+  localparam logic [31:0] RESET_PC  = 32'h0000_0000;
+  localparam logic [31:0] ROM_BASE  = 32'h0000_0000;
+  localparam logic [31:0] SRAM_BASE = 32'h1000_0000;
+
+  // Cacheable = top nibble 0x0 (ROM) or 0x1 (SRAM)
+  function automatic logic is_cacheable(input logic [31:0] a);
+    return (a[31:29] == 3'b000);
+  endfunction
+
+endpackage

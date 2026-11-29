@@ -1,0 +1,321 @@
+"""
+OnionSoC instruction-set simulator (golden reference for the whole core).
+
+Architectural, not cycle-accurate. It executes RV32IM + Zicsr + machine-mode traps and
+produces a retirement trace in exactly the format the RTL trace writer uses:
+
+    <pc> <insn> <rd> <wdata>      (hex, rd=0 means no register write)
+
+so that `scripts/trace_compare.py` can diff the two line by line.
+
+Memory: Boot ROM 4 KB @0x0, SRAM 64 KB @0x1000_0000, sim-control @0x2000_F000
+(EXIT/PUTC). Other peripheral accesses read as 0 / are ignored — programs used
+for lock-step comparison must not depend on peripheral timing.
+"""
+import sys
+import argparse
+from rv32 import u32, s32, sext, alu, mdu, branch_taken, MASK32
+
+ROM_BASE, ROM_SIZE = 0x0000_0000, 4 * 1024
+RAM_BASE, RAM_SIZE = 0x1000_0000, 64 * 1024
+SIMCTRL = 0x2000_F000
+
+# CSR addresses
+CSR = dict(mstatus=0x300, misa=0x301, mie=0x304, mtvec=0x305, mscratch=0x340, mepc=0x341,
+           mcause=0x342, mtval=0x343, mip=0x344, mcycle=0xB00, minstret=0xB02,
+           mcycleh=0xB80, minstreth=0xB82, cycle=0xC00, time=0xC01, instret=0xC02,
+           cycleh=0xC80, timeh=0xC81, instreth=0xC82, mvendorid=0xF11, marchid=0xF12,
+           mimpid=0xF13, mhartid=0xF14)
+MISA_VAL = (1 << 30) | (1 << 8) | (1 << 12)   # MXL=1 (32-bit), I, M
+
+
+class Trap(Exception):
+    def __init__(self, cause, tval=0):
+        self.cause, self.tval = cause, tval
+
+
+class ISS:
+    def __init__(self):
+        self.x = [0] * 32
+        self.pc = ROM_BASE
+        self.rom = bytearray(ROM_SIZE)
+        self.ram = bytearray(RAM_SIZE)
+        self.mstatus_mie = 0
+        self.mstatus_mpie = 0
+        self.csr = {k: 0 for k in ("mie", "mtvec", "mscratch", "mepc", "mcause", "mtval")}
+        self.mip_ext = 0          # externally driven pending bits (unused in lockstep runs)
+        self.cycle = 0
+        self.instret = 0
+        self.exit_code = None
+        self.console = []
+        self.trace = []
+
+    # ------------------------------------------------------------------ memory
+    def load_hex(self, path, base):
+        """$readmemh-style word file (one 32-bit word per line) loaded at base."""
+        mem, off = (self.rom, ROM_BASE) if base < RAM_BASE else (self.ram, RAM_BASE)
+        addr = base - off
+        for line in open(path):
+            line = line.split("//")[0].strip()
+            if not line:
+                continue
+            if line.startswith("@"):
+                addr = int(line[1:], 16) * 4
+                continue
+            w = int(line, 16)
+            mem[addr:addr + 4] = w.to_bytes(4, "little")
+            addr += 4
+
+    def _region(self, addr):
+        if ROM_BASE <= addr < ROM_BASE + ROM_SIZE:
+            return self.rom, addr - ROM_BASE
+        if RAM_BASE <= addr < RAM_BASE + RAM_SIZE:
+            return self.ram, addr - RAM_BASE
+        return None, 0
+
+    def read(self, addr, size, cause):
+        if addr % size:
+            raise Trap(4 if cause == 5 else cause, addr)   # misaligned load
+        mem, off = self._region(addr)
+        if mem is None:
+            return 0                     # peripherals read 0 in the ISS
+        return int.from_bytes(mem[off:off + size], "little")
+
+    def write(self, addr, size, val):
+        if addr % size:
+            raise Trap(6, addr)
+        if addr == SIMCTRL:
+            if val & 1:
+                self.exit_code = val >> 1
+            return
+        if addr == SIMCTRL + 4:
+            self.console.append(chr(val & 0xFF))
+            return
+        mem, off = self._region(addr)
+        if mem is None or mem is self.rom:
+            return
+        mem[off:off + size] = (val & ((1 << (8 * size)) - 1)).to_bytes(size, "little")
+
+    def fetch(self, addr):
+        if addr & 3:
+            raise Trap(0, addr)
+        mem, off = self._region(addr)
+        if mem is None:
+            raise Trap(1, addr)
+        return int.from_bytes(mem[off:off + 4], "little")
+
+    # ------------------------------------------------------------------ CSRs
+    def csr_read(self, a):
+        if a == CSR["mstatus"]:
+            return (self.mstatus_mie << 3) | (self.mstatus_mpie << 7) | (3 << 11)
+        if a == CSR["misa"]:
+            return MISA_VAL
+        if a == CSR["mip"]:
+            return self.mip_ext
+        for k in ("mie", "mtvec", "mscratch", "mepc", "mcause", "mtval"):
+            if a == CSR[k]:
+                return self.csr[k]
+        if a in (CSR["mcycle"], CSR["cycle"]):
+            return self.cycle & MASK32
+        if a in (CSR["mcycleh"], CSR["cycleh"]):
+            return self.cycle >> 32
+        if a in (CSR["minstret"], CSR["instret"]):
+            return self.instret & MASK32
+        if a in (CSR["minstreth"], CSR["instreth"]):
+            return self.instret >> 32
+        if a in (CSR["time"], CSR["timeh"]):
+            return 0
+        if a in (CSR["mvendorid"], CSR["marchid"], CSR["mhartid"]):
+            return 0
+        if a == CSR["mimpid"]:
+            return 1
+        raise Trap(2)
+
+    def csr_write(self, a, v):
+        if (a >> 10) == 3:               # read-only CSR space
+            raise Trap(2)
+        if a == CSR["mstatus"]:
+            self.mstatus_mie = (v >> 3) & 1
+            self.mstatus_mpie = (v >> 7) & 1
+        elif a == CSR["mie"]:
+            self.csr["mie"] = v & 0x888
+        elif a == CSR["mtvec"]:
+            self.csr["mtvec"] = v & ~2 & MASK32          # modes 0 and 1 only
+        elif a == CSR["mepc"]:
+            self.csr["mepc"] = v & ~3 & MASK32
+        elif a in (CSR["mscratch"], CSR["mcause"], CSR["mtval"]):
+            self.csr[{CSR["mscratch"]: "mscratch", CSR["mcause"]: "mcause",
+                      CSR["mtval"]: "mtval"}[a]] = v
+        elif a == CSR["mcycle"]:
+            self.cycle = (self.cycle & ~MASK32) | v
+        elif a == CSR["mcycleh"]:
+            self.cycle = (self.cycle & MASK32) | (v << 32)
+        elif a == CSR["minstret"]:
+            self.instret = (self.instret & ~MASK32) | v
+        elif a == CSR["minstreth"]:
+            self.instret = (self.instret & MASK32) | (v << 32)
+        elif a in (CSR["misa"], CSR["mip"]):
+            pass                          # WARL, ignored
+        else:
+            raise Trap(2)
+
+    def take_trap(self, cause, tval, interrupt=False):
+        self.csr["mepc"] = self.pc
+        self.csr["mcause"] = ((1 << 31) | cause) if interrupt else cause
+        self.csr["mtval"] = tval
+        self.mstatus_mpie, self.mstatus_mie = self.mstatus_mie, 0
+        base = self.csr["mtvec"] & ~3
+        if interrupt and (self.csr["mtvec"] & 1):
+            self.pc = u32(base + 4 * cause)
+        else:
+            self.pc = base
+
+    # ------------------------------------------------------------------ execute
+    def step(self):
+        pc = self.pc
+        insn = 0
+        try:
+            insn = self.fetch(pc)
+            rd, wdata, next_pc = self.execute(insn, pc)
+        except Trap as t:
+            self.take_trap(t.cause, insn if t.cause == 2 else t.tval)
+            self.cycle += 1
+            return
+        if rd:
+            self.x[rd] = u32(wdata)
+        self.trace.append(f"{pc:08x} {insn:08x} {rd:02d} {u32(wdata) if rd else 0:08x}")
+        self.pc = next_pc
+        self.instret += 1
+        self.cycle += 1
+
+    def execute(self, insn, pc):
+        op = insn & 0x7F
+        rd = (insn >> 7) & 31
+        f3 = (insn >> 12) & 7
+        rs1 = (insn >> 15) & 31
+        rs2 = (insn >> 20) & 31
+        f7 = insn >> 25
+        a, b = self.x[rs1], self.x[rs2]
+        imm_i = sext(insn >> 20, 12)
+        imm_s = sext(((insn >> 25) << 5) | ((insn >> 7) & 31), 12)
+        imm_b = sext((((insn >> 31) & 1) << 12) | (((insn >> 7) & 1) << 11) |
+                     (((insn >> 25) & 0x3F) << 5) | (((insn >> 8) & 0xF) << 1), 13)
+        imm_u = insn & 0xFFFFF000
+        imm_j = sext((((insn >> 31) & 1) << 20) | (((insn >> 12) & 0xFF) << 12) |
+                     (((insn >> 20) & 1) << 11) | (((insn >> 21) & 0x3FF) << 1), 21)
+        npc = u32(pc + 4)
+        if op == 0x37:                                   # LUI
+            return rd, imm_u, npc
+        if op == 0x17:                                   # AUIPC
+            return rd, u32(pc + imm_u), npc
+        if op == 0x6F:                                   # JAL
+            t = u32(pc + imm_j)
+            if t & 3:
+                raise Trap(0, t)
+            return rd, npc, t
+        if op == 0x67 and f3 == 0:                       # JALR
+            t = u32(a + imm_i) & ~1
+            if t & 3:
+                raise Trap(0, t)
+            return rd, npc, t
+        if op == 0x63 and f3 not in (2, 3):              # branches
+            if branch_taken(f3, a, b):
+                t = u32(pc + imm_b)
+                if t & 3:
+                    raise Trap(0, t)
+                return 0, 0, t
+            return 0, 0, npc
+        if op == 0x03 and f3 in (0, 1, 2, 4, 5):         # loads
+            addr = u32(a + imm_i)
+            size = {0: 1, 1: 2, 2: 4, 4: 1, 5: 2}[f3]
+            v = self.read(addr, size, 4)
+            if f3 == 0:
+                v = sext(v, 8)
+            elif f3 == 1:
+                v = sext(v, 16)
+            return rd, v, npc
+        if op == 0x23 and f3 in (0, 1, 2):               # stores
+            addr = u32(a + imm_s)
+            self.write(addr, 1 << f3, b)
+            return 0, 0, npc
+        if op == 0x13:                                   # OP-IMM
+            if f3 == 1:
+                if f7 != 0:
+                    raise Trap(2, insn)
+                return rd, alu("SLL", a, rs2), npc
+            if f3 == 5:
+                if f7 == 0:
+                    return rd, alu("SRL", a, rs2), npc
+                if f7 == 0x20:
+                    return rd, alu("SRA", a, rs2), npc
+                raise Trap(2, insn)
+            name = {0: "ADD", 2: "SLT", 3: "SLTU", 4: "XOR", 6: "OR", 7: "AND"}[f3]
+            return rd, alu(name, a, imm_i), npc
+        if op == 0x33:                                   # OP
+            if f7 == 1:
+                return rd, mdu(["MUL", "MULH", "MULHSU", "MULHU", "DIV", "DIVU",
+                                "REM", "REMU"][f3], a, b), npc
+            table = {(0, 0): "ADD", (0, 0x20): "SUB", (1, 0): "SLL", (2, 0): "SLT",
+                     (3, 0): "SLTU", (4, 0): "XOR", (5, 0): "SRL", (5, 0x20): "SRA",
+                     (6, 0): "OR", (7, 0): "AND"}
+            if (f3, f7) not in table:
+                raise Trap(2, insn)
+            return rd, alu(table[(f3, f7)], a, b), npc
+        if op == 0x0F:                                   # FENCE / FENCE.I
+            return 0, 0, npc
+        if op == 0x73:                                   # SYSTEM
+            if f3 == 0:
+                if insn == 0x00000073:
+                    raise Trap(11)                       # ECALL from M
+                if insn == 0x00100073:
+                    raise Trap(3, pc)                    # EBREAK
+                if insn == 0x30200073:                   # MRET
+                    self.mstatus_mie, self.mstatus_mpie = self.mstatus_mpie, 1
+                    return 0, 0, self.csr["mepc"]
+                if insn == 0x10500073:                   # WFI = nop
+                    return 0, 0, npc
+                raise Trap(2, insn)
+            if f3 == 4:
+                raise Trap(2, insn)
+            csr_a = insn >> 20
+            src = rs1 if f3 & 4 else a                   # immediate forms use zimm
+            old = self.csr_read(csr_a)
+            kind = f3 & 3
+            do_write = kind == 1 or rs1 != 0
+            if do_write:
+                new = {1: src, 2: old | src, 3: old & ~src & MASK32}[kind]
+                self.csr_write(csr_a, new)
+            return rd, old, npc
+        raise Trap(2, insn)
+
+    def run(self, max_steps=10_000_000):
+        for _ in range(max_steps):
+            if self.exit_code is not None:
+                break
+            self.step()
+        return self.exit_code
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rom")
+    ap.add_argument("--ram")
+    ap.add_argument("--trace")
+    ap.add_argument("--max", type=int, default=5_000_000)
+    args = ap.parse_args()
+    iss = ISS()
+    if args.rom:
+        iss.load_hex(args.rom, ROM_BASE)
+    if args.ram:
+        iss.load_hex(args.ram, RAM_BASE)
+    code = iss.run(args.max)
+    sys.stdout.write("".join(iss.console))
+    if args.trace:
+        with open(args.trace, "w") as f:
+            f.write("\n".join(iss.trace) + "\n")
+    print(f"\n[iss] exit={code} instret={iss.instret}")
+    sys.exit(0 if code == 0 else 1)
+
+
+if __name__ == "__main__":
+    main()

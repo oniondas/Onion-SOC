@@ -1,0 +1,12 @@
+third_party/
+build/
+sim_build/
+obj_dir/
+__pycache__/
+*.pyc
+results.xml
+*.vcd
+*.fst
+*.dat
+!tb/**/golden*.dat
+sw/**/build/

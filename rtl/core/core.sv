@@ -1,0 +1,534 @@
+// =============================================================================
+// core.sv — OnionSoC RV32IM 5-stage in-order pipeline
+// -----------------------------------------------------------------------------
+//   IF ─► ID ─► EX ─► MEM ─► WB
+//
+//   IF : PC, I-cache lookup, BHT/BTB prediction (next-PC chosen in same cycle)
+//   ID : decode, register read (write-through), load-use hazard detection
+//   EX : operand forwarding, ALU, branch resolve, MDU, CSR access,
+//        exception/interrupt commit point (precise traps), D-cache index read
+//   MEM: D-cache tag check/data, store write, uncached peripheral access,
+//        load alignment, FENCE.I (D-flush + I-invalidate + refetch)
+//   WB : register write, retirement trace
+//
+// Stall/flush priority (evaluated every cycle):
+//   1. g_stall  (D-cache busy in MEM)  → whole pipeline frozen, WB gets bubble
+//   2. mem_redirect (FENCE.I complete) → flush IF/ID/EX, refetch pc+4
+//   3. EX redirect (trap, MRET, mispredict) → flush IF/ID (and EX if trap)
+//   4. mdu_stall (M-op busy in EX)     → hold IF/ID/EX, bubble into MEM
+//   5. ld_use   (load in EX feeds ID)  → hold IF/ID, bubble into EX
+//   6. IF miss                         → bubble into ID
+//
+// Why EX is the commit point: every instruction older than EX can no longer
+// fault (MEM accesses are already address-checked, bus errors are not
+// reported in v1), so killing EX and younger stages gives precise traps with
+// no reorder buffer.
+// =============================================================================
+module core
+  import onion_pkg::*;
+(
+  input  logic        clk,
+  input  logic        rst,
+  // ---- I-cache
+  output logic [31:0] ic_addr_next,   // address the I-cache arrays read this edge
+  output logic [31:0] ic_addr_cur,    // PC currently in IF
+  input  logic        ic_valid,       // instruction for ic_addr_cur available
+  input  logic [31:0] ic_instr,
+  input  logic        ic_fault,       // fetch from non-executable region
+  output logic        ic_invalidate,
+  // ---- D-cache
+  output logic [31:0] dc_addr_next,
+  output logic        dc_req,         // MEM stage has load/store
+  output logic        dc_we,
+  output logic [3:0]  dc_be,
+  output logic [31:0] dc_addr,
+  output logic [31:0] dc_wdata,
+  output logic        dc_flush,       // FENCE.I in MEM
+  input  logic [31:0] dc_rdata,
+  input  logic        dc_stall,
+  // ---- interrupts / time
+  input  logic        irq_msip,
+  input  logic        irq_mtip,
+  input  logic        irq_meip,
+  input  logic [63:0] mtime
+);
+
+  // ===========================================================================
+  // Pipeline registers
+  // ===========================================================================
+  typedef struct packed {
+    logic        valid;
+    logic [31:0] pc;
+    logic [31:0] instr;
+    logic        pred_taken;
+    logic [31:0] pred_target;
+    logic        fault;
+  } if_id_t;
+
+  typedef struct packed {
+    logic        valid;
+    logic [31:0] pc;
+    logic [31:0] instr;
+    ctrl_t       c;
+    logic [31:0] rs1_val;
+    logic [31:0] rs2_val;
+    logic        pred_taken;
+    logic [31:0] pred_target;
+    logic        fault;
+  } id_ex_t;
+
+  typedef struct packed {
+    logic        valid;
+    logic [31:0] pc;
+    logic [31:0] instr;
+    logic        rf_we;
+    logic [4:0]  rd;
+    logic [31:0] result;     // ALU / PC+4 / CSR / MDU result
+    logic        is_load;
+    logic        is_store;
+    logic [1:0]  mem_size;
+    logic        mem_unsigned;
+    logic [31:0] addr;
+    logic [31:0] wdata;      // lane-replicated store data
+    logic [3:0]  be;
+    logic        is_fencei;
+  } ex_mem_t;
+
+  typedef struct packed {
+    logic        valid;
+    logic [31:0] pc;
+    logic [31:0] instr;
+    logic        rf_we;
+    logic [4:0]  rd;
+    logic [31:0] data;
+  } mem_wb_t;
+
+  if_id_t  d_q;
+  id_ex_t  e_q;
+  ex_mem_t m_q;
+  mem_wb_t w_q;
+  logic [31:0] pc_f;
+
+  // control wires (declared early; driven below)
+  logic g_stall, mem_redirect, take_trap, mret_take, mispredict, mdu_stall, ld_use;
+  logic ex_redirect;
+  logic [31:0] ex_redirect_pc, mem_redirect_pc;
+  logic ex_commit, ex_advance;
+
+  assign g_stall = dc_stall;
+
+  // ===========================================================================
+  // IF
+  // ===========================================================================
+  logic        bp_taken;
+  logic [31:0] bp_target;
+  logic        fetch_ok;
+  logic        f_hold;
+  logic [31:0] pc_next;
+
+  // branch-predictor update signals from EX
+  logic        bpu_valid, bpu_cond, bpu_uncond, bpu_taken, bpu_inval;
+  logic [31:0] bpu_pc, bpu_target;
+
+  bpred u_bpred (
+    .clk, .rst,
+    .pc            (pc_f),
+    .pred_taken    (bp_taken),
+    .pred_target   (bp_target),
+    .upd_valid     (bpu_valid),
+    .upd_pc        (bpu_pc),
+    .upd_is_cond   (bpu_cond),
+    .upd_is_uncond (bpu_uncond),
+    .upd_taken     (bpu_taken),
+    .upd_target    (bpu_target),
+    .upd_invalidate(bpu_inval)
+  );
+
+  assign fetch_ok = ic_valid || ic_fault;
+  assign f_hold   = g_stall || mdu_stall || ld_use || !fetch_ok;
+
+  always_comb begin
+    if (rst)               pc_next = RESET_PC;
+    else if (g_stall)      pc_next = pc_f;
+    else if (mem_redirect) pc_next = mem_redirect_pc;
+    else if (ex_redirect)  pc_next = ex_redirect_pc;
+    else if (f_hold)       pc_next = pc_f;
+    else if (bp_taken)     pc_next = bp_target;
+    else                   pc_next = pc_f + 32'd4;
+  end
+
+  always_ff @(posedge clk) begin
+    if (rst) pc_f <= RESET_PC;
+    else     pc_f <= pc_next;
+  end
+
+  assign ic_addr_next = pc_next;
+  assign ic_addr_cur  = pc_f;
+
+  // IF → ID
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      d_q.valid <= 1'b0;
+    end else if (g_stall) begin
+      d_q <= d_q;
+    end else if (mem_redirect || ex_redirect) begin
+      d_q.valid <= 1'b0;
+    end else if (mdu_stall || ld_use) begin
+      d_q <= d_q;
+    end else if (fetch_ok) begin
+      d_q.valid       <= 1'b1;
+      d_q.pc          <= pc_f;
+      d_q.instr       <= ic_fault ? NOP_INSTR : ic_instr;
+      d_q.pred_taken  <= bp_taken && !ic_fault;
+      d_q.pred_target <= bp_target;
+      d_q.fault       <= ic_fault;
+    end else begin
+      d_q.valid <= 1'b0;
+    end
+  end
+
+  // ===========================================================================
+  // ID
+  // ===========================================================================
+  ctrl_t       d_ctrl;
+  logic [31:0] rf_rd1, rf_rd2;
+
+  decoder u_dec (.instr(d_q.instr), .ctrl(d_ctrl));
+
+  regfile u_rf (
+    .clk,
+    .ra1 (d_ctrl.rs1), .ra2 (d_ctrl.rs2),
+    .rd1 (rf_rd1),     .rd2 (rf_rd2),
+    .we  (w_q.valid && w_q.rf_we),
+    .wa  (w_q.rd),
+    .wd  (w_q.data)
+  );
+
+  // load-use: the load in EX produces data at the end of MEM, so a consumer in
+  // ID must wait one cycle and then receives it via the WB→EX forward.
+  assign ld_use = d_q.valid && e_q.valid && e_q.c.is_load && (e_q.c.rd != 5'd0) &&
+                  ((d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd) ||
+                   (d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd));
+
+  // ===========================================================================
+  // EX
+  // ===========================================================================
+  logic [31:0] fwd_a, fwd_b;      // forwarded rs1 / rs2 values
+  logic [31:0] op_a, op_b, alu_y;
+  logic        m_fwd_ok;
+
+  // MEM-stage result is forwardable unless it is a load (data not ready yet)
+  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load;
+
+  always_comb begin
+    fwd_a = e_q.rs1_val;
+    if (m_fwd_ok && m_q.rd == e_q.c.rs1)                    fwd_a = m_q.result;
+    else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rs1) fwd_a = w_q.data;
+    if (e_q.c.rs1 == 5'd0) fwd_a = 32'd0;
+    fwd_b = e_q.rs2_val;
+    if (m_fwd_ok && m_q.rd == e_q.c.rs2)                    fwd_b = m_q.result;
+    else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rs2) fwd_b = w_q.data;
+    if (e_q.c.rs2 == 5'd0) fwd_b = 32'd0;
+  end
+
+  always_comb begin
+    unique case (e_q.c.src_a)
+      SRCA_PC:   op_a = e_q.pc;
+      SRCA_ZERO: op_a = 32'd0;
+      default:   op_a = fwd_a;
+    endcase
+    op_b = (e_q.c.src_b == SRCB_IMM) ? e_q.c.imm : fwd_b;
+  end
+
+  alu u_alu (.op(e_q.c.alu_op), .a(op_a), .b(op_b), .y(alu_y));
+
+  // ---- branch / jump resolution
+  logic        br_cond, act_taken, is_ctrl;
+  logic [31:0] br_target, act_target, pc_plus4;
+  logic        eq, lt, ltu;
+
+  assign eq  = (fwd_a == fwd_b);
+  assign lt  = ($signed(fwd_a) < $signed(fwd_b));
+  assign ltu = (fwd_a < fwd_b);
+  always_comb begin
+    unique case (e_q.c.funct3)
+      3'b000:  br_cond = eq;
+      3'b001:  br_cond = !eq;
+      3'b100:  br_cond = lt;
+      3'b101:  br_cond = !lt;
+      3'b110:  br_cond = ltu;
+      default: br_cond = !ltu;   // 3'b111 (010/011 are illegal)
+    endcase
+  end
+
+  assign pc_plus4   = e_q.pc + 32'd4;
+  assign br_target  = e_q.pc + e_q.c.imm;                          // JAL & branches
+  assign is_ctrl    = e_q.c.is_branch || e_q.c.is_jal || e_q.c.is_jalr;
+  assign act_taken  = e_q.c.is_jal || e_q.c.is_jalr || (e_q.c.is_branch && br_cond);
+  assign act_target = e_q.c.is_jalr ? ((fwd_a + e_q.c.imm) & ~32'd1) : br_target;
+
+  // ---- MDU
+  logic        mdu_done;
+  logic [31:0] mdu_res;
+  logic        mdu_req;
+  assign mdu_req   = e_q.valid && e_q.c.is_mdu;
+  assign mdu_stall = mdu_req && !mdu_done && !g_stall && !take_trap && !mem_redirect;
+
+  mdu u_mdu (
+    .clk, .rst,
+    .req    (mdu_req && !g_stall && !take_trap && !mem_redirect),
+    .op     (e_q.c.mdu_op),
+    .a      (fwd_a),
+    .b      (fwd_b),
+    .kill   (!g_stall && (take_trap || mem_redirect)),
+    .ack    (ex_advance),
+    .done   (mdu_done),
+    .result (mdu_res)
+  );
+
+  // ---- CSR + traps
+  logic [31:0] csr_rdata, trap_vector, mepc;
+  logic        csr_illegal, irq_pending;
+  logic [4:0]  irq_cause;
+  logic        exc;
+  logic [4:0]  exc_cause;
+  logic [31:0] exc_tval;
+  logic        misalign_ls, misalign_tgt;
+  logic [31:0] ls_addr;
+
+  assign ls_addr = alu_y;     // base + offset computed by the ALU (ADD)
+  always_comb begin
+    unique case (e_q.c.mem_size)
+      2'd1:    misalign_ls = ls_addr[0];
+      2'd2:    misalign_ls = |ls_addr[1:0];
+      default: misalign_ls = 1'b0;
+    endcase
+    misalign_ls = misalign_ls && (e_q.c.is_load || e_q.c.is_store);
+  end
+  assign misalign_tgt = act_taken && (act_target[1:0] != 2'b00);
+
+  // exception priority within one instruction (privileged spec Table 3.7)
+  always_comb begin
+    exc       = 1'b1;
+    exc_cause = EXC_ILLEGAL;
+    exc_tval  = 32'd0;
+    if (e_q.fault) begin
+      exc_cause = EXC_IACCESS;  exc_tval = e_q.pc;
+    end else if (e_q.c.illegal || csr_illegal) begin
+      exc_cause = EXC_ILLEGAL;  exc_tval = e_q.instr;
+    end else if (e_q.c.is_ecall) begin
+      exc_cause = EXC_ECALL_M;
+    end else if (e_q.c.is_ebreak) begin
+      exc_cause = EXC_BREAKPOINT; exc_tval = e_q.pc;
+    end else if (misalign_tgt) begin
+      exc_cause = EXC_IADDR_MISALIGN; exc_tval = act_target;
+    end else if (misalign_ls) begin
+      exc_cause = e_q.c.is_store ? EXC_SADDR_MISALIGN : EXC_LADDR_MISALIGN;
+      exc_tval  = ls_addr;
+    end else begin
+      exc = 1'b0;
+    end
+  end
+
+  logic ex_act;   // EX is allowed to act this cycle
+  assign ex_act    = e_q.valid && !g_stall && !mem_redirect;
+  assign take_trap = ex_act && (exc || irq_pending);
+  assign mret_take = ex_act && !take_trap && e_q.c.is_mret;
+  assign ex_commit = ex_act && !take_trap;
+  assign ex_advance= ex_commit && !mdu_stall;
+
+  // mispredict: wrong direction, wrong target, or a non-control instruction
+  // that the BTB claimed was a taken branch.
+  assign mispredict = ex_commit && (
+      is_ctrl ? ((act_taken != e_q.pred_taken) || (act_taken && act_target != e_q.pred_target))
+              : e_q.pred_taken);
+
+  assign ex_redirect = take_trap || mret_take || mispredict;
+  always_comb begin
+    if (take_trap)      ex_redirect_pc = trap_vector;
+    else if (mret_take) ex_redirect_pc = mepc;
+    else                ex_redirect_pc = act_taken ? act_target : pc_plus4;
+  end
+
+  csr u_csr (
+    .clk, .rst,
+    .csr_valid   (ex_commit && e_q.c.csr_op != CSR_NONE),
+    .csr_op      (e_q.c.csr_op),
+    .csr_wr      (e_q.c.csr_wr),
+    .csr_addr    (e_q.c.csr_addr),
+    .csr_operand (e_q.c.csr_imm ? {27'b0, e_q.c.rs1} : fwd_a),
+    .csr_rdata   (csr_rdata),
+    .csr_illegal (csr_illegal),
+    .trap_take   (take_trap),
+    .trap_irq    (!exc),
+    .trap_cause  (exc ? exc_cause : irq_cause),
+    .trap_pc     (e_q.pc),
+    .trap_tval   (exc ? exc_tval : 32'd0),
+    .mret_take   (mret_take),
+    .trap_vector (trap_vector),
+    .mepc_o      (mepc),
+    .irq_msip, .irq_mtip, .irq_meip,
+    .irq_pending (irq_pending),
+    .irq_cause   (irq_cause),
+    .instret_inc (ex_advance),
+    .mtime
+  );
+
+  // branch predictor training
+  assign bpu_valid  = ex_commit && (is_ctrl || e_q.pred_taken);
+  assign bpu_pc     = e_q.pc;
+  assign bpu_cond   = e_q.c.is_branch;
+  assign bpu_uncond = e_q.c.is_jal || e_q.c.is_jalr;
+  assign bpu_taken  = act_taken;
+  assign bpu_target = act_target;
+  assign bpu_inval  = !is_ctrl && e_q.pred_taken;
+
+  // ---- EX result & store formatting
+  logic [31:0] ex_result, st_data;
+  logic [3:0]  st_be;
+  always_comb begin
+    unique case (e_q.c.wb_sel)
+      WB_PC4:  ex_result = pc_plus4;
+      WB_CSR:  ex_result = csr_rdata;
+      WB_MDU:  ex_result = mdu_res;
+      default: ex_result = alu_y;
+    endcase
+    unique case (e_q.c.mem_size)
+      2'd0: begin st_data = {4{fwd_b[7:0]}};  st_be = 4'b0001 << ls_addr[1:0]; end
+      2'd1: begin st_data = {2{fwd_b[15:0]}}; st_be = ls_addr[1] ? 4'b1100 : 4'b0011; end
+      default: begin st_data = fwd_b;         st_be = 4'b1111; end
+    endcase
+  end
+
+  // ID → EX
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      e_q.valid <= 1'b0;
+    end else if (g_stall || (mdu_stall && !ex_redirect)) begin
+      // hold, but refresh operands so values forwarded from MEM/WB are not
+      // lost when those stages move on (see docs/modules/core.md §hazards)
+      e_q.rs1_val <= fwd_a;
+      e_q.rs2_val <= fwd_b;
+    end else if (mem_redirect || ex_redirect || ld_use || !d_q.valid) begin
+      e_q.valid <= 1'b0;
+    end else begin
+      e_q.valid       <= 1'b1;
+      e_q.pc          <= d_q.pc;
+      e_q.instr       <= d_q.instr;
+      e_q.c           <= d_ctrl;
+      e_q.rs1_val     <= rf_rd1;
+      e_q.rs2_val     <= rf_rd2;
+      e_q.pred_taken  <= d_q.pred_taken;
+      e_q.pred_target <= d_q.pred_target;
+      e_q.fault       <= d_q.fault;
+    end
+  end
+
+  // EX → MEM
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      m_q.valid <= 1'b0;
+    end else if (g_stall) begin
+      m_q <= m_q;
+    end else if (ex_advance) begin
+      m_q.valid        <= 1'b1;
+      m_q.pc           <= e_q.pc;
+      m_q.instr        <= e_q.instr;
+      m_q.rf_we        <= e_q.c.rf_we;
+      m_q.rd           <= e_q.c.rd;
+      m_q.result       <= ex_result;
+      m_q.is_load      <= e_q.c.is_load;
+      m_q.is_store     <= e_q.c.is_store;
+      m_q.mem_size     <= e_q.c.mem_size;
+      m_q.mem_unsigned <= e_q.c.mem_unsigned;
+      m_q.addr         <= ls_addr;
+      m_q.wdata        <= st_data;
+      m_q.be           <= st_be;
+      m_q.is_fencei    <= e_q.c.is_fencei;
+    end else begin
+      m_q.valid <= 1'b0;
+    end
+  end
+
+  // ===========================================================================
+  // MEM
+  // ===========================================================================
+  assign dc_addr_next = g_stall ? m_q.addr : ls_addr;
+  assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store);
+  assign dc_we        = m_q.is_store;
+  assign dc_be        = m_q.be;
+  assign dc_addr      = m_q.addr;
+  assign dc_wdata     = m_q.wdata;
+  assign dc_flush     = m_q.valid && m_q.is_fencei;
+
+  assign mem_redirect    = m_q.valid && m_q.is_fencei && !g_stall;
+  assign mem_redirect_pc = m_q.pc + 32'd4;
+  assign ic_invalidate   = mem_redirect;
+
+  // load alignment: shift the addressed byte/half down to bit 0, then extend
+  logic [31:0] ld_shift, ld_data, m_data;
+  assign ld_shift = dc_rdata >> {m_q.addr[1:0], 3'b000};
+  always_comb begin
+    unique case (m_q.mem_size)
+      2'd0:    ld_data = m_q.mem_unsigned ? {24'b0, ld_shift[7:0]}  : {{24{ld_shift[7]}},  ld_shift[7:0]};
+      2'd1:    ld_data = m_q.mem_unsigned ? {16'b0, ld_shift[15:0]} : {{16{ld_shift[15]}}, ld_shift[15:0]};
+      default: ld_data = dc_rdata;
+    endcase
+    m_data = m_q.is_load ? ld_data : m_q.result;
+  end
+
+  // MEM → WB
+  always_ff @(posedge clk) begin
+    if (rst || g_stall || !m_q.valid) begin
+      w_q.valid <= 1'b0;
+    end else begin
+      w_q.valid <= 1'b1;
+      w_q.pc    <= m_q.pc;
+      w_q.instr <= m_q.instr;
+      w_q.rf_we <= m_q.rf_we;
+      w_q.rd    <= m_q.rd;
+      w_q.data  <= m_data;
+    end
+  end
+
+  // ===========================================================================
+  // Simulation-only: retirement trace + performance counters
+  // ===========================================================================
+`ifndef SYNTHESIS
+  int    trace_fd = 0;
+  longint unsigned perf_cycles, perf_instret, perf_mispred, perf_ctrl, perf_lduse,
+                   perf_mdu, perf_gstall, perf_ifbubble, perf_traps;
+  initial begin
+    string fn;
+    if ($value$plusargs("trace=%s", fn)) trace_fd = $fopen(fn, "w");
+    perf_cycles = 0; perf_instret = 0; perf_mispred = 0; perf_ctrl = 0; perf_lduse = 0;
+    perf_mdu = 0; perf_gstall = 0; perf_ifbubble = 0; perf_traps = 0;
+  end
+  always_ff @(posedge clk) begin
+    if (!rst) begin
+      perf_cycles <= perf_cycles + 1;
+      if (w_q.valid) perf_instret <= perf_instret + 1;
+      if (mispredict) perf_mispred <= perf_mispred + 1;
+      if (ex_commit && is_ctrl) perf_ctrl <= perf_ctrl + 1;
+      if (ld_use && !g_stall && !mdu_stall && !ex_redirect && !mem_redirect) perf_lduse <= perf_lduse + 1;
+      if (mdu_stall) perf_mdu <= perf_mdu + 1;
+      if (g_stall) perf_gstall <= perf_gstall + 1;
+      if (!fetch_ok && !g_stall && !mdu_stall && !ld_use) perf_ifbubble <= perf_ifbubble + 1;
+      if (take_trap) perf_traps <= perf_traps + 1;
+      if (trace_fd != 0 && w_q.valid)
+        $fwrite(trace_fd, "%08x %08x %02d %08x\n", w_q.pc, w_q.instr,
+                w_q.rf_we ? w_q.rd : 5'd0, w_q.rf_we ? w_q.data : 32'd0);
+    end
+  end
+  final begin
+    if (trace_fd != 0) $fclose(trace_fd);
+    $display("[perf] cycles=%0d instret=%0d CPI=%0.3f", perf_cycles, perf_instret,
+             perf_instret != 0 ? real'(perf_cycles) / real'(perf_instret) : 0.0);
+    $display("[perf] ctrl=%0d mispredict=%0d (%.2f%%) lduse=%0d mdu_stall=%0d dmem_stall=%0d if_bubble=%0d traps=%0d",
+             perf_ctrl, perf_mispred,
+             perf_ctrl != 0 ? 100.0 * real'(perf_mispred) / real'(perf_ctrl) : 0.0,
+             perf_lduse, perf_mdu, perf_gstall, perf_ifbubble, perf_traps);
+  end
+`endif
+
+endmodule
