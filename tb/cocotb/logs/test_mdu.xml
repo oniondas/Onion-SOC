@@ -1,0 +1,7 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1795991396" />
+    <testcase name="corners_and_random" classname="test_mdu" file="/home/user/onion-soc/tb/cocotb/test_mdu.py" lineno="35" time="5.508446216583252" sim_time_ns="723540.001" ratio_time="131351.01488724226" />
+    <testcase name="kill_in_flight" classname="test_mdu" file="/home/user/onion-soc/tb/cocotb/test_mdu.py" lineno="52" time="0.000926971435546875" sim_time_ns="140.00099999993108" ratio_time="151030.5438023948" />
+  </testsuite>
+</testsuites>

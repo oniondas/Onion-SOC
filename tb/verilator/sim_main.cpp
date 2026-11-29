@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <vector>
 #include "Vsoc_top.h"
 #include "verilated.h"
 #if VM_TRACE
@@ -36,6 +37,31 @@ int main(int argc, char **argv) {
     long max_cycles = plusarg_long(ctx.get(), "max_cycles", 20000000);
     long uart_div   = plusarg_long(ctx.get(), "uart_div", 867);
     long gpio0      = plusarg_long(ctx.get(), "gpio0", 0);
+    // +uart_load=<file.bin>: play "OSOC" + len + payload into UART RX at the
+    // boot ROM's reset baud (BAUDDIV 867) — exercises the UART boot loader.
+    std::vector<uint8_t> rxq;
+    {
+        const char *m = ctx->commandArgsPlusMatch("uart_load");
+        const char *eq = (m && *m) ? strchr(m, '=') : nullptr;
+        if (eq) {
+            FILE *f = fopen(eq + 1, "rb");
+            if (!f) { fprintf(stderr, "cannot open %s\n", eq + 1); return 2; }
+            std::vector<uint8_t> pl;
+            int c;
+            while ((c = fgetc(f)) != EOF) pl.push_back((uint8_t)c);
+            fclose(f);
+            const char *magic = "OSOC";
+            for (int i = 0; i < 4; i++) rxq.push_back((uint8_t)magic[i]);
+            uint32_t n = pl.size();
+            for (int i = 0; i < 4; i++) rxq.push_back((n >> (8 * i)) & 0xFF);
+            rxq.insert(rxq.end(), pl.begin(), pl.end());
+            printf("[tb] UART boot: sending %u-byte payload\n", n);
+        }
+    }
+    size_t rx_pos = 0;
+    long rx_bitclk = 0;
+    int  rx_bit = -1;          // -1 idle gap, 0..9 frame bits
+    const long RX_DIV = 868;
 
 #if VM_TRACE
     std::unique_ptr<VerilatedFstC> tfp;
@@ -66,6 +92,19 @@ int main(int argc, char **argv) {
     for (; cyc < max_cycles; cyc++) {
         if (cyc == 10) top->rst_ni = 1;
         // board model (inputs sampled by the chip at the next edge)
+        if (rx_pos < rxq.size() && cyc > 2000) {
+            if (rx_bitclk == 0) {
+                rx_bit++;
+                if (rx_bit == 11) rx_bit = 0;            // 1 extra idle bit between frames
+                rx_bitclk = RX_DIV;
+                if (rx_bit == 10) rx_pos++;
+            }
+            rx_bitclk--;
+            int b = rx_pos < rxq.size() ? rxq[rx_pos] : 0xFF;
+            top->uart_rx_i = (rx_bit == 0) ? 0 : (rx_bit >= 1 && rx_bit <= 8) ? ((b >> (rx_bit - 1)) & 1) : 1;
+        } else {
+            top->uart_rx_i = 1;
+        }
         top->spi_miso_i = top->spi_mosi_o;
         uint32_t go = top->gpio_o;
         top->gpio_i = (((go << 8) | (go >> 24)) & ~1u) | (gpio0 & 1);

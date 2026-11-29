@@ -261,7 +261,7 @@ class ISS:
             if (f3, f7) not in table:
                 raise Trap(2, insn)
             return rd, alu(table[(f3, f7)], a, b), npc
-        if op == 0x0F:                                   # FENCE / FENCE.I
+        if op == 0x0F and f3 in (0, 1):                  # FENCE / FENCE.I (others reserved)
             return 0, 0, npc
         if op == 0x73:                                   # SYSTEM
             if f3 == 0:

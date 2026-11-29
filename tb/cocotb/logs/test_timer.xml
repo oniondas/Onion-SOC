@@ -1,0 +1,6 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1795992370" />
+    <testcase name="compare_and_prescale" classname="test_timer" file="/home/user/onion-soc/tb/cocotb/test_timer.py" lineno="8" time="0.015584945678710938" sim_time_ns="2980.001" ratio_time="191210.22693525886" />
+  </testsuite>
+</testsuites>

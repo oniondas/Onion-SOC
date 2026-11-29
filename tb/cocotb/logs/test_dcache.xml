@@ -1,0 +1,7 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1795991530" />
+    <testcase name="lockstep" classname="test_dcache" file="/home/user/onion-soc/tb/cocotb/test_dcache.py" lineno="71" time="17.07564353942871" sim_time_ns="1056840.001" ratio_time="61891.664496256984" />
+    <testcase name="store_load_bypass" classname="test_dcache" file="/home/user/onion-soc/tb/cocotb/test_dcache.py" lineno="121" time="0.10959863662719727" sim_time_ns="7340.001000000164" ratio_time="66971.6451397783" />
+  </testsuite>
+</testsuites>

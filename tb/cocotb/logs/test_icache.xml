@@ -1,0 +1,8 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1795991599" />
+    <testcase name="lockstep_traffic" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="56" time="2.8556697368621826" sim_time_ns="243930.001" ratio_time="85419.54199088544" />
+    <testcase name="invalidate_random" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="79" time="4.987499952316284" sim_time_ns="433110.001" ratio_time="86839.09877509993" />
+    <testcase name="invalidate_mid_refill_and_fault" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="92" time="0.004913330078125" sim_time_ns="710.0010000000475" ratio_time="144505.04824845688" />
+  </testsuite>
+</testsuites>

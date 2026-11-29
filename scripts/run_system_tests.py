@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""System-level regression on the full SoC (Verilator):
+  * riscv-tests rv32ui/rv32um with ISS trace comparison (run_isa_tests.py)
+  * firmware demo (accelerator, interrupts, SPI, GPIO)
+  * UART boot loader: demo image streamed over UART RX, checksum echoed, FENCE.I, run
+  * CoreMark and Dhrystone (CPI / score extraction)
+Set SIM_OBJ=obj_dir_cov to collect coverage into build/syscov/*.dat."""
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OBJ = os.environ.get("SIM_OBJ", "obj_dir")
+SIM = os.path.join(ROOT, "tb/verilator", OBJ, "Vsoc_top")
+COV = "cov" in OBJ
+os.makedirs(os.path.join(ROOT, "build/syscov"), exist_ok=True)
+results = {}
+
+
+def run(name, args):
+    if COV:
+        args = args + [f"+cov={ROOT}/build/syscov/{name}.dat"]
+    p = subprocess.run([SIM] + args, capture_output=True, text=True, cwd=ROOT, encoding="latin-1")
+    with open(os.path.join(ROOT, "build", name + ".log"), "w") as f:
+        f.write((p.stdout + p.stderr).encode("latin-1").decode("utf-8", "replace"))
+    return p
+
+
+ok_all = True
+p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/run_isa_tests.py")], capture_output=True,
+                   text=True, env=dict(os.environ))
+summary = p.stdout.strip().splitlines()[-1]
+results["riscv-tests"] = summary
+ok_all &= p.returncode == 0
+
+p = run("demo", ["+sram=sw/demo/build/demo.hex", "+uart_div=4", "+max_cycles=5000000"])
+results["demo"] = "PASS" if p.returncode == 0 and "DEMO PASSED" in p.stdout else "FAIL"
+ok_all &= results["demo"] == "PASS"
+m = re.search(r"speed-up : (\S+)x end-to-end, (\d+)x engine-only", p.stdout)
+if m:
+    results["accel speed-up"] = f"{m.group(1)}x end-to-end, {m.group(2)}x engine"
+
+binf = os.path.join(ROOT, "build/boot/demo_867.bin")
+if os.path.exists(binf):
+    p = run("uart_boot", ["+gpio0=1", f"+uart_load={binf}", "+uart_div=867", "+max_cycles=120000000"])
+    data = open(binf, "rb").read()
+    csum = sum(data) & 0xFFFF_FFFF
+    out = p.stdout.encode("latin-1", "replace") if isinstance(p.stdout, str) else p.stdout
+    i = p.stdout.find("OSOC\n")
+    echoed = p.stdout[i + 5:i + 9].encode("latin-1") if i >= 0 else b""
+    good = len(echoed) == 4 and int.from_bytes(echoed, "little") == csum
+    results["uart boot"] = "PASS" if (p.returncode == 0 and good and "DEMO PASSED" in p.stdout) else "FAIL"
+    ok_all &= results["uart boot"] == "PASS"
+
+for bench, hexf, pat in [("coremark", "sw/bench/coremark/build/coremark.hex", r"CoreMark/MHz=([\d.]+)"),
+                         ("dhrystone", "sw/bench/dhrystone/build/dhrystone.hex", r"DMIPS/MHz=([\d.]+)")]:
+    p = run(bench, [f"+sram={hexf}", "+uart_div=4", "+max_cycles=100000000"])
+    sc = re.search(pat, p.stdout)
+    cpi = re.search(r"ONION: CPI=([\d.]+)", p.stdout)
+    perf = re.findall(r"\[perf\].*", p.stdout)
+    results[bench] = f"{'PASS' if p.returncode == 0 else 'FAIL'} score={sc.group(1) if sc else '?'} " \
+                     f"CPI={cpi.group(1) if cpi else '?'} | " + " | ".join(perf)
+    ok_all &= p.returncode == 0
+
+for k, v in results.items():
+    print(f"{k:14s} {v}")
+sys.exit(0 if ok_all else 1)

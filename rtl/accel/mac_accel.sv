@@ -21,7 +21,8 @@
 //   P0 issue  : bank addresses + lane masks
 //   P1 read   : RAM outputs → rotate → 4 products (registered, DSP-mappable)
 //   P2 acc    : acc += p0+p1+p2+p3 ; on last step of an output: round/sat/write
-// Throughput: FIR = LEN·⌈T/4⌉ cycles, DOT = ⌈LEN/4⌉ cycles, + 3 latency.
+// Throughput: FIR = LEN·⌈T/4⌉ cycles, DOT = ⌈LEN/4⌉ cycles, + 2 cycles pipeline fill
+// (CYCLES register = steps + 2, checked against model/accel_model.py).
 // =============================================================================
 module mac_accel (
   input  logic        clk,
