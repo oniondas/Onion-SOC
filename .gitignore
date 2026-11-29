@@ -1,7 +1,7 @@
 third_party/
 build/
 sim_build/
-obj_dir/
+obj_dir*/
 __pycache__/
 *.pyc
 results.xml
@@ -10,3 +10,5 @@ results.xml
 *.dat
 !tb/**/golden*.dat
 sw/**/build/
+syn/pdk/
+syn/build/

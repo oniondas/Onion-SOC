@@ -25,7 +25,6 @@
 // FENCE.I flush: scan all 256 lines, write back the dirty ones, clear dirty.
 // =============================================================================
 module dcache
-  import onion_pkg::*;
 (
   input  logic        clk,
   input  logic        rst,
@@ -110,7 +109,7 @@ module dcache
 
   // ------------------------------------------------------------------ hit logic
   logic cacheable, hit, idle_hit;
-  assign cacheable = is_cacheable(addr);
+  assign cacheable = onion_pkg::is_cacheable(addr);
   assign hit       = valid_q[idx] && (tag_rd == tag);
   assign idle_hit  = (state == S_IDLE) && cacheable && hit;
 

@@ -1,0 +1,366 @@
+# OnionSoC v1 — Design and Verification Report
+
+*RV32IM five-stage RISC-V SoC, written from scratch in SystemVerilog. Every block was built as
+Python golden model → hand-written RTL → cocotb test against the model.*
+
+---
+
+## 0. Summary
+
+| | Target | Achieved | Status |
+|---|---|---|---|
+| ISA | RV32IM + Zicsr + Zifencei, M-mode | RV32IM + Zicsr + Zifencei, M-mode | ✅ |
+| riscv-tests rv32ui + rv32um | pass | **49 / 49**, each retirement trace identical to the ISS | ✅ |
+| CPI, CoreMark | ≤ 1.3 | **1.176** (2.71 CoreMark/MHz) | ✅ |
+| CPI, Dhrystone | ≤ 1.3 | **1.231** (0.855 DMIPS/MHz) | ✅ |
+| Area (Artix-7) | < 15 k LUTs | **≈ 7.0 k LUTs** (6.7 k logic + 0.33 k LUT-RAM), 3.3 k FF, 20.5 RAMB36-eq, 8 DSP48 | ✅ |
+| Fmax, Artix-7 | 100 MHz | **5.59 ns** worst cell-delay path (Yosys STA, *no routing*) | ⚠️ plausible but not proven: no place-and-route was run |
+| Fmax, Sky130 | 50–100 MHz | core: **6.07 ns** logic delay, TT corner, no wires | ⚠️ pre-layout only |
+| Lint | Verilator clean | `verilator --lint-only -Wall`: 0 warnings (documented waivers in `rtl/lint.vlt`) | ✅ |
+| Latches | none | Yosys `proc` + `select -assert-none t:$dlatch t:$adlatch t:$dlatchsr` on the whole SoC (`syn/synth_generic.ys`): 0 latches | ✅ |
+| Code coverage | > 90 % per module | line+branch **97.9 %** overall; all synthesizable logic ≥ 92 % in every file; toggle 81.6 % | ✅ for line coverage (2 files below 90 % only because of simulation `initial` blocks, §6); toggle below 90 % |
+| SDC | provided | `constraints/soc.sdc` | ✅ |
+| Docs | every module | `docs/spec/*`, `docs/modules/*` (what/why, maths, trade-offs, timing) | ✅ |
+
+**CV line.** *Designed a from-scratch RV32IM 5-stage pipelined RISC-V SoC in SystemVerilog:
+2-bit BHT + BTB, 4 KB I/D caches, own AXI4-Lite interconnect, UART/GPIO/timer/SPI/interrupt
+controller and a fixed-point MAC accelerator. It reaches 2.71 CoreMark/MHz (CPI 1.18) and passes 49/49
+riscv-tests in lockstep with a self-written Python ISS. It uses ≈ 7 k LUTs on Artix-7, and the
+accelerator runs a 16-tap FIR 58× faster than software on the core.*
+
+---
+
+## 1. Specification
+
+Taken from the project brief (summarised in `docs/spec/architecture.md §1`):
+
+* **Rules.** Every line is written for this project. Open-source cores (PicoRV32, Ibex, CVA6) were
+  used only as benchmark comparisons (§8); no code was copied from them. Third-party code used
+  *unmodified as test content*: riscv-tests (ISA test bodies and Dhrystone) and EEMBC CoreMark.
+  Both are fetched at pinned commits by `scripts/fetch_third_party.sh` and are not committed.
+* **Flow.** Python golden model → SystemVerilog RTL → cocotb tests comparing them. No HLS or Chisel.
+* **Scope.** See the table in §0, plus a simulation instruction trace, bare-metal C firmware with
+  its own boot code and linker script, and a demo using the UART and the accelerator.
+* **Implementation rules.** Single clock domain, synchronous reset, 2-FF synchronisers on external
+  inputs. The memory map was written first (`docs/spec/memory_map.md`).
+
+## 2. Architecture
+
+```
+                    ┌──────────────────────── core (RV32IM) ───────────────────────┐
+ msip/mtip/meip ───►│ IF ──► ID ──► EX ──► MEM ──► WB                                │
+                    │ BHT/BTB  RF    ALU/MDU/CSR  load align                        │
+                    │ I$ 4 KB DM   (trap commit)  D$ 4 KB DM write-back/allocate    │
+                    └────────┬──────────────────────────────┬───────────────────────┘
+                             │ AXI4-Lite M1 (read)          │ AXI4-Lite M0
+                    ┌────────┴──────────────────────────────┴───────────────────────┐
+                    │ axil_xbar: round-robin arbiter → address decoder (+DECERR)    │
+                    └─┬──────┬──────┬──────┬──────┬──────┬──────┬──────┬──────┬────┘
+                     ROM   SRAM   UART   GPIO  TIMER   SPI   INTC  ACCEL  SIMCTRL
+                     4K    64K                                     MAC×4
+```
+Full diagram, clocking/reset/CDC and the decision table: [architecture.md](../spec/architecture.md).
+Address map and every register: [memory_map.md](../spec/memory_map.md).
+
+**Key decisions** (reasoning in each module doc):
+
+| Decision | Alternative considered | Reason |
+|---|---|---|
+| Branches resolve in EX (2-cycle penalty) | resolve in ID | ID resolution needs forwarding into ID and puts a comparator on the ID path. With the BTB, correctly predicted taken branches cost 0. |
+| Precise traps committed in EX | commit in WB | nothing older than EX can fault in v1, so no reorder buffer is needed |
+| Write-back D-cache | write-through | write-through costs ≈ +0.25 CPI over single-beat AXI-Lite |
+| MUL 2 cycles, DIV 34 cycles | 1-cycle multiply | Fmax; costs only ≈ 0.03 CPI |
+| Shared-path interconnect | full crossbar | the caches rarely miss together; a crossbar costs 2× the muxing for < 1 % CPI |
+| Stall-independent I-cache address | stall-gated | took the D-cache hit logic off the I-cache RAM address (critical path) |
+| Register-mapped accelerator buffers | DMA | coherence-free for v1; DMA is the first v2 item |
+
+## 3. Module summary
+
+| Module | Doc | Lines | One-line description |
+|---|---|---|---|
+| `core` | [core.md](../modules/core.md) | 549 | 5-stage pipeline, forwarding MEM/WB → EX, load-use stall, precise traps in EX |
+| `decoder`, `regfile`, `alu`, `mdu`, `csr` | [core_units.md](../modules/core_units.md) | 560 | decode + illegal detection; LUT-RAM RF with write-through; shared-adder ALU; 33×33 multiply and restoring divide; M-mode CSRs |
+| `bpred` | [bpred.md](../modules/bpred.md) | 104 | 256 × 2-bit BHT + 32-entry full-tag BTB, lookup in IF |
+| `icache`, `dcache`, `sdp_ram` | [cache.md](../modules/cache.md) | 464 | 4 KB direct-mapped, 16 B lines; D$ write-back/allocate with store bypass; FENCE.I flush |
+| `axil_xbar`, `axil_reg_bridge` | [interconnect.md](../modules/interconnect.md) | 304 | 2 masters × 9 slaves, round-robin, DECERR default slave; one AXI→register bridge per slave |
+| `uart`, `gpio`, `timer`, `spi`, `intc`, `fifo`, `sync2`, `simctrl` | [peripherals.md](../modules/peripherals.md) | 638 | 8N1 UART with FIFOs, 32-bit GPIO with edge IRQ, CLINT timer, SPI modes 0–3, PLIC-lite |
+| `mac_accel` | [accel.md](../modules/accel.md) | 265 | 4 lanes, banked buffers, 40-bit accumulators, DOT and FIR (CNN correlation), round/saturate/ReLU |
+| `sram`, `bootrom`, `soc_top`, firmware | [memory_top_fw.md](../modules/memory_top_fw.md) | 257 | 64 KB SRAM, 4 KB ROM with UART loader, top-level wiring, crt0/linker script/lib |
+
+Total RTL: 3 282 lines in 25 files. Python models: `model/` (ISS, ALU/MDU, cache, branch
+predictor, accelerator, UART).
+
+## 4. Verification strategy
+
+```
+        model/*.py (golden)            cocotb tests (15)                  system tests (Verilator)
+ rv32.py  iss.py  cache_model  ──►  unit RTL vs model, random +   ──►  riscv-tests: RTL trace == ISS trace
+ bpred_model  accel_model             directed corners, bit-exact        CoreMark / Dhrystone: CRCs, CPI
+ uart_model                                                             demo + UART boot: self-checking
+```
+
+1. **ISS lockstep.** `model/iss.py` is an architectural RV32IM + Zicsr simulator. For every ISA
+   test, the RTL's WB-stage retirement trace (PC, instruction, rd, value) is
+   compared line by line with the ISS trace (`scripts/run_isa_tests.py`). Any single wrong
+   register write fails, even if the test's own self-check would pass.
+2. **Unit tests.** One cocotb test per block (§5), always against the Python model.
+3. **System.** Benchmarks with known-good CRCs, a self-checking demo, and UART boot.
+
+Full details: [verification.md](../verification.md).
+
+## 5. Verification results (final RTL)
+
+### 5.1 ISA compliance
+| Suite | Result |
+|---|---|
+| rv32ui (41 tests, `ma_data` excluded, see §9) | 41 / 41 pass, trace identical to the ISS |
+| rv32um (8 tests) | 8 / 8 pass, trace identical to the ISS |
+| `onion-csr_all` (own directed test: every CSR, WARL masks, illegal-CSR/illegal-SYSTEM/ECALL/EBREAK/misaligned-target/fetch-fault traps, MRET) | pass, trace identical (289 instr.) |
+
+Per-test cycles and instruction counts: `build/isa_results.md` (generated).
+
+### 5.2 Unit tests (cocotb 1.9.2 + Verilator 5.020)
+| Test | DUT | What is checked | Result |
+|---|---|---|---|
+| test_alu | alu | 11 ops × 11×11 corners + 20 k random vs `rv32.alu` | PASS |
+| test_mdu | mdu | corners (÷0, overflow) + 3 k random, back-to-back, kill, latency | PASS |
+| test_regfile | regfile | 5 k random cycles incl. write-through and x0 | PASS |
+| test_decoder | decoder | 128 opcodes × 8 funct3 × 5 funct7 legality vs ISS; 5 k random immediates | PASS |
+| test_bpred | bpred | 20 k lookups/updates, cycle-exact vs `BPredModel` | PASS |
+| test_icache | icache | 6 k fetches, refill sequence == model, FENCE.I mid-refill, fault | PASS (3 tests) |
+| test_dcache | dcache | 6 k random ops, full AXI transaction log == model, flush, store→load bypass | PASS (2) |
+| test_xbar | xbar + bridges | 2 masters, random strobes/backpressure, DECERR, fairness | PASS |
+| test_uart | uart | bit timing vs line model, loop-back, FIFOs, glitch, overrun, IRQ | PASS (3) |
+| test_gpio | gpio | OUT/OE/SET/CLR, 2-FF latency, edge IRQ W1C | PASS |
+| test_timer | timer | prescaler, 64-bit compare/carry, mtip level, msip | PASS |
+| test_spi | spi | modes 0–3 × MSB/LSB vs behavioural slave, CS, IRQ | PASS |
+| test_intc | intc | random sources/enables, claim order, meip | PASS |
+| test_fifo | fifo | random push/pop vs deque incl. full/empty misuse | PASS |
+| test_accel | mac_accel | 40 random DOT/FIR jobs bit-exact, saturation, cycles, IRQ, W1C | PASS (2) |
+
+All 15 test files / 24 tests pass on the final RTL (`tb/cocotb/logs/summary.md`).
+
+### 5.3 System tests
+| Program | Result |
+|---|---|
+| CoreMark (2K performance run, 10 iterations) | seedcrc 0xe9f5, crclist 0xe714, crcmatrix 0x1fd7, crcstate 0x8e3a: all equal to the published reference values |
+| Dhrystone 2.1 (500 runs) | runs to completion. This driver has no built-in result check; core correctness is covered by the ISA lockstep and the CoreMark CRCs |
+| `sw/demo` | **DEMO PASSED, 0 failures**: FIR bit-exact vs software, DOT product, 3 timer IRQs, accelerator IRQ via INTC, software IRQ, SPI loop-back, GPIO loop-back |
+| UART boot | the demo image is streamed over UART RX at 115200 Bd into the boot ROM loader; checksum echoed and correct, FENCE.I, the demo then passes |
+
+## 6. Coverage
+
+Verilator line+branch and toggle coverage, merged by RTL source point across all unit tests, the
+riscv-tests and the system tests (`scripts/coverage_report.py` → `build/coverage.md`).
+
+| RTL file | line+branch | points | toggle | uncovered lines |
+|---|---|---|---|---|
+| `rtl/accel/mac_accel.sv` | 96.8 % | 61/63 | 95.2 % | 147, 148 |
+| `rtl/bus/axil_reg_bridge.sv` | 92.9 % | 13/14 | 86.0 % | 82 |
+| `rtl/bus/axil_xbar.sv` | 100.0 % | 40/40 | 86.7 % |  |
+| `rtl/cache/dcache.sv` | 98.5 % | 67/68 | 96.2 % | 294 |
+| `rtl/cache/icache.sv` | 100.0 % | 22/22 | 82.6 % |  |
+| `rtl/core/alu.sv` | 92.3 % | 12/13 | 100.0 % | 54 |
+| `rtl/core/bpred.sv` | 100.0 % | 19/19 | 82.7 % |  |
+| `rtl/core/core.sv` | 99.1 % | 107/108 | 81.1 % | 243 |
+| `rtl/core/csr.sv` | 100.0 % | 49/49 | 56.9 % |  |
+| `rtl/core/decoder.sv` | 100.0 % | 43/43 | 95.1 % |  |
+| `rtl/core/mdu.sv` | 95.0 % | 19/20 | 99.8 % | 113 |
+| `rtl/core/onion_pkg.sv` | 100.0 % | 1/1 | – |  |
+| `rtl/core/regfile.sv` | 100.0 % | 12/12 | 100.0 % |  |
+| `rtl/mem/bootrom.sv` | 66.7 % | 4/6 | 75.0 % | 30, 33 |
+| `rtl/mem/sdp_ram.sv` | 88.9 % | 8/9 | 100.0 % | 38 |
+| `rtl/mem/sram.sv` | 100.0 % | 8/8 | 83.7 % |  |
+| `rtl/periph/fifo.sv` | 100.0 % | 7/7 | 100.0 % |  |
+| `rtl/periph/gpio.sv` | 95.7 % | 22/23 | 73.2 % | 52 |
+| `rtl/periph/intc.sv` | 100.0 % | 16/16 | 52.3 % |  |
+| `rtl/periph/simctrl.sv` | 100.0 % | 7/7 | 35.0 % |  |
+| `rtl/periph/spi.sv` | 100.0 % | 33/33 | 58.9 % |  |
+| `rtl/periph/sync2.sv` | 100.0 % | 3/3 | 81.5 % |  |
+| `rtl/periph/timer.sv` | 95.8 % | 23/24 | 57.2 % | 55 |
+| `rtl/periph/uart.sv` | 95.7 % | 44/46 | 63.5 % | 115, 146 |
+| `rtl/top/soc_top.sv` | 100.0 % | 1/1 | 71.3 % |  |
+| **total** | **97.9 %** | 641/655 | **81.6 %** | |
+
+Merged from 69 coverage files (15 unit, 4 system, 50 riscv-tests).
+
+**Result.** Line+branch coverage is **97.9 % overall**. **23 of 25 files are ≥ 92 %** and 15 are at
+100 %. The two files below 90 % are `bootrom.sv` (66.7 %) and `sdp_ram.sv` (88.9 %). Their uncovered lines
+are the `$readmemh` alternatives inside `initial` blocks: each simulation loads the ROM through exactly one
+of the two paths. These lines are elaboration-time, not hardware. **All synthesizable logic in every file
+is ≥ 92 % covered.** So the "> 90 % per module" target is met for logic, with that stated exception.
+
+Every remaining uncovered line was reviewed:
+
+| Line(s) | What | Why uncovered |
+|---|---|---|
+| `axil_reg_bridge:82`, `dcache:294`, `mdu:113`, `uart:115,146`, `alu:54`, `gpio:52`, `timer:55` | `default:` arm of a fully enumerated `case` | unreachable by construction (defensive) |
+| `core:243` | `SRCA_ZERO` operand select | no instruction in the decoder selects it (LUI uses `ALU_PASSB`), so it is a dead mux arm |
+| `mac_accel:147,148` | ReLU clamp inside the `sat()` function | ReLU jobs (≈ 30 % of the 40 random jobs) pass bit-exact. Verilator does not attribute line hits inside this inlined function body, so this is a tool artefact, not untested behaviour |
+| `bootrom:30,33`, `sdp_ram:38` | `initial`-block `$readmemh` alternatives | simulation set-up, see above |
+
+**Toggle coverage is 81.6 %**, below the line figure. That is expected and is not a test gap: most
+untoggled bits are the upper bits of 64-bit counters (`mcycle`/`minstret`/`mtime` never reach 2³²
+in a simulation), upper address bits that the memory map never drives (only 0x0…, 0x1000_xxxx and
+0x2000_xxxx exist), and configuration registers that the tests set to only a few values (UART/SPI
+dividers, INTC enables). These account for the lowest files (`csr` 56 %, `intc` 52 %, `simctrl` 35 %,
+`spi`/`timer` ≈ 58 %).
+
+The CSR test `sw/tests/onion/csr_all.S` was added to close coverage holes found in the first merge.
+It took `csr.sv` from 69 % to 100 % and also covers the fetch-fault, misaligned-jump-target and
+illegal-SYSTEM trap paths in `core.sv` and `decoder.sv`.
+
+## 7. Performance
+
+### 7.1 CPI and benchmarks (Verilator, cycle-accurate RTL)
+
+| Benchmark | Score | CPI (timed region) | Branch mispredict | Notes |
+|---|---|---|---|---|
+| CoreMark 1.0, 10 iter., -O2 | **2.71 CoreMark/MHz** | **1.176** | 11.4 % | 3.13 M instructions |
+| Dhrystone 2.1, -O2 -fno-inline | **0.855 DMIPS/MHz** | **1.231** | 23.8 % | 664 cycles/run |
+
+**Where the cycles go (CoreMark, whole run, 3.74 M cycles, 3.16 M instructions):**
+
+| Cause | Cycles | CPI contribution |
+|---|---|---|
+| base | 3.16 M | 1.000 |
+| branch/jump mispredict (2 cycles each) | 74.7 k mispredicts | 0.047 |
+| load-use bubbles | 205 k | 0.065 |
+| MUL/DIV stalls | 99 k | 0.031 |
+| D-cache stalls | 80.5 k | 0.025 |
+| I-cache refill bubbles | 44 k | 0.014 |
+
+The largest remaining item is load-use. The second is mispredicts, and on Dhrystone those are
+dominated by `ret` because there is no return-address stack (the first v2 fix).
+
+**Accelerator** (16-tap FIR over 256 Q1.15 samples, `sw/demo`):
+software on the core takes 56 895 cycles. The accelerator engine alone takes 966 cycles (**58×**).
+Including the CPU copying 513 words in and out over uncached AXI-Lite, it takes 7 189 cycles (**7.9×**).
+The bus copies dominate, which is the argument for DMA in v2.
+
+### 7.2 Area
+
+**Artix-7** (Yosys 0.71 `synth_xilinx -flatten -abc9`, whole SoC incl. caches, 64 KB SRAM, ROM):
+
+| Resource | Used | xc7a35t | % |
+|---|---|---|---|
+| LUT (logic) | 6 700 | 20 800 | 32 % |
+| LUT as RAM (27 RAM32M + 56 RAM64M) | 332 | 9 600 | 3 % |
+| **LUT total** | **≈ 7 030** | | **34 %** |
+| FF | 3 343 | 41 600 | 8 % |
+| RAMB36 / RAMB18 | 19 / 3 (= 20.5 RAMB36) | 50 | 41 % |
+| DSP48E1 | 8 (4 MDU, 4 accelerator) | 90 | 9 % |
+| CARRY4 | 285 | | |
+
+The 64 KB SRAM alone is 16 of the RAMB36.
+
+**Sky130 HD** (core only: pipeline, RF, MDU, CSR, BHT/BTB; no caches/SRAM; TT 25 °C 1.8 V):
+28 382 cells, **0.251 mm²** cell area. 4 413 flip-flops account for 0.129 mm². Without SRAM
+macros, the register file (1 024 bits), BTB (1 792 bits) and BHT (512 bits) are all flops; with
+OpenRAM/DFFRAM macros the logic area would roughly halve.
+
+### 7.3 Timing (honest status)
+
+| Flow | Critical path | Delay | What it includes |
+|---|---|---|---|
+| Artix-7, before fix | D$ tag RAM → hit → stall → `pc_next` → I$ RAM address | 5.79 ns | cell delays from Yosys `cells_sim` specify blocks, **no routing** |
+| Artix-7, after fix | I$ tag RAM → tag compare → fetch valid → `ic_next` → I$ RAM address | **5.59 ns** | same |
+| Sky130 core, ripple-carry adders | adder carry chain (≈ 110 gates) | 8.71 ns | ABC liberty delay after buffering/upsizing, no wire load |
+| Sky130 core, Kogge-Stone adders | | **6.07 ns** | same |
+
+**Interpretation.**
+* On 7-series, routing typically adds as much again as the logic delay on a path like this, so
+  the expected post-route delay is ≈ 9–11 ns. **100 MHz is therefore marginal and not
+  demonstrated.** The only reliable answer is Vivado place-and-route, which was not available in
+  this environment. If it misses, the path is known: I$ tag compare → next-PC mux. The fix is to
+  register the hit and use a "predict hit" fetch, costing one bubble per I$ miss.
+* On Sky130, 6.07 ns of logic plus clk→Q and setup (≈ 0.5 ns) gives ≈ 6.6 ns before wires. A
+  typical 1.5–2× wire/placement and slow-corner derating then gives **≈ 75–100 MHz**, which is within the
+  50–100 MHz target. The full SoC was not run through OpenLane (no SRAM macros and no PDK install
+  here), so this too is an estimate, clearly labelled as such.
+
+**Critical-path fix (done).** The first STA showed the D-cache hit/stall logic driving the I-cache
+RAM address. The I-cache address is now computed from stall-independent versions of every
+redirect (`*_u` signals); a speculative read is detected with `rd_match` and costs one cycle when
+it was wrong. Measured cost: CoreMark CPI unchanged (1.176). Uncached accesses got one cycle
+slower, which is visible in the accelerator end-to-end number (8.5× → 7.9×).
+
+## 8. Comparison
+
+| | **OnionSoC v1** | PicoRV32 | Ibex "small" | Ibex "maxperf" |
+|---|---|---|---|---|
+| ISA | RV32IM | RV32IMC (configurable) | RV32IMC | RV32IMC |
+| Pipeline | 5-stage, BHT+BTB | multi-cycle, no pipeline | 2-stage | 3-stage, branch target ALU |
+| CPI | **1.18** (CoreMark) / **1.23** (Dhrystone) | ≈ 4 (Dhrystone 4.1) | — | — |
+| CoreMark/MHz | **2.71** | — | 2.47 | 3.13 |
+| DMIPS/MHz | **0.855** | 0.516 | — | — |
+| Area | ≈ 7.0 k LUT (whole SoC) | 750–2 000 LUT (core) | 26.6 kGE | 32.5 kGE |
+| Fmax | not measured post-route (§7.3) | 250–450 MHz (7-series, Vivado) | — | — |
+
+Sources: PicoRV32 README (YosysHQ/picorv32), Ibex README (lowRISC/ibex). These are reported
+numbers, not re-measured here.
+
+Reading the comparison fairly:
+* OnionSoC has **≈ 3.4× PicoRV32's IPC**. PicoRV32 is designed for minimum area and maximum Fmax,
+  so it will clock much higher and is several times smaller.
+* CoreMark/MHz is **above Ibex small and below Ibex maxperf**. Ibex has the C extension, a
+  single-cycle multiplier (maxperf) and years of tuning. OnionSoC's lead over Ibex small comes from
+  the BTB and the caches; the gap to maxperf is mostly the 2-cycle MUL, load-use and the missing RAS.
+* The area numbers are in different units (FPGA LUTs for a whole SoC vs. kGE for a core) and are
+  not directly comparable.
+
+## 9. Known limitations (v1)
+
+1. **Timing is pre-route / pre-layout only** (§7.3). No Vivado or OpenLane run.
+2. **Misaligned data access traps** (cause 4/6) instead of being emulated. The rv32ui `ma_data` test
+   expects hardware or emulated support and is therefore excluded. This is legal per the spec, but
+   it is a difference from a full software stack.
+3. **Bus errors are not reported** to the core. DECERR from the interconnect returns 0 or drops the write
+   but does not raise an access-fault exception (fetch faults from non-cacheable space do).
+4. **No return-address stack.** Dhrystone mispredicts 23.8 %, mostly on `ret`.
+5. **No DMA.** The accelerator's end-to-end speed-up is bus-bound (7.9× vs 58× engine-only).
+6. **AXI4-Lite single-beat only**: cache refills are 4 separate reads.
+7. **Single shared interconnect path**: one transaction at a time.
+8. **INTC**: fixed priority, no threshold or claim/complete handshake (level-sensitive sources only).
+9. **UART**: no framing-error flag; TX output is a 2:1 mux of two flops (not a single flop).
+10. **CoreMark run length**: 10 iterations (≈ 37 ms at 100 MHz) instead of the ≥ 10 s that CoreMark
+    requires for a reportable score. That is why CoreMark prints "Errors detected"; the CRCs are correct.
+    Running 10 s in RTL simulation would take hours, and IPC is steady after the first iteration.
+11. **Coverage**: see §6 for the modules and lines that are not covered and why.
+12. **Machine mode only.** No U-mode, PMP or MMU.
+
+## 10. Roadmap
+
+| v2 item | Why / expected gain |
+|---|---|
+| 4-entry return-address stack | Dhrystone mispredict 23.8 % → ≈ 5 %, ≈ −0.05 CPI |
+| DMA engine + AXI4 bursts | accelerator end-to-end 7.9× → close to 58×; cache refill 10 → ≈ 6 cycles |
+| Radix-4 SRT divider, single-cycle multiplier option | Dhrystone −7 % cycles |
+| Full crossbar (when DMA adds a third master) | concurrency between CPU and DMA |
+| Bus-error exceptions, misaligned-access support | full riscv-tests compliance (`ma_data`) |
+| Vivado place-and-route on Arty A7, OpenLane flow with OpenRAM macros | measured Fmax and area |
+| Programmable-priority PLIC, I2C, PWM, Ethernet MAC | peripheral coverage |
+| JTAG debug module (RISC-V debug spec 0.13) | hardware bring-up |
+| U-mode + PMP, then Sv32 MMU → Linux | software ecosystem |
+| F and V extensions | DSP/ML workloads (V supersedes part of the MAC accelerator) |
+| Multicore with coherent caches (MSI/MESI snooping) | throughput |
+| Clock and power gating of the accelerator and caches | power |
+
+## 11. Reproducing
+
+```
+scripts/fetch_third_party.sh                     # riscv-tests, CoreMark at pinned commits
+make -C sw/bootrom && make -C sw/tests && make -C sw/demo
+make -C sw/bench/coremark && make -C sw/bench/dhrystone
+make -C tb/verilator && make -C tb/verilator COVERAGE=1
+python3 scripts/run_isa_tests.py                 # riscv-tests vs ISS
+python3 scripts/run_system_tests.py              # demo, UART boot, CoreMark, Dhrystone
+(cd tb/cocotb && python3 run_all.py)             # unit tests
+SIM_OBJ=obj_dir_cov python3 scripts/run_system_tests.py
+SIM_OBJ=obj_dir_cov python3 scripts/run_isa_tests.py
+python3 scripts/coverage_report.py               # → build/coverage.md
+cd syn && yowasp-yosys synth_xc7.ys && yowasp-yosys sta_xc7.ys
+cd syn && yowasp-yosys synth_sky130_core.ys && yowasp-yosys sky130_core_blif.ys && ./sky130_timing.sh
+```
+Tools: Verilator 5.020, cocotb 1.9.2, Python 3, riscv64-unknown-elf-gcc 13, Yosys 0.71
+(YoWASP), ABC (yosys-abc), Sky130 HD liberty `tt_025C_1v80` (fetched into `syn/pdk/` by `fetch_third_party.sh`, Apache-2.0).

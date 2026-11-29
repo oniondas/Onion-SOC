@@ -1,0 +1,18 @@
+# Dump the core as a gate netlist (BLIF, flops as .latch) with Kogge-Stone
+# carry trees, so timing can be computed with ABC liberty stime (sky130_timing.sh).
+read_verilog -sv -DSYNTHESIS ../rtl/core/onion_pkg.sv ../rtl/core/decoder.sv ../rtl/core/alu.sv ../rtl/core/regfile.sv ../rtl/core/mdu.sv ../rtl/core/bpred.sv ../rtl/core/csr.sv ../rtl/core/core.sv
+hierarchy -check -top core
+synth -top core -flatten -run :fine
+opt -fast -full
+memory_map
+opt -full
+techmap -map +/techmap.v -map +/choices/kogge-stone.v
+opt -fast
+abc
+opt -fast
+memory_map
+opt -full
+techmap
+dfflegalize -cell $_DFF_P_ 01
+opt_clean
+write_blif build/core_ks.blif

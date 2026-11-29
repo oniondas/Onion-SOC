@@ -1,0 +1,15 @@
+test_alu         alu            pass=2 fail=0 OK
+test_mdu         mdu            pass=2 fail=0 OK
+test_regfile     regfile        pass=1 fail=0 OK
+test_decoder     decoder_wrap   pass=2 fail=0 OK
+test_bpred       bpred          pass=1 fail=0 OK
+test_icache      icache         pass=3 fail=0 OK
+test_dcache      dcache         pass=2 fail=0 OK
+test_xbar        xbar_wrap      pass=1 fail=0 OK
+test_uart        uart           pass=3 fail=0 OK
+test_gpio        gpio           pass=1 fail=0 OK
+test_timer       timer          pass=1 fail=0 OK
+test_spi         spi            pass=1 fail=0 OK
+test_intc        intc           pass=1 fail=0 OK
+test_accel       mac_accel      pass=2 fail=0 OK
+test_fifo        fifo           pass=1 fail=0 OK

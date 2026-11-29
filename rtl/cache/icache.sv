@@ -20,7 +20,6 @@
 // valid.
 // =============================================================================
 module icache
-  import onion_pkg::*;
 (
   input  logic        clk,
   input  logic        rst,
@@ -61,11 +60,19 @@ module icache
     .we(data_we), .wbe(1'b1), .waddr({line_q[7:0], word_q}), .wdata(m_rdata)
   );
 
+  // The core drives addr_next speculatively (it does not wait for the D-cache
+  // stall decision), so the RAM may have been read at a different index than
+  // addr_cur. `rd_match` detects that; the core then simply holds one cycle.
+  logic [9:0] raddr_q;
+  logic       rd_match;
+  always_ff @(posedge clk) raddr_q <= addr_next[11:2];
+  assign rd_match = (raddr_q == addr_cur[11:2]);
+
   logic cacheable, hit;
-  assign cacheable = is_cacheable(addr_cur);
+  assign cacheable = onion_pkg::is_cacheable(addr_cur);
   assign hit       = valid_q[addr_cur[11:4]] && (tag_q == addr_cur[31:12]);
 
-  assign valid = (state == S_IDLE) && cacheable && hit;
+  assign valid = (state == S_IDLE) && cacheable && hit && rd_match;
   assign instr = data_q;
   assign fault = (state == S_IDLE) && !cacheable;
 
@@ -89,7 +96,7 @@ module icache
         if (state != S_IDLE) kill_fill <= 1'b1;
       end
       unique case (state)
-        S_IDLE: if (cacheable && !hit && !invalidate) begin
+        S_IDLE: if (cacheable && rd_match && !hit && !invalidate) begin
           line_q <= addr_cur[31:4];
           word_q <= 2'd0;
           state  <= S_AR;

@@ -1,0 +1,35 @@
+
+28. Printing statistics.
+
+=== soc_top ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     9505 wires
+    26912 wire bits
+      231 public wires
+     4450 public wire bits
+       13 ports
+      136 port bits
+    10820 cells
+       46   $scopeinfo
+        1   BUFG
+      285   CARRY4
+        8   DSP48E1
+     3246   FDRE
+       97   FDSE
+       36   IBUF
+      168   INV
+     1425   LUT2
+      874   LUT3
+      975   LUT4
+     2260   LUT5
+     1166   LUT6
+       22   MUXF7
+        6   MUXF8
+      100   OBUF
+       27   RAM32M
+       56   RAM64M
+        3   RAMB18E1
+       19   RAMB36E1
+

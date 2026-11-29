@@ -1,0 +1,9 @@
+Warning: Replacing memory \wa with list of registers. See ../rtl/accel/mac_accel.sv:69
+Warning: Replacing memory \xa with list of registers. See ../rtl/accel/mac_accel.sv:68
+Warning: Replacing memory \prod_q with list of registers. See ../rtl/accel/mac_accel.sv:214
+Warning: Replacing memory \wl with list of registers. See ../rtl/accel/mac_accel.sv:128
+Warning: Replacing memory \xl with list of registers. See ../rtl/accel/mac_accel.sv:127
+Warning: Replacing memory \ew_addr with list of registers. See ../rtl/accel/mac_accel.sv:102
+Warning: Replacing memory \ex_addr with list of registers. See ../rtl/accel/mac_accel.sv:101
+Warning: Replacing memory \wq with list of registers. See ../rtl/accel/mac_accel.sv:74
+Warning: Replacing memory \xq with list of registers. See ../rtl/accel/mac_accel.sv:71

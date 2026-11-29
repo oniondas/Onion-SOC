@@ -135,7 +135,7 @@ package onion_pkg;
 
   // Cacheable = top nibble 0x0 (ROM) or 0x1 (SRAM)
   function automatic logic is_cacheable(input logic [31:0] a);
-    return (a[31:29] == 3'b000);
+    is_cacheable = (a[31:29] == 3'b000);
   endfunction
 
 endpackage

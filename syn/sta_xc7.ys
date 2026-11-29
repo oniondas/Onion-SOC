@@ -1,0 +1,6 @@
+# Static timing estimate of the Artix-7 netlist using the delay annotations
+# (specify blocks) shipped with Yosys' xilinx cell library. No routing delay.
+read_json build/soc_xc7.json
+read_verilog -lib -specify +/xilinx/cells_sim.v +/xilinx/cells_xtra.v
+hierarchy -top soc_top
+tee -o reports/xc7_sta.txt sta

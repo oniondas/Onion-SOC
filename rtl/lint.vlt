@@ -1,0 +1,35 @@
+`verilator_config
+// -----------------------------------------------------------------------------
+// OnionSoC lint waivers. `verilator --lint-only -Wall` is clean with these.
+// Every waiver is an intentionally unused *bit range*, never a whole signal.
+// -----------------------------------------------------------------------------
+// I-cache master has no write channel; its write responses are tied off.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/top/soc_top.sv" -match "*'m_awready'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/top/soc_top.sv" -match "*'m_wready'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/top/soc_top.sv" -match "*'m_bvalid'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/top/soc_top.sv" -match "*'m_bresp'*"
+// Memory-map constants kept in the package as documentation / for software tools.
+lint_off -rule UNUSEDPARAM  -file "*rtl/core/onion_pkg.sv" -match "*ROM_BASE*"
+lint_off -rule UNUSEDPARAM  -file "*rtl/core/onion_pkg.sv" -match "*SRAM_BASE*"
+// is_cacheable() decodes only the top 3 address bits by design.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/onion_pkg.sv" -match "*'a'*"
+// Load alignment: only the low half of the shifted word can be a byte/half result.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/core.sv" -match "*'ld_shift'*"
+// Caches index RAMs with addr[11:2]; tag bits come from the registered address.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/cache/*.sv" -match "*'addr_next'*"
+// 8/16-bit peripherals ignore the upper write-data bits.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/periph/uart.sv" -match "*'reg_wdata'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/periph/spi.sv" -match "*'reg_wdata'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/accel/mac_accel.sv" -match "*'reg_wdata'*"
+// Helper-function arguments where only edge bits matter.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/periph/spi.sv" -match "*'v'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/accel/mac_accel.sv" -match "*'e'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/bus/axil_xbar.sv" -match "*'cand'*"
+// MDU: 66-bit product, 64 bits used; remainder MSB is a borrow-only bit.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/mdu.sv" -match "*'prod_full'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/mdu.sv" -match "*'rem_q'*"
+// Word-aligned PCs / targets: bits [1:0] are always zero.
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/bpred.sv" -match "*'pc'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/bpred.sv" -match "*'upd_pc'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/bpred.sv" -match "*'upd_target'*"
+lint_off -rule UNUSEDSIGNAL -file "*rtl/core/csr.sv" -match "*'trap_pc'*"

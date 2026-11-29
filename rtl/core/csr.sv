@@ -14,13 +14,12 @@
 // MRET: MIE ← MPIE, MPIE ← 1, next pc = mepc.
 // =============================================================================
 module csr
-  import onion_pkg::*;
 (
   input  logic        clk,
   input  logic        rst,
   // CSR instruction (EX)
   input  logic        csr_valid,     // EX holds a CSR instr that commits this cycle
-  input  csr_op_e     csr_op,
+  input  onion_pkg::csr_op_e     csr_op,
   input  logic        csr_wr,
   input  logic [11:0] csr_addr,
   input  logic [31:0] csr_operand,   // rs1 value or zimm
@@ -58,37 +57,37 @@ module csr
     known     = 1'b1;
     csr_rdata = 32'd0;
     unique case (csr_addr)
-      CSR_MSTATUS:   csr_rdata = {19'b0, 2'b11, 3'b0, mpie_bit, 3'b0, mie_bit, 3'b0};
-      CSR_MISA:      csr_rdata = 32'h4000_1100;           // RV32 + I + M
-      CSR_MIE:       csr_rdata = mie_q;
-      CSR_MTVEC:     csr_rdata = mtvec_q;
-      CSR_MSCRATCH:  csr_rdata = mscratch_q;
-      CSR_MEPC:      csr_rdata = mepc_q;
-      CSR_MCAUSE:    csr_rdata = mcause_q;
-      CSR_MTVAL:     csr_rdata = mtval_q;
-      CSR_MIP:       csr_rdata = mip_w;
-      CSR_MCYCLE,   CSR_CYCLE:    csr_rdata = mcycle_q[31:0];
-      CSR_MCYCLEH,  CSR_CYCLEH:   csr_rdata = mcycle_q[63:32];
-      CSR_MINSTRET, CSR_INSTRET:  csr_rdata = minstret_q[31:0];
-      CSR_MINSTRETH,CSR_INSTRETH: csr_rdata = minstret_q[63:32];
-      CSR_TIME:      csr_rdata = mtime[31:0];
-      CSR_TIMEH:     csr_rdata = mtime[63:32];
-      CSR_MVENDORID, CSR_MARCHID, CSR_MHARTID: csr_rdata = 32'd0;
-      CSR_MIMPID:    csr_rdata = 32'd1;
+      onion_pkg::CSR_MSTATUS:   csr_rdata = {19'b0, 2'b11, 3'b0, mpie_bit, 3'b0, mie_bit, 3'b0};
+      onion_pkg::CSR_MISA:      csr_rdata = 32'h4000_1100;           // RV32 + I + M
+      onion_pkg::CSR_MIE:       csr_rdata = mie_q;
+      onion_pkg::CSR_MTVEC:     csr_rdata = mtvec_q;
+      onion_pkg::CSR_MSCRATCH:  csr_rdata = mscratch_q;
+      onion_pkg::CSR_MEPC:      csr_rdata = mepc_q;
+      onion_pkg::CSR_MCAUSE:    csr_rdata = mcause_q;
+      onion_pkg::CSR_MTVAL:     csr_rdata = mtval_q;
+      onion_pkg::CSR_MIP:       csr_rdata = mip_w;
+      onion_pkg::CSR_MCYCLE,   onion_pkg::CSR_CYCLE:    csr_rdata = mcycle_q[31:0];
+      onion_pkg::CSR_MCYCLEH,  onion_pkg::CSR_CYCLEH:   csr_rdata = mcycle_q[63:32];
+      onion_pkg::CSR_MINSTRET, onion_pkg::CSR_INSTRET:  csr_rdata = minstret_q[31:0];
+      onion_pkg::CSR_MINSTRETH,onion_pkg::CSR_INSTRETH: csr_rdata = minstret_q[63:32];
+      onion_pkg::CSR_TIME:      csr_rdata = mtime[31:0];
+      onion_pkg::CSR_TIMEH:     csr_rdata = mtime[63:32];
+      onion_pkg::CSR_MVENDORID, onion_pkg::CSR_MARCHID, onion_pkg::CSR_MHARTID: csr_rdata = 32'd0;
+      onion_pkg::CSR_MIMPID:    csr_rdata = 32'd1;
       default:       known = 1'b0;
     endcase
   end
 
   // illegal: unknown CSR, or a write to the read-only space (addr[11:10]==11)
-  assign csr_illegal = (csr_op != CSR_NONE) &&
+  assign csr_illegal = (csr_op != onion_pkg::CSR_NONE) &&
                        (!known || (csr_wr && csr_addr[11:10] == 2'b11));
 
   logic [31:0] wval;
   always_comb begin
     unique case (csr_op)
-      CSR_RW:  wval = csr_operand;
-      CSR_RS:  wval = csr_rdata | csr_operand;
-      CSR_RC:  wval = csr_rdata & ~csr_operand;
+      onion_pkg::CSR_RW:  wval = csr_operand;
+      onion_pkg::CSR_RS:  wval = csr_rdata | csr_operand;
+      onion_pkg::CSR_RC:  wval = csr_rdata & ~csr_operand;
       default: wval = csr_rdata;
     endcase
   end
@@ -101,9 +100,9 @@ module csr
   assign pend        = mip_w & mie_q;
   assign irq_pending = mie_bit && (pend != 32'd0);
   always_comb begin
-    if (pend[11])      irq_cause = IRQ_MEI;
-    else if (pend[3])  irq_cause = IRQ_MSI;
-    else               irq_cause = IRQ_MTI;
+    if (pend[11])      irq_cause = onion_pkg::IRQ_MEI;
+    else if (pend[3])  irq_cause = onion_pkg::IRQ_MSI;
+    else               irq_cause = onion_pkg::IRQ_MTI;
   end
 
   assign trap_vector = (trap_irq && mtvec_q[0]) ? ({mtvec_q[31:2], 2'b00} + {25'b0, trap_cause, 2'b00})
@@ -138,17 +137,17 @@ module csr
         mpie_bit <= 1'b1;
       end else if (do_write) begin
         unique case (csr_addr)
-          CSR_MSTATUS:  begin mie_bit <= wval[3]; mpie_bit <= wval[7]; end
-          CSR_MIE:      mie_q      <= wval & 32'h0000_0888;
-          CSR_MTVEC:    mtvec_q    <= {wval[31:2], 1'b0, wval[0]};
-          CSR_MSCRATCH: mscratch_q <= wval;
-          CSR_MEPC:     mepc_q     <= {wval[31:2], 2'b00};
-          CSR_MCAUSE:   mcause_q   <= wval;
-          CSR_MTVAL:    mtval_q    <= wval;
-          CSR_MCYCLE:   mcycle_q[31:0]    <= wval;
-          CSR_MCYCLEH:  mcycle_q[63:32]   <= wval;
-          CSR_MINSTRET: minstret_q[31:0]  <= wval;
-          CSR_MINSTRETH:minstret_q[63:32] <= wval;
+          onion_pkg::CSR_MSTATUS:  begin mie_bit <= wval[3]; mpie_bit <= wval[7]; end
+          onion_pkg::CSR_MIE:      mie_q      <= wval & 32'h0000_0888;
+          onion_pkg::CSR_MTVEC:    mtvec_q    <= {wval[31:2], 1'b0, wval[0]};
+          onion_pkg::CSR_MSCRATCH: mscratch_q <= wval;
+          onion_pkg::CSR_MEPC:     mepc_q     <= {wval[31:2], 2'b00};
+          onion_pkg::CSR_MCAUSE:   mcause_q   <= wval;
+          onion_pkg::CSR_MTVAL:    mtval_q    <= wval;
+          onion_pkg::CSR_MCYCLE:   mcycle_q[31:0]    <= wval;
+          onion_pkg::CSR_MCYCLEH:  mcycle_q[63:32]   <= wval;
+          onion_pkg::CSR_MINSTRET: minstret_q[31:0]  <= wval;
+          onion_pkg::CSR_MINSTRETH:minstret_q[63:32] <= wval;
           default: ;
         endcase
       end

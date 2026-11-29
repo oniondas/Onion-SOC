@@ -1,15 +1,14 @@
 // =============================================================================
 // decoder.sv — RV32IM + Zicsr + machine-mode system instruction decoder
 // -----------------------------------------------------------------------------
-// Pure combinational. Produces one ctrl_t bundle per instruction. Any encoding
+// Pure combinational. Produces one onion_pkg::ctrl_t bundle per instruction. Any encoding
 // not listed in the ISA tables raises `illegal`, which the EX stage turns into
 // an illegal-instruction exception (mcause=2, mtval=instruction).
 // =============================================================================
 module decoder
-  import onion_pkg::*;
 (
   input  logic [31:0] instr,
-  output ctrl_t       ctrl
+  output onion_pkg::ctrl_t       ctrl
 );
   logic [6:0] opcode;
   logic [2:0] f3;
@@ -29,12 +28,12 @@ module decoder
 
   always_comb begin
     ctrl              = '0;
-    ctrl.alu_op       = ALU_ADD;
-    ctrl.src_a        = SRCA_RS1;
-    ctrl.src_b        = SRCB_RS2;
-    ctrl.mdu_op       = mdu_op_e'(f3);
-    ctrl.csr_op       = CSR_NONE;
-    ctrl.wb_sel       = WB_ALU;
+    ctrl.alu_op       = onion_pkg::ALU_ADD;
+    ctrl.src_a        = onion_pkg::SRCA_RS1;
+    ctrl.src_b        = onion_pkg::SRCB_RS2;
+    ctrl.mdu_op       = onion_pkg::mdu_op_e'(f3);
+    ctrl.csr_op       = onion_pkg::CSR_NONE;
+    ctrl.wb_sel       = onion_pkg::WB_ALU;
     ctrl.rd           = instr[11:7];
     ctrl.rs1          = instr[19:15];
     ctrl.rs2          = instr[24:20];
@@ -44,109 +43,109 @@ module decoder
     ctrl.mem_unsigned = f3[2];
 
     unique case (opcode)
-      OPC_LUI: begin
+      onion_pkg::OPC_LUI: begin
         ctrl.rf_we  = 1'b1;
-        ctrl.src_b  = SRCB_IMM;
+        ctrl.src_b  = onion_pkg::SRCB_IMM;
         ctrl.imm    = imm_u;
-        ctrl.alu_op = ALU_PASSB;
+        ctrl.alu_op = onion_pkg::ALU_PASSB;
       end
-      OPC_AUIPC: begin
+      onion_pkg::OPC_AUIPC: begin
         ctrl.rf_we  = 1'b1;
-        ctrl.src_a  = SRCA_PC;
-        ctrl.src_b  = SRCB_IMM;
+        ctrl.src_a  = onion_pkg::SRCA_PC;
+        ctrl.src_b  = onion_pkg::SRCB_IMM;
         ctrl.imm    = imm_u;
       end
-      OPC_JAL: begin
+      onion_pkg::OPC_JAL: begin
         ctrl.rf_we  = 1'b1;
         ctrl.is_jal = 1'b1;
         ctrl.imm    = imm_j;
-        ctrl.wb_sel = WB_PC4;
+        ctrl.wb_sel = onion_pkg::WB_PC4;
       end
-      OPC_JALR: begin
+      onion_pkg::OPC_JALR: begin
         ctrl.rf_we   = 1'b1;
         ctrl.is_jalr = 1'b1;
         ctrl.use_rs1 = 1'b1;
         ctrl.imm     = imm_i;
-        ctrl.wb_sel  = WB_PC4;
+        ctrl.wb_sel  = onion_pkg::WB_PC4;
         ctrl.illegal = (f3 != 3'b000);
       end
-      OPC_BRANCH: begin
+      onion_pkg::OPC_BRANCH: begin
         ctrl.is_branch = 1'b1;
         ctrl.use_rs1   = 1'b1;
         ctrl.use_rs2   = 1'b1;
         ctrl.imm       = imm_b;
         ctrl.illegal   = (f3 == 3'b010) || (f3 == 3'b011);
       end
-      OPC_LOAD: begin
+      onion_pkg::OPC_LOAD: begin
         ctrl.rf_we   = 1'b1;
         ctrl.is_load = 1'b1;
         ctrl.use_rs1 = 1'b1;
-        ctrl.src_b   = SRCB_IMM;
+        ctrl.src_b   = onion_pkg::SRCB_IMM;
         ctrl.imm     = imm_i;
-        ctrl.wb_sel  = WB_MEM;
+        ctrl.wb_sel  = onion_pkg::WB_MEM;
         // legal: LB LH LW LBU LHU
         ctrl.illegal = (f3 == 3'b011) || (f3 == 3'b110) || (f3 == 3'b111);
       end
-      OPC_STORE: begin
+      onion_pkg::OPC_STORE: begin
         ctrl.is_store = 1'b1;
         ctrl.use_rs1  = 1'b1;
         ctrl.use_rs2  = 1'b1;
-        ctrl.src_b    = SRCB_IMM;
+        ctrl.src_b    = onion_pkg::SRCB_IMM;
         ctrl.imm      = imm_s;
         ctrl.illegal  = f3[2] || (f3[1:0] == 2'b11);
       end
-      OPC_OPIMM: begin
+      onion_pkg::OPC_OPIMM: begin
         ctrl.rf_we   = 1'b1;
         ctrl.use_rs1 = 1'b1;
-        ctrl.src_b   = SRCB_IMM;
+        ctrl.src_b   = onion_pkg::SRCB_IMM;
         ctrl.imm     = imm_i;
         unique case (f3)
-          3'b000: ctrl.alu_op = ALU_ADD;
-          3'b010: ctrl.alu_op = ALU_SLT;
-          3'b011: ctrl.alu_op = ALU_SLTU;
-          3'b100: ctrl.alu_op = ALU_XOR;
-          3'b110: ctrl.alu_op = ALU_OR;
-          3'b111: ctrl.alu_op = ALU_AND;
+          3'b000: ctrl.alu_op = onion_pkg::ALU_ADD;
+          3'b010: ctrl.alu_op = onion_pkg::ALU_SLT;
+          3'b011: ctrl.alu_op = onion_pkg::ALU_SLTU;
+          3'b100: ctrl.alu_op = onion_pkg::ALU_XOR;
+          3'b110: ctrl.alu_op = onion_pkg::ALU_OR;
+          3'b111: ctrl.alu_op = onion_pkg::ALU_AND;
           3'b001: begin
-            ctrl.alu_op  = ALU_SLL;
+            ctrl.alu_op  = onion_pkg::ALU_SLL;
             ctrl.illegal = (f7 != 7'b0000000);
           end
           default: begin // 3'b101
-            ctrl.alu_op  = f7[5] ? ALU_SRA : ALU_SRL;
+            ctrl.alu_op  = f7[5] ? onion_pkg::ALU_SRA : onion_pkg::ALU_SRL;
             ctrl.illegal = (f7 != 7'b0000000) && (f7 != 7'b0100000);
           end
         endcase
       end
-      OPC_OP: begin
+      onion_pkg::OPC_OP: begin
         ctrl.rf_we   = 1'b1;
         ctrl.use_rs1 = 1'b1;
         ctrl.use_rs2 = 1'b1;
         if (f7 == 7'b0000001) begin
           ctrl.is_mdu = 1'b1;
-          ctrl.wb_sel = WB_MDU;
+          ctrl.wb_sel = onion_pkg::WB_MDU;
         end else begin
           unique case (f3)
-            3'b000: ctrl.alu_op = f7[5] ? ALU_SUB : ALU_ADD;
-            3'b001: ctrl.alu_op = ALU_SLL;
-            3'b010: ctrl.alu_op = ALU_SLT;
-            3'b011: ctrl.alu_op = ALU_SLTU;
-            3'b100: ctrl.alu_op = ALU_XOR;
-            3'b101: ctrl.alu_op = f7[5] ? ALU_SRA : ALU_SRL;
-            3'b110: ctrl.alu_op = ALU_OR;
-            default: ctrl.alu_op = ALU_AND;
+            3'b000: ctrl.alu_op = f7[5] ? onion_pkg::ALU_SUB : onion_pkg::ALU_ADD;
+            3'b001: ctrl.alu_op = onion_pkg::ALU_SLL;
+            3'b010: ctrl.alu_op = onion_pkg::ALU_SLT;
+            3'b011: ctrl.alu_op = onion_pkg::ALU_SLTU;
+            3'b100: ctrl.alu_op = onion_pkg::ALU_XOR;
+            3'b101: ctrl.alu_op = f7[5] ? onion_pkg::ALU_SRA : onion_pkg::ALU_SRL;
+            3'b110: ctrl.alu_op = onion_pkg::ALU_OR;
+            default: ctrl.alu_op = onion_pkg::ALU_AND;
           endcase
           // only SUB and SRA may set funct7[5]
           ctrl.illegal = !((f7 == 7'b0000000) ||
                            (f7 == 7'b0100000 && (f3 == 3'b000 || f3 == 3'b101)));
         end
       end
-      OPC_FENCE: begin
+      onion_pkg::OPC_FENCE: begin
         // FENCE is a no-op on a single in-order hart with coherent bus order.
         // FENCE.I flushes the D-cache and invalidates the I-cache.
         ctrl.is_fencei = (f3 == 3'b001);
         ctrl.illegal   = (f3 != 3'b000) && (f3 != 3'b001);
       end
-      OPC_SYSTEM: begin
+      onion_pkg::OPC_SYSTEM: begin
         if (f3 == 3'b000) begin
           unique case (instr)
             32'h0000_0073: ctrl.is_ecall  = 1'b1;
@@ -158,11 +157,11 @@ module decoder
         end else if (f3 == 3'b100) begin
           ctrl.illegal = 1'b1;
         end else begin
-          ctrl.csr_op  = csr_op_e'(f3[1:0]);
+          ctrl.csr_op  = onion_pkg::csr_op_e'(f3[1:0]);
           ctrl.csr_imm = f3[2];
           ctrl.use_rs1 = !f3[2];
           ctrl.rf_we   = 1'b1;
-          ctrl.wb_sel  = WB_CSR;
+          ctrl.wb_sel  = onion_pkg::WB_CSR;
           // CSRRW always writes; CSRRS/C write only if rs1/zimm != 0
           ctrl.csr_wr  = (f3[1:0] == 2'b01) || (instr[19:15] != 5'd0);
         end
@@ -177,7 +176,7 @@ module decoder
       ctrl.rf_we    = 1'b0;
       ctrl.is_load  = 1'b0;
       ctrl.is_store = 1'b0;
-      ctrl.csr_op   = CSR_NONE;
+      ctrl.csr_op   = onion_pkg::CSR_NONE;
       ctrl.csr_wr   = 1'b0;
       ctrl.is_mdu   = 1'b0;
     end

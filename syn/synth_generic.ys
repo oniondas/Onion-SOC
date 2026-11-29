@@ -1,0 +1,5 @@
+# Technology-independent sanity synthesis of the whole SoC (no latches check, cell stats)
+read_verilog -sv -DSYNTHESIS -I.. ../rtl/core/onion_pkg.sv ../rtl/mem/sdp_ram.sv ../rtl/core/decoder.sv ../rtl/core/alu.sv ../rtl/core/regfile.sv ../rtl/core/mdu.sv ../rtl/core/bpred.sv ../rtl/core/csr.sv ../rtl/core/core.sv ../rtl/cache/icache.sv ../rtl/cache/dcache.sv ../rtl/bus/axil_xbar.sv ../rtl/bus/axil_reg_bridge.sv ../rtl/mem/sram.sv ../rtl/mem/bootrom.sv ../rtl/periph/sync2.sv ../rtl/periph/fifo.sv ../rtl/periph/uart.sv ../rtl/periph/gpio.sv ../rtl/periph/timer.sv ../rtl/periph/spi.sv ../rtl/periph/intc.sv ../rtl/periph/simctrl.sv ../rtl/accel/mac_accel.sv ../rtl/top/soc_top.sv
+hierarchy -check -top soc_top
+proc
+select -assert-none t:$dlatch t:$adlatch t:$dlatchsr

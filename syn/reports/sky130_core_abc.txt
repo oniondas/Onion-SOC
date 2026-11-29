@@ -1,0 +1,124 @@
+
+14. Executing ABC pass (technology mapping using ABC).
+
+14.1. Summary of detected clock domains:
+  27726 cells in clk={ }, en={ }, arst={ }, srst={ }
+
+14.2. Extracting gate netlist of module `\core' to `/tmp/yosys-abc-000361/input.blif'..
+No matching clock domain found. Not extracting any FF cells.
+
+14.2.1. Executed ABC.
+Extracted 23307 gates and 27733 wires to a netlist network with 4424 inputs and 1338 outputs.
+Running ABC script: /tmp/yosys-abc-000361/abc.script
+
+14.2.2. Re-integrating ABC results.
+ABC RESULTS:          _const0_ cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__a2111o_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__a2111oi_0 cells:       16
+ABC RESULTS:   sky130_fd_sc_hd__a211oi_1 cells:      116
+ABC RESULTS:   sky130_fd_sc_hd__a21bo_2 cells:        6
+ABC RESULTS:   sky130_fd_sc_hd__a21boi_0 cells:       17
+ABC RESULTS:   sky130_fd_sc_hd__a21boi_1 cells:        6
+ABC RESULTS:   sky130_fd_sc_hd__a21boi_2 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__a21o_1 cells:        7
+ABC RESULTS:   sky130_fd_sc_hd__a21oi_1 cells:     1531
+ABC RESULTS:   sky130_fd_sc_hd__a21oi_2 cells:       10
+ABC RESULTS:   sky130_fd_sc_hd__a221o_1 cells:       19
+ABC RESULTS:   sky130_fd_sc_hd__a221oi_1 cells:       69
+ABC RESULTS:   sky130_fd_sc_hd__a22o_1 cells:       17
+ABC RESULTS:   sky130_fd_sc_hd__a22oi_1 cells:       17
+ABC RESULTS:   sky130_fd_sc_hd__a2bb2oi_1 cells:        4
+ABC RESULTS:   sky130_fd_sc_hd__a311o_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__a311oi_1 cells:       37
+ABC RESULTS:   sky130_fd_sc_hd__a31o_2 cells:        7
+ABC RESULTS:   sky130_fd_sc_hd__a31oi_1 cells:      198
+ABC RESULTS:   sky130_fd_sc_hd__a31oi_2 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__a32o_1 cells:       26
+ABC RESULTS:   sky130_fd_sc_hd__a32oi_1 cells:       14
+ABC RESULTS:   sky130_fd_sc_hd__a41oi_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__and2_0 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__and2_1 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__and2_2 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__and3_1 cells:       20
+ABC RESULTS:   sky130_fd_sc_hd__buf_1 cells:       69
+ABC RESULTS:   sky130_fd_sc_hd__buf_12 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__buf_2 cells:       45
+ABC RESULTS:   sky130_fd_sc_hd__buf_4 cells:       31
+ABC RESULTS:   sky130_fd_sc_hd__buf_6 cells:       54
+ABC RESULTS:   sky130_fd_sc_hd__buf_8 cells:        9
+ABC RESULTS:   sky130_fd_sc_hd__clkbuf_1 cells:      523
+ABC RESULTS:   sky130_fd_sc_hd__clkbuf_4 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__clkbuf_8 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__clkinv_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__clkinv_2 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__dlygate4sd1_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__inv_1 cells:     2245
+ABC RESULTS:   sky130_fd_sc_hd__inv_12 cells:        4
+ABC RESULTS:   sky130_fd_sc_hd__inv_16 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__inv_2 cells:      109
+ABC RESULTS:   sky130_fd_sc_hd__inv_4 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__inv_6 cells:        5
+ABC RESULTS:   sky130_fd_sc_hd__inv_8 cells:        8
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_clkbufkapwr_1 cells:      332
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_clkbufkapwr_4 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_clkinvkapwr_1 cells:       30
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_clkinvkapwr_4 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_clkinvkapwr_8 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_inputiso0n_1 cells:      225
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_inputiso1p_1 cells:        4
+ABC RESULTS:   sky130_fd_sc_hd__lpflow_isobufsrc_1 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__maj3_1 cells:      535
+ABC RESULTS:   sky130_fd_sc_hd__mux2_2 cells:        5
+ABC RESULTS:   sky130_fd_sc_hd__mux2i_1 cells:       41
+ABC RESULTS:   sky130_fd_sc_hd__nand2_1 cells:     4696
+ABC RESULTS:   sky130_fd_sc_hd__nand2_2 cells:      106
+ABC RESULTS:   sky130_fd_sc_hd__nand2_4 cells:       22
+ABC RESULTS:   sky130_fd_sc_hd__nand3_1 cells:     1445
+ABC RESULTS:   sky130_fd_sc_hd__nand3_2 cells:       14
+ABC RESULTS:   sky130_fd_sc_hd__nand3_4 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__nand3b_1 cells:       14
+ABC RESULTS:   sky130_fd_sc_hd__nand4_1 cells:       94
+ABC RESULTS:   sky130_fd_sc_hd__nor2_1 cells:     3990
+ABC RESULTS:   sky130_fd_sc_hd__nor2_2 cells:       81
+ABC RESULTS:   sky130_fd_sc_hd__nor2_4 cells:       19
+ABC RESULTS:   sky130_fd_sc_hd__nor2_8 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__nor3_1 cells:      135
+ABC RESULTS:   sky130_fd_sc_hd__nor3_2 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__nor3b_1 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__nor4_1 cells:       35
+ABC RESULTS:   sky130_fd_sc_hd__nor4b_1 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__o2111ai_1 cells:       68
+ABC RESULTS:   sky130_fd_sc_hd__o211a_1 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__o211ai_1 cells:      331
+ABC RESULTS:   sky130_fd_sc_hd__o211ai_2 cells:       19
+ABC RESULTS:   sky130_fd_sc_hd__o21a_1 cells:       31
+ABC RESULTS:   sky130_fd_sc_hd__o21ai_0 cells:     3345
+ABC RESULTS:   sky130_fd_sc_hd__o21ai_1 cells:       42
+ABC RESULTS:   sky130_fd_sc_hd__o21ai_2 cells:        8
+ABC RESULTS:   sky130_fd_sc_hd__o21ai_4 cells:        2
+ABC RESULTS:   sky130_fd_sc_hd__o21bai_1 cells:       17
+ABC RESULTS:   sky130_fd_sc_hd__o221a_2 cells:        4
+ABC RESULTS:   sky130_fd_sc_hd__o221ai_1 cells:      476
+ABC RESULTS:   sky130_fd_sc_hd__o22a_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__o22ai_1 cells:      372
+ABC RESULTS:   sky130_fd_sc_hd__o2bb2ai_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__o311a_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__o311ai_0 cells:       46
+ABC RESULTS:   sky130_fd_sc_hd__o31ai_1 cells:       25
+ABC RESULTS:   sky130_fd_sc_hd__o32ai_1 cells:       40
+ABC RESULTS:   sky130_fd_sc_hd__or2_0 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__or2_1 cells:        9
+ABC RESULTS:   sky130_fd_sc_hd__or2_2 cells:      195
+ABC RESULTS:   sky130_fd_sc_hd__or2_4 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__or3_1 cells:        5
+ABC RESULTS:   sky130_fd_sc_hd__or3b_2 cells:        5
+ABC RESULTS:   sky130_fd_sc_hd__or4_1 cells:        1
+ABC RESULTS:   sky130_fd_sc_hd__xnor2_1 cells:      216
+ABC RESULTS:   sky130_fd_sc_hd__xnor2_2 cells:        3
+ABC RESULTS:   sky130_fd_sc_hd__xor2_1 cells:     1587
+ABC RESULTS:   sky130_fd_sc_hd__xor2_2 cells:        2
+ABC RESULTS:        internal signals:    21971
+ABC RESULTS:           input signals:     4424
+ABC RESULTS:          output signals:     1338
+Removing temp directory.
+Removing global temp directory.

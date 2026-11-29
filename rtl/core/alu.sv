@@ -10,9 +10,8 @@
 // input and output (classic trick, saves a second 32×5 barrel shifter).
 // =============================================================================
 module alu
-  import onion_pkg::*;
 (
-  input  alu_op_e     op,
+  input  onion_pkg::alu_op_e     op,
   input  logic [31:0] a,
   input  logic [31:0] b,
   output logic [31:0] y
@@ -24,7 +23,7 @@ module alu
   logic        sh_fill;
   logic [4:0]  shamt;
 
-  assign sub  = (op == ALU_SUB) || (op == ALU_SLT) || (op == ALU_SLTU);
+  assign sub  = (op == onion_pkg::ALU_SUB) || (op == onion_pkg::ALU_SLT) || (op == onion_pkg::ALU_SLTU);
   assign sum  = {1'b0, a} + {1'b0, (sub ? ~b : b)} + {32'b0, sub};
   // For a - b computed as a + ~b + 1, carry-out = 1 means no borrow (a >= b).
   assign lt_u = ~sum[32];
@@ -36,22 +35,22 @@ module alu
   endfunction
 
   assign shamt   = b[4:0];
-  assign sh_in   = (op == ALU_SLL) ? rev32(a) : a;
-  assign sh_fill = (op == ALU_SRA) & a[31];
+  assign sh_in   = (op == onion_pkg::ALU_SLL) ? rev32(a) : a;
+  assign sh_fill = (op == onion_pkg::ALU_SRA) & a[31];
   assign shr     = 32'($signed({sh_fill, sh_in}) >>> shamt);
   assign sh_rev_out = rev32(shr);
 
   always_comb begin
     unique case (op)
-      ALU_ADD, ALU_SUB: y = sum[31:0];
-      ALU_SLL:          y = sh_rev_out;
-      ALU_SLT:          y = {31'b0, lt_s};
-      ALU_SLTU:         y = {31'b0, lt_u};
-      ALU_XOR:          y = a ^ b;
-      ALU_SRL, ALU_SRA: y = shr;
-      ALU_OR:           y = a | b;
-      ALU_AND:          y = a & b;
-      ALU_PASSB:        y = b;
+      onion_pkg::ALU_ADD, onion_pkg::ALU_SUB: y = sum[31:0];
+      onion_pkg::ALU_SLL:          y = sh_rev_out;
+      onion_pkg::ALU_SLT:          y = {31'b0, lt_s};
+      onion_pkg::ALU_SLTU:         y = {31'b0, lt_u};
+      onion_pkg::ALU_XOR:          y = a ^ b;
+      onion_pkg::ALU_SRL, onion_pkg::ALU_SRA: y = shr;
+      onion_pkg::ALU_OR:           y = a | b;
+      onion_pkg::ALU_AND:          y = a & b;
+      onion_pkg::ALU_PASSB:        y = b;
       default:          y = sum[31:0];
     endcase
   end

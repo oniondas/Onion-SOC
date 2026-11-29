@@ -22,12 +22,11 @@
 // with a valid `result` and stays high until `ack` (EX advances) or `kill`.
 // =============================================================================
 module mdu
-  import onion_pkg::*;
 (
   input  logic        clk,
   input  logic        rst,
   input  logic        req,
-  input  mdu_op_e     op,
+  input  onion_pkg::mdu_op_e     op,
   input  logic [31:0] a,
   input  logic [31:0] b,
   input  logic        kill,
@@ -53,8 +52,8 @@ module mdu
   logic [31:0] mul_res;
 
   assign is_div   = op[2];
-  assign a_signed = (op == MDU_MULH) || (op == MDU_MULHSU) || (op == MDU_DIV) || (op == MDU_REM);
-  assign b_signed = (op == MDU_MULH) || (op == MDU_DIV) || (op == MDU_REM);
+  assign a_signed = (op == onion_pkg::MDU_MULH) || (op == onion_pkg::MDU_MULHSU) || (op == onion_pkg::MDU_DIV) || (op == onion_pkg::MDU_REM);
+  assign b_signed = (op == onion_pkg::MDU_MULH) || (op == onion_pkg::MDU_DIV) || (op == onion_pkg::MDU_REM);
   assign a_ext    = {a_signed & a[31], a};
   assign b_ext    = {b_signed & b[31], b};
   assign prod_full = $signed(a_ext) * $signed(b_ext);
@@ -76,7 +75,7 @@ module mdu
         S_IDLE: if (req) begin
           if (!is_div) begin
             prod_q  <= prod_full[63:0];
-            want_hi <= (op != MDU_MUL);
+            want_hi <= (op != onion_pkg::MDU_MUL);
             state   <= S_MUL;
           end else begin
             rem_q     <= 33'd0;

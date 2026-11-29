@@ -50,13 +50,13 @@ module spi (
   assign lsbf = ctrl_q[3];
 
   function automatic logic [7:0] shift_out(input logic [7:0] v, input logic lsb);
-    return lsb ? {1'b0, v[7:1]} : {v[6:0], 1'b0};
+    shift_out = lsb ? {1'b0, v[7:1]} : {v[6:0], 1'b0};
   endfunction
   function automatic logic first_bit(input logic [7:0] v, input logic lsb);
-    return lsb ? v[0] : v[7];
+    first_bit = lsb ? v[0] : v[7];
   endfunction
   function automatic logic [7:0] shift_in(input logic [7:0] v, input logic b, input logic lsb);
-    return lsb ? {b, v[7:1]} : {v[6:0], b};
+    shift_in = lsb ? {b, v[7:1]} : {v[6:0], b};
   endfunction
 
   always_ff @(posedge clk) begin

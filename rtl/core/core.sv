@@ -25,7 +25,6 @@
 // no reorder buffer.
 // =============================================================================
 module core
-  import onion_pkg::*;
 (
   input  logic        clk,
   input  logic        rst,
@@ -69,7 +68,7 @@ module core
     logic        valid;
     logic [31:0] pc;
     logic [31:0] instr;
-    ctrl_t       c;
+    onion_pkg::ctrl_t       c;
     logic [31:0] rs1_val;
     logic [31:0] rs2_val;
     logic        pred_taken;
@@ -112,6 +111,12 @@ module core
   // control wires (declared early; driven below)
   logic g_stall, mem_redirect, take_trap, mret_take, mispredict, mdu_stall, ld_use;
   logic ex_redirect;
+  // "_u" = the same decision assuming the D-cache is NOT stalling. The real
+  // signal is `_u && !g_stall`. The I-cache address is driven from the _u
+  // versions so the D-cache hit/miss logic is not in the I-cache RAM address
+  // path (that was the critical path, see docs/modules/core.md §timing).
+  logic mem_redirect_u, take_trap_u, mret_u, mispredict_u, ex_redirect_u, mdu_stall_u;
+  logic [31:0] ic_next;
   logic [31:0] ex_redirect_pc, mem_redirect_pc;
   logic ex_commit, ex_advance;
 
@@ -123,7 +128,6 @@ module core
   logic        bp_taken;
   logic [31:0] bp_target;
   logic        fetch_ok;
-  logic        f_hold;
   logic [31:0] pc_next;
 
   // branch-predictor update signals from EX
@@ -145,24 +149,26 @@ module core
   );
 
   assign fetch_ok = ic_valid || ic_fault;
-  assign f_hold   = g_stall || mdu_stall || ld_use || !fetch_ok;
 
+  // speculative (stall-independent) next PC for the I-cache RAM read
   always_comb begin
-    if (rst)               pc_next = RESET_PC;
-    else if (g_stall)      pc_next = pc_f;
-    else if (mem_redirect) pc_next = mem_redirect_pc;
-    else if (ex_redirect)  pc_next = ex_redirect_pc;
-    else if (f_hold)       pc_next = pc_f;
-    else if (bp_taken)     pc_next = bp_target;
-    else                   pc_next = pc_f + 32'd4;
+    if (rst)                 ic_next = onion_pkg::RESET_PC;
+    else if (mem_redirect_u) ic_next = mem_redirect_pc;
+    else if (ex_redirect_u)  ic_next = ex_redirect_pc;
+    else if (mdu_stall_u || ld_use || !fetch_ok) ic_next = pc_f;
+    else if (bp_taken)       ic_next = bp_target;
+    else                     ic_next = pc_f + 32'd4;
   end
 
+  // architectural next PC: identical to ic_next unless the D-cache stalls
+  assign pc_next = (g_stall && !rst) ? pc_f : ic_next;
+
   always_ff @(posedge clk) begin
-    if (rst) pc_f <= RESET_PC;
+    if (rst) pc_f <= onion_pkg::RESET_PC;
     else     pc_f <= pc_next;
   end
 
-  assign ic_addr_next = pc_next;
+  assign ic_addr_next = ic_next;
   assign ic_addr_cur  = pc_f;
 
   // IF → ID
@@ -178,7 +184,7 @@ module core
     end else if (fetch_ok) begin
       d_q.valid       <= 1'b1;
       d_q.pc          <= pc_f;
-      d_q.instr       <= ic_fault ? NOP_INSTR : ic_instr;
+      d_q.instr       <= ic_fault ? onion_pkg::NOP_INSTR : ic_instr;
       d_q.pred_taken  <= bp_taken && !ic_fault;
       d_q.pred_target <= bp_target;
       d_q.fault       <= ic_fault;
@@ -190,7 +196,7 @@ module core
   // ===========================================================================
   // ID
   // ===========================================================================
-  ctrl_t       d_ctrl;
+  onion_pkg::ctrl_t       d_ctrl;
   logic [31:0] rf_rd1, rf_rd2;
 
   decoder u_dec (.instr(d_q.instr), .ctrl(d_ctrl));
@@ -233,11 +239,11 @@ module core
 
   always_comb begin
     unique case (e_q.c.src_a)
-      SRCA_PC:   op_a = e_q.pc;
-      SRCA_ZERO: op_a = 32'd0;
+      onion_pkg::SRCA_PC:   op_a = e_q.pc;
+      onion_pkg::SRCA_ZERO: op_a = 32'd0;
       default:   op_a = fwd_a;
     endcase
-    op_b = (e_q.c.src_b == SRCB_IMM) ? e_q.c.imm : fwd_b;
+    op_b = (e_q.c.src_b == onion_pkg::SRCB_IMM) ? e_q.c.imm : fwd_b;
   end
 
   alu u_alu (.op(e_q.c.alu_op), .a(op_a), .b(op_b), .y(alu_y));
@@ -272,7 +278,8 @@ module core
   logic [31:0] mdu_res;
   logic        mdu_req;
   assign mdu_req   = e_q.valid && e_q.c.is_mdu;
-  assign mdu_stall = mdu_req && !mdu_done && !g_stall && !take_trap && !mem_redirect;
+  assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !mem_redirect_u;
+  assign mdu_stall   = mdu_stall_u && !g_stall;
 
   mdu u_mdu (
     .clk, .rst,
@@ -310,49 +317,54 @@ module core
   // exception priority within one instruction (privileged spec Table 3.7)
   always_comb begin
     exc       = 1'b1;
-    exc_cause = EXC_ILLEGAL;
+    exc_cause = onion_pkg::EXC_ILLEGAL;
     exc_tval  = 32'd0;
     if (e_q.fault) begin
-      exc_cause = EXC_IACCESS;  exc_tval = e_q.pc;
+      exc_cause = onion_pkg::EXC_IACCESS;  exc_tval = e_q.pc;
     end else if (e_q.c.illegal || csr_illegal) begin
-      exc_cause = EXC_ILLEGAL;  exc_tval = e_q.instr;
+      exc_cause = onion_pkg::EXC_ILLEGAL;  exc_tval = e_q.instr;
     end else if (e_q.c.is_ecall) begin
-      exc_cause = EXC_ECALL_M;
+      exc_cause = onion_pkg::EXC_ECALL_M;
     end else if (e_q.c.is_ebreak) begin
-      exc_cause = EXC_BREAKPOINT; exc_tval = e_q.pc;
+      exc_cause = onion_pkg::EXC_BREAKPOINT; exc_tval = e_q.pc;
     end else if (misalign_tgt) begin
-      exc_cause = EXC_IADDR_MISALIGN; exc_tval = act_target;
+      exc_cause = onion_pkg::EXC_IADDR_MISALIGN; exc_tval = act_target;
     end else if (misalign_ls) begin
-      exc_cause = e_q.c.is_store ? EXC_SADDR_MISALIGN : EXC_LADDR_MISALIGN;
+      exc_cause = e_q.c.is_store ? onion_pkg::EXC_SADDR_MISALIGN : onion_pkg::EXC_LADDR_MISALIGN;
       exc_tval  = ls_addr;
     end else begin
       exc = 1'b0;
     end
   end
 
-  logic ex_act;   // EX is allowed to act this cycle
-  assign ex_act    = e_q.valid && !g_stall && !mem_redirect;
-  assign take_trap = ex_act && (exc || irq_pending);
-  assign mret_take = ex_act && !take_trap && e_q.c.is_mret;
-  assign ex_commit = ex_act && !take_trap;
+  logic ex_act_u, ex_commit_u;
+  assign ex_act_u    = e_q.valid && !mem_redirect_u;
+  assign take_trap_u = ex_act_u && (exc || irq_pending);
+  assign mret_u      = ex_act_u && !take_trap_u && e_q.c.is_mret;
+  assign ex_commit_u = ex_act_u && !take_trap_u;
+  assign take_trap   = take_trap_u && !g_stall;
+  assign mret_take   = mret_u && !g_stall;
+  assign ex_commit   = ex_commit_u && !g_stall;
   assign ex_advance= ex_commit && !mdu_stall;
 
   // mispredict: wrong direction, wrong target, or a non-control instruction
   // that the BTB claimed was a taken branch.
-  assign mispredict = ex_commit && (
+  assign mispredict_u = ex_commit_u && (
       is_ctrl ? ((act_taken != e_q.pred_taken) || (act_taken && act_target != e_q.pred_target))
               : e_q.pred_taken);
+  assign mispredict    = mispredict_u && !g_stall;
 
-  assign ex_redirect = take_trap || mret_take || mispredict;
+  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u;
+  assign ex_redirect   = ex_redirect_u && !g_stall;
   always_comb begin
-    if (take_trap)      ex_redirect_pc = trap_vector;
-    else if (mret_take) ex_redirect_pc = mepc;
+    if (take_trap_u)    ex_redirect_pc = trap_vector;
+    else if (mret_u)    ex_redirect_pc = mepc;
     else                ex_redirect_pc = act_taken ? act_target : pc_plus4;
   end
 
   csr u_csr (
     .clk, .rst,
-    .csr_valid   (ex_commit && e_q.c.csr_op != CSR_NONE),
+    .csr_valid   (ex_commit && e_q.c.csr_op != onion_pkg::CSR_NONE),
     .csr_op      (e_q.c.csr_op),
     .csr_wr      (e_q.c.csr_wr),
     .csr_addr    (e_q.c.csr_addr),
@@ -388,9 +400,9 @@ module core
   logic [3:0]  st_be;
   always_comb begin
     unique case (e_q.c.wb_sel)
-      WB_PC4:  ex_result = pc_plus4;
-      WB_CSR:  ex_result = csr_rdata;
-      WB_MDU:  ex_result = mdu_res;
+      onion_pkg::WB_PC4:  ex_result = pc_plus4;
+      onion_pkg::WB_CSR:  ex_result = csr_rdata;
+      onion_pkg::WB_MDU:  ex_result = mdu_res;
       default: ex_result = alu_y;
     endcase
     unique case (e_q.c.mem_size)
@@ -453,7 +465,9 @@ module core
   // ===========================================================================
   // MEM
   // ===========================================================================
-  assign dc_addr_next = g_stall ? m_q.addr : ls_addr;
+  // The D-cache only consumes addr_next in IDLE; any stall moves it out of IDLE
+  // (its FSM then supplies its own RAM address), so no g_stall mux is needed.
+  assign dc_addr_next = ls_addr;
   assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store);
   assign dc_we        = m_q.is_store;
   assign dc_be        = m_q.be;
@@ -461,7 +475,8 @@ module core
   assign dc_wdata     = m_q.wdata;
   assign dc_flush     = m_q.valid && m_q.is_fencei;
 
-  assign mem_redirect    = m_q.valid && m_q.is_fencei && !g_stall;
+  assign mem_redirect_u  = m_q.valid && m_q.is_fencei;
+  assign mem_redirect    = mem_redirect_u && !g_stall;
   assign mem_redirect_pc = m_q.pc + 32'd4;
   assign ic_invalidate   = mem_redirect;
 

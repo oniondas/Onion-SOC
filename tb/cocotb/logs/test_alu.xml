@@ -1,7 +1,7 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1795991390" />
-    <testcase name="corners" classname="test_alu" file="/home/user/onion-soc/tb/cocotb/test_alu.py" lineno="20" time="0.05139470100402832" sim_time_ns="1331.001" ratio_time="25897.6309619094" />
-    <testcase name="random_vectors" classname="test_alu" file="/home/user/onion-soc/tb/cocotb/test_alu.py" lineno="28" time="0.7115459442138672" sim_time_ns="20000.001" ratio_time="28107.81392633258" />
+    <property name="random_seed" value="1795994590" />
+    <testcase name="corners" classname="test_alu" file="/home/user/onion-soc/tb/cocotb/test_alu.py" lineno="20" time="0.055795907974243164" sim_time_ns="1331.001" ratio_time="23854.8138801581" />
+    <testcase name="random_vectors" classname="test_alu" file="/home/user/onion-soc/tb/cocotb/test_alu.py" lineno="28" time="0.7355058193206787" sim_time_ns="20000.001" ratio_time="27192.172345382965" />
   </testsuite>
 </testsuites>

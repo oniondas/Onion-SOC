@@ -14,3 +14,10 @@ if [ ! -d third_party/coremark ]; then
   git clone -q https://github.com/eembc/coremark.git third_party/coremark
   git -C third_party/coremark checkout -q 1f483d5b8316753a742cbf5590caf5bd0a4e4777
 fi
+# Sky130 HD standard-cell liberty (TT, 25 C, 1.8 V) for syn/synth_sky130_core.ys,
+# taken from OpenROAD-flow-scripts' platform directory (Apache-2.0).
+if [ ! -f syn/pdk/sky130_fd_sc_hd__tt_025C_1v80.lib ]; then
+  mkdir -p syn/pdk
+  curl -sSfL -o syn/pdk/sky130_fd_sc_hd__tt_025C_1v80.lib \
+    https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/8ba54e723175036fbe1a3541c7a1141cfc4f83b9/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+fi

@@ -1,0 +1,171 @@
+Warning: Module 'FDRE' has no timing arcs!
+Warning: Module 'FDSE' has no timing arcs!
+Warning: Cell type '$scopeinfo' not recognised! Ignoring.
+Warning: Module 'RAM64M' has no timing arcs!
+Warning: Module 'RAM32M' has no timing arcs!
+Warning: Endpoint soc_top.\sim_exit_code [30] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [29] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [28] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [27] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [26] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [25] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [24] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [23] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [22] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [21] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [20] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [19] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [18] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [17] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [16] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [15] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [14] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [13] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [12] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [11] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [10] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [9] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [8] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [7] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [6] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [5] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [4] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [3] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [1] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_code [0] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\sim_exit_valid has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\spi_cs_n_o has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\spi_mosi_o has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\spi_sck_o has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [31] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [30] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [29] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [28] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [27] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [26] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [25] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [24] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [23] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [22] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [21] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [20] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [19] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [18] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [17] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [16] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [15] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [14] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [13] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [12] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [11] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [10] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [9] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [8] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [7] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [6] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [5] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [4] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [3] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [1] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_oe [0] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [31] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [30] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [29] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [28] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [27] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [26] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [25] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [24] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [23] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [22] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [21] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [20] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [19] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [18] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [17] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [16] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [15] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [14] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [13] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [12] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [11] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [10] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [9] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [8] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [7] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [6] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [5] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [4] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [3] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [1] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\gpio_o [0] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.\uart_tx_o has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o11342 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10185 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o11810 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10629 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10179 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10178 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10177 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10176 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10175 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10174 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10173 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10172 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10171 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10170 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10169 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10168 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10167 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10166 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10506 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10505 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10504 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10503 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10502 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10501 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10500 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10499 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10498 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10497 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap370966$abc$365934$lut$aiger$o17202.A [3] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap374258$auto$abc_ops_reintegrate.cc:722:reintegrate$367219.A [1] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap372276$abc$365934$lut$aiger$o14049.A [1] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10135 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10134 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10133 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10132 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10131 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10130 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10129 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10128 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10278 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10277 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10424 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10452 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10468 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10467 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10466 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10465 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10464 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10463 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10462 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10461 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10460 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10459 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10458 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10457 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10456 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10455 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$abc$365934$aiger$o10454 has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap374352$auto$abc_ops_reintegrate.cc:722:reintegrate$367366.A [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap374353$auto$abc_ops_reintegrate.cc:722:reintegrate$367367.A [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap374354$auto$abc_ops_reintegrate.cc:722:reintegrate$367368.A [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap374355$auto$abc_ops_reintegrate.cc:722:reintegrate$367369.A [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap374356$auto$abc_ops_reintegrate.cc:722:reintegrate$367370.A [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap374357$auto$abc_ops_reintegrate.cc:722:reintegrate$367371.A [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap373075$auto$abc_ops_reintegrate.cc:722:reintegrate$366005.A [2] has no (* sta_arrival *) value.
+Warning: Endpoint soc_top.$techmap369466$abc$365934$lut$aiger365933$25758.A [1] has no (* sta_arrival *) value.

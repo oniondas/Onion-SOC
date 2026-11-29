@@ -1,0 +1,13 @@
+# OnionSoC v1 core (pipeline + regfile + BHT/BTB + CSR + MDU, no caches/SRAM)
+# mapped to SkyWater Sky130 HD standard cells, TT corner 25C 1.8V.
+# Area from the liberty file; delay = ABC's liberty-based critical path
+# (no wire load, no placement) → an optimistic, pre-layout Fmax bound.
+read_verilog -sv -DSYNTHESIS ../rtl/core/onion_pkg.sv ../rtl/core/decoder.sv ../rtl/core/alu.sv ../rtl/core/regfile.sv ../rtl/core/mdu.sv ../rtl/core/bpred.sv ../rtl/core/csr.sv ../rtl/core/core.sv
+hierarchy -check -top core
+synth -top core -flatten
+memory_map
+opt -full
+dfflibmap -liberty pdk/sky130_fd_sc_hd__tt_025C_1v80.lib
+tee -o reports/sky130_core_abc.txt abc -showtmp -liberty pdk/sky130_fd_sc_hd__tt_025C_1v80.lib -script abc_sky130.script
+opt_clean
+tee -o reports/sky130_core_stat.txt stat -liberty pdk/sky130_fd_sc_hd__tt_025C_1v80.lib
