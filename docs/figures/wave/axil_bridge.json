@@ -1,0 +1,21 @@
+{ "signal": [
+  { "name": "clk",       "wave": "p........" },
+  ["read",
+    { "name": "ARVALID",  "wave": "010......" },
+    { "name": "ARREADY",  "wave": "1.01....." },
+    { "name": "reg_req",  "wave": "010......" },
+    { "name": "RVALID",   "wave": "0.10....." },
+    { "name": "RDATA",    "wave": "x.=x.....", "data": ["data"] }
+  ],
+  {},
+  ["write",
+    { "name": "AWVALID / WVALID", "wave": "0....10.." },
+    { "name": "AWREADY / WREADY", "wave": "0....10.." },
+    { "name": "reg_req, reg_we",  "wave": "0....10.." },
+    { "name": "BVALID",           "wave": "0.....10." }
+  ]
+],
+  "head": { "text": "axil_reg_bridge: 2 cycles per single-beat access (master always ready)" },
+  "foot": { "text": "AR (or AW+W together) accepted in IDLE → one-cycle reg_req strobe → R / B the next cycle." },
+  "config": { "hscale": 2 }
+}

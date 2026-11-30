@@ -1,0 +1,107 @@
+{
+ "signal": [
+  {
+   "name": "cycle",
+   "wave": "=========",
+   "data": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9"
+   ]
+  },
+  {},
+  [
+   "instructions",
+   {
+    "name": "lw   x5, 0(a0)",
+    "wave": "=====xxxx",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "add  x6, x5, 1",
+    "wave": "x======xx",
+    "data": [
+     "IF",
+     "ID",
+     "ID*",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "beq  x6, .., L",
+    "wave": "xx======x",
+    "data": [
+     "IF",
+     "IF*",
+     "ID",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "i+1  (wrong path)",
+    "wave": "xxxx==xxx",
+    "data": [
+     "IF",
+     "ID"
+    ]
+   },
+   {
+    "name": "i+2  (wrong path)",
+    "wave": "xxxxx=xxx",
+    "data": [
+     "IF"
+    ]
+   },
+   {
+    "name": "L:   (target)",
+    "wave": "xxxxxx===",
+    "data": [
+     "IF",
+     "ID",
+     "EX"
+    ]
+   }
+  ],
+  {},
+  [
+   "control",
+   {
+    "name": "ld_use",
+    "wave": "0.10....."
+   },
+   {
+    "name": "mispredict",
+    "wave": "0....10.."
+   },
+   {
+    "name": "flush IF/ID",
+    "wave": "0....10.."
+   }
+  ]
+ ],
+ "head": {
+  "text": "Load-use stall (1 bubble) followed by a mispredicted taken branch (2-cycle penalty)"
+ },
+ "foot": {
+  "text": "* = held by the hazard unit; hatched = not in the pipeline (wrong-path slots are flushed at the end of cycle 6). lw forwards from WB to add's EX in cycle 5."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

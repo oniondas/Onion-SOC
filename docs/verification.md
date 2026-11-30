@@ -2,6 +2,8 @@
 
 ## 1. Principle: a model first, then the RTL is checked against it
 
+![verification flow](figures/verification_flow.svg)
+
 | Level | Golden reference | Comparison | Where |
 |---|---|---|---|
 | Instruction | `model/iss.py` (architectural RV32IM + Zicsr + M-mode traps) | retirement trace, line by line | `scripts/run_isa_tests.py`, `scripts/trace_compare.py` |

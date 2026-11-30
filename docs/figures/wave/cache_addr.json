@@ -1,0 +1,6 @@
+{ "reg": [
+  { "name": "byte", "bits": 2, "attr": "[1:0]" },
+  { "name": "word", "bits": 2, "attr": "[3:2]" },
+  { "name": "index (256 lines)", "bits": 8, "attr": "[11:4]" },
+  { "name": "tag", "bits": 20, "attr": "[31:12]" }
+], "config": { "hspace": 900, "lanes": 1, "bits": 32 } }

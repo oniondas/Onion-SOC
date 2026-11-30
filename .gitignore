@@ -12,3 +12,4 @@ results.xml
 sw/**/build/
 syn/pdk/
 syn/build/
+__pycache__/

@@ -19,29 +19,12 @@
 
 ## 2. Block diagram
 
-```
-                         ┌─────────────────────────────────────────────────────────────┐
-                         │                    core (RV32IM, 5-stage)                    │
-  irq_msip ─────────────►│  IF ──► ID ──► EX ──► MEM ──► WB                             │
-  irq_mtip ─────────────►│  │ BHT/BTB   │ RF   │ ALU,MDU,CSR   │ load align             │
-  irq_meip ─────────────►│  │           │      │ branch resolve│                        │
-  mtime[63:0] ──────────►│  ▼                  ▼ trap commit   ▼                        │
-                         │ I-cache 4 KB DM     (precise)     D-cache 4 KB DM WB/WA      │
-                         └───────┬──────────────────────────────────┬──────────────────┘
-                                 │ AXI4-Lite M1 (read only)         │ AXI4-Lite M0
-                         ┌───────┴──────────────────────────────────┴──────────────────┐
-                         │      axil_xbar: round-robin arbiter → address decoder        │
-                         │      (+ internal DECERR slave for unmapped addresses)        │
-                         └──┬──────┬──────┬──────┬──────┬──────┬──────┬──────┬──────┬───┘
-                            │      │      │      │      │      │      │      │      │
-                         bridge bridge bridge bridge bridge bridge bridge bridge bridge
-                            │      │      │      │      │      │      │      │      │
-                          ROM    SRAM   UART   GPIO  TIMER   SPI   INTC   MAC   SIMCTRL
-                          4K     64K     │      │      │      │      ▲    ACCEL
-                                         │      │      │      │      │      │
-                                     rx/tx   gpio   mtip/    sck/    └─irq──┘ (uart,gpio,spi,acc)
-                                             i/o    msip     mosi/miso/cs
-```
+![OnionSoC top-level block diagram](../figures/soc_top.svg)
+
+Detailed block diagrams, every state machine and timing diagrams: [figures/README.md](../figures/README.md).
+All state machines and their handshakes in one view:
+
+![all FSMs](../figures/fsm_all.svg)
 
 ## 3. Clocking, reset, CDC
 

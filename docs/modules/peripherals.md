@@ -7,6 +7,8 @@ from counters and clock enables, never from derived clocks.
 
 ---
 
+![peripheral block diagrams](../figures/peripherals.svg)
+
 ## 1. `sync2` — 2-FF synchroniser
 
 Used on `uart_rx_i`, `spi_miso_i`, all 32 `gpio_i` bits and (in `soc_top`) `rst_ni`.
@@ -33,6 +35,12 @@ pop-when-empty are ignored, never corrupting state. `test_fifo` checks this agai
 `deque` with random push/pop, including both illegal cases.
 
 ## 3. `uart` — 8N1, 16-byte TX and RX FIFOs
+
+![UART frame](../figures/wave_uart_frame.svg)
+
+![UART RX FSM](../figures/fsm_uart_rx.svg)
+
+![UART TX FSM](../figures/fsm_uart_tx.svg)
 
 **Baud.** One bit lasts `D = BAUDDIV + 1` clocks:
 ```
@@ -81,6 +89,10 @@ The CSR `time`/`timeh` reads the same counter (csr in core_units.md §5).
 level semantics, msip, read-back.
 
 ## 6. `spi` — master, modes 0–3, 8-bit frames
+
+![SPI FSM](../figures/fsm_spi.svg)
+
+![SPI mode 0 timing](../figures/wave_spi_mode0.svg)
 
 ```
 H = CLKDIV + 1 clocks per SCK half-period       f_sck = f_clk / 2H   (reset: 12.5 MHz)

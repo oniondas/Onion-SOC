@@ -1,0 +1,19 @@
+digraph fsm_bridge {
+  graph [label="axil_reg_bridge FSM (rtl/bus/axil_reg_bridge.sv)", rankdir=LR];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#ffedd5", color="#c2410c", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  IDLE [label="IDLE\nARREADY = 1"];
+  R [label="R\nRVALID = 1\nrdata = reg_rdata"];
+  B [label="B\nBVALID = 1"];
+  __reset -> IDLE [label="rst"];
+  IDLE -> R [label="ARVALID\n/ reg_req, reg_we = 0"];
+  IDLE -> B [label="¬ARVALID ∧ AWVALID ∧ WVALID\n/ reg_req, reg_we = 1"];
+  R -> R [label="¬RREADY"];
+  R -> IDLE [label="RREADY"];
+  B -> B [label="¬BREADY"];
+  B -> IDLE [label="BREADY"];
+
+}

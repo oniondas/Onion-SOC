@@ -1,0 +1,19 @@
+digraph fsm_xbar {
+  graph [label="axil_xbar arbitration FSM (rtl/bus/axil_xbar.sv)", rankdir=LR];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#ffedd5", color="#c2410c", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  IDLE [label="IDLE\ncombinational grant:\nwinner = round-robin\nafter rr_q"];
+  BUSY_R [label="BUSY (read)\nroute owner ↔ slv_q"];
+  BUSY_W [label="BUSY (write)\nroute owner ↔ slv_q"];
+  __reset -> IDLE [label="rst"];
+  IDLE -> BUSY_R [label="any req ∧ ¬AWVALID[win]\n/ own, rr ← win; slv ← decode(araddr)"];
+  IDLE -> BUSY_W [label="any req ∧ AWVALID[win]\n/ own, rr ← win; slv ← decode(awaddr)"];
+  BUSY_R -> BUSY_R [label="¬(RVALID ∧ RREADY)"];
+  BUSY_R -> IDLE [label="R handshake"];
+  BUSY_W -> BUSY_W [label="¬(BVALID ∧ BREADY)"];
+  BUSY_W -> IDLE [label="B handshake"];
+  note [shape=note, style=filled, fillcolor="#f8fafc", color="#94a3b8", fontsize=9, label="slv = DEF (no match):\ninternal slave answers\nRRESP/BRESP = DECERR\none cycle after AR / AW+W"];
+}

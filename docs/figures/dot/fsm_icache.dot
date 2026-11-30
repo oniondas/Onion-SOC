@@ -1,0 +1,21 @@
+digraph fsm_icache {
+  graph [label="icache refill FSM (rtl/cache/icache.sv)", rankdir=LR];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#dcfce7", color="#15803d", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  IDLE [label="IDLE\nhit → instr valid"];
+  AR [label="AR\nARVALID, addr = line + 4·word"];
+  R [label="R\nRREADY, write data RAM"];
+  REREAD [label="REREAD\nRAM output now\nshows the new line"];
+  __reset -> IDLE [label="rst"];
+  IDLE -> AR [label="cacheable ∧ rd_match ∧ ¬hit ∧ ¬invalidate\n/ line ← addr_cur, word ← 0"];
+  AR -> AR [label="¬ARREADY"];
+  AR -> R [label="ARREADY"];
+  R -> R [label="¬RVALID"];
+  R -> AR [label="RVALID ∧ word < 3\n/ word++"];
+  R -> REREAD [label="RVALID ∧ word = 3\n/ valid[line] ← ¬kill_fill"];
+  REREAD -> IDLE [label="always"];
+  note [shape=note, style=filled, fillcolor="#f8fafc", color="#94a3b8", fontsize=9, label="invalidate (FENCE.I) in any state:\nvalid[*] ← 0; if not IDLE, kill_fill ← 1\nso the line in flight is not marked valid"];
+}

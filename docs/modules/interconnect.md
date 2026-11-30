@@ -5,16 +5,13 @@ Files: `rtl/bus/axil_xbar.sv`, `rtl/bus/axil_reg_bridge.sv`. Test: `tb/cocotb/te
 
 ## 1. What
 
-```
- M0 (D-cache) ──┐                                    ┌─► bridge ─► ROM
-                ├─► round-robin ─► address decoder ──┼─► bridge ─► SRAM
- M1 (I-cache) ──┘    arbiter        (addr & MASK)    ├─► …          (9 slaves)
-                                     == BASE          └─► default slave: DECERR
-```
+![interconnect block diagram](../figures/interconnect.svg)
 A **shared-path** AXI4-Lite interconnect: one transaction is in flight at a time. Every slave sits
 behind an `axil_reg_bridge`, which turns the five AXI channels into a one-cycle request strobe.
 
 ## 2. Arbitration
+
+![xbar FSM](../figures/fsm_xbar.svg)
 
 ```
 req[m]  = ARVALID[m] ∨ AWVALID[m]
@@ -40,11 +37,10 @@ A wild pointer therefore can never hang the bus. v1 does not turn DECERR into a 
 
 ## 4. `axil_reg_bridge` — the timing contract every peripheral relies on
 
-```
-cycle      0                1                 2
-AR/AW+W    hs ─► reg_req=1  (access happens)
-R/B                          RVALID/BVALID=1  (held until RREADY/BREADY)
-```
+![bridge FSM](../figures/fsm_bridge.svg)
+
+![bridge timing](../figures/wave_axil_bridge.svg)
+
 * `reg_req` is a one-cycle strobe; `reg_addr` stays stable until the response completes, so a
   synchronous RAM addressed by `reg_addr` keeps its output stable while RVALID waits for RREADY.
 * Read data must be valid the cycle **after** the strobe (registered read or synchronous RAM).

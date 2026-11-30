@@ -21,14 +21,7 @@ A 16 K × 32 single-port synchronous RAM with byte enables, behind an `axil_reg_
 ## 3. `bootrom` — 4 KB at the reset vector 0x0000_0000
 
 Contents: `sw/bootrom/boot.S`, hand-written assembly (296 bytes). No stack, no `.data`.
-```
-reset:  sp ← top of SRAM, mtvec ← rom_trap
-        GPIO_IN[0] = 0 → jump 0x1000_0000                  (SRAM pre-initialised: sim/FPGA)
-        GPIO_IN[0] = 1 → UART loader:
-            print "OSOC\n";  wait for magic "OSOC";  len ← 4 bytes LE
-            payload → 0x1000_0000;  echo 32-bit byte-sum checksum (LE)
-            FENCE.I  (D-cache write-back + I-cache invalidate);  jump 0x1000_0000
-```
+![boot ROM flow](../figures/fsm_bootrom.svg)
 **Why the FENCE.I.** The payload is written with ordinary stores, which land in the write-back
 D-cache. The I-cache would otherwise fetch stale SRAM. FENCE.I is the architectural way to make
 stores visible to instruction fetch (Zifencei), and v1 implements it as "flush D$, invalidate I$"
@@ -36,6 +29,8 @@ stores visible to instruction fetch (Zifencei), and v1 implements it as "flush D
 through this path and runs it.
 
 ## 4. `soc_top`
+
+![SoC top level](../figures/soc_top.svg)
 
 * **Reset**: `rst_ni` (asynchronous, active-low) → 2 flops → `rst` (synchronous, active-high) used by
   every flop. Assertion takes effect within 2 clocks; de-assertion is synchronous to `clk`, so no

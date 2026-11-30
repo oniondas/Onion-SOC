@@ -1,0 +1,21 @@
+digraph fsm_uart_rx {
+  graph [label="uart receiver FSM (rtl/periph/uart.sv), D = BAUDDIV + 1", rankdir=LR];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#f3e8ff", color="#7e22ce", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  IDLE [label="IDLE"];
+  START [label="START\ncount to\nmid start bit"];
+  DATA [label="DATA\nsample 8 bits\nat bit centres"];
+  STOP [label="STOP\nwait one bit"];
+  __reset -> IDLE [label="rst"];
+  IDLE -> START [label="rx_en ∧ falling edge\n/ cnt ← D/2"];
+  START -> START [label="cnt ≠ 0 / cnt−−"];
+  START -> IDLE [label="cnt = 0 ∧ rx = 1\n(glitch rejected)"];
+  START -> DATA [label="cnt = 0 ∧ rx = 0\n/ cnt ← D, idx ← 0"];
+  DATA -> DATA [label="cnt = 0 ∧ idx < 7\n/ shift in rx, idx++"];
+  DATA -> STOP [label="cnt = 0 ∧ idx = 7\n/ shift in rx"];
+  STOP -> IDLE [label="cnt = 0 / push byte if rx = 1 ∧ ¬full;\noverrun ← 1 if full"];
+
+}

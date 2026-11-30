@@ -25,13 +25,9 @@ overflow is impossible; only the final value is rounded and saturated.
 
 ## 3. Datapath and the banked buffers
 
-```
-          ┌──bank0─┐┌──bank1─┐┌──bank2─┐┌──bank3─┐    X buffer (elements e ≡ b mod 4 in bank b)
- P0 issue │ 64×16  ││ 64×16  ││ 64×16  ││ 64×16  │    same for W
-          └───┬────┘└───┬────┘└───┬────┘└───┬────┘
- P1 read      └── rotate by (start mod 4) ──┘   → 4 lanes:  p_l = x_l · w_l   (DSP48)
- P2 acc                 acc += p0 + p1 + p2 + p3 ;  last step → round, saturate, ReLU, write Y
-```
+![mac_accel datapath](../figures/accel.svg)
+
+![mac_accel job FSM](../figures/fsm_accel.svg)
 Why banking: FIR needs `X[n+k .. n+k+3]` for arbitrary *n*, i.e. 4 consecutive elements from an
 **unaligned** start. Consecutive elements always fall into 4 different banks
 (`e mod 4` are distinct), so one read per bank per cycle suffices. Bank *b* serves element

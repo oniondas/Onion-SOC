@@ -1,0 +1,12 @@
+{ "signal": [
+  { "name": "clk",       "wave": "p..........." },
+  { "name": "state",     "wave": "===========.", "data": ["IDLE","FILL_AR","FILL_R","FILL_AR","FILL_R","FILL_AR","FILL_R","FILL_AR","FILL_R","REREAD","IDLE"] },
+  { "name": "g_stall (core frozen)", "wave": "1.........0." },
+  { "name": "ARVALID",   "wave": "010101010..." },
+  { "name": "ARADDR",    "wave": "x=x=x=x=x...", "data": ["line+0","line+4","line+8","line+C"] },
+  { "name": "RVALID (bridge S_R)", "wave": "0010101010.." }
+],
+  "head": { "text": "D-cache clean miss: 4 single-beat AXI-Lite reads (2 cycles each), REREAD, load completes — ≈ 10 cycles" },
+  "foot": { "text": "Dirty victim: 4 write-backs (WB_RD → WB_SEND → WB_RESP) come first, roughly doubling the penalty. The I-cache refill has the same shape." },
+  "config": { "hscale": 2 }
+}

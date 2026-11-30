@@ -52,6 +52,8 @@ same-cycle write/read of the same register (write-through) and x0 writes.
 
 ## 3. `alu` — shared adder, one shifter
 
+![alu and mdu datapaths](../figures/alu_mdu.svg)
+
 ```
 sum  = {0,a} + {0, sub ? ~b : b} + sub             (33-bit; sub for SUB, SLT, SLTU)
 SLTU = ¬sum[32]                                     (carry-out 0 ⇔ borrow ⇔ a < b unsigned)
@@ -70,6 +72,8 @@ is one extra 2:1 mux level in front of and behind the shifter, which is not on t
 ---
 
 ## 4. `mdu` — RV32M, multi-cycle
+
+![mdu FSM](../figures/fsm_mdu.svg)
 
 **Multiply.** Both operands are extended to 33 bits with their sign bit (signed operand) or 0
 (unsigned operand). A single signed 33 × 33 multiply then covers all four variants:
@@ -109,6 +113,8 @@ check (MUL = 2, DIV = 34).
 ---
 
 ## 5. `csr` — machine-mode CSRs, traps, interrupts
+
+![trap state machine](../figures/fsm_trap.svg)
 
 Implemented CSRs: `mstatus` (MIE, MPIE; MPP hard-wired to 11), `misa` (RV32IM), `mie`, `mip`
 (read-only, wired to the MSIP/MTIP/MEIP inputs), `mtvec` (direct or vectored), `mscratch`, `mepc`,

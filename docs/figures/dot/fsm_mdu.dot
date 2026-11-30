@@ -1,0 +1,21 @@
+digraph fsm_mdu {
+  graph [label="mdu FSM — MUL 2 cycles, DIV 34 cycles (rtl/core/mdu.sv)", rankdir=LR];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#dbeafe", color="#1d4ed8", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  IDLE [label="IDLE"];
+  MUL [label="MUL\ndone = 1\nresult = prod_q (lo/hi)"];
+  DIV [label="DIV\none restoring step\nper cycle"];
+  DONE [label="DONE\ndone = 1, result = res_q"];
+  __reset -> IDLE [label="rst"];
+  IDLE -> MUL [label="req ∧ MUL* / prod_q ← a·b"];
+  IDLE -> DIV [label="req ∧ DIV*/REM*\n/ R ← 0, Q ← |a|, D ← |b|, count ← 32"];
+  MUL -> IDLE [label="ack"];
+  MUL -> DONE [label="¬ack / res_q ← result"];
+  DIV -> DIV [label="count ≠ 0 / step, count−−"];
+  DIV -> DONE [label="count = 0 / sign fix → res_q"];
+  DONE -> IDLE [label="ack"];
+  note [shape=note, style=filled, fillcolor="#f8fafc", color="#94a3b8", fontsize=9, label="kill (trap / flush) in any state → IDLE"];
+}

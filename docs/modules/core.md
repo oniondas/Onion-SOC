@@ -4,6 +4,8 @@ File: `rtl/core/core.sv` (uses `decoder`, `regfile`, `alu`, `mdu`, `csr`, `bpred
 
 ## 1. What and why
 
+![core pipeline datapath](../figures/core_pipeline.svg)
+
 A classic in-order 5-stage pipeline (IF, ID, EX, MEM, WB). It was chosen over a 3-stage
 design (higher CPI pressure on Fmax) and over a superscalar design (area, verification effort)
 because 5 stages is the sweet spot for 100 MHz on Artix-7 with CPI close to 1.
@@ -66,6 +68,8 @@ arbitrated outside the core.
 
 ## 4. Precise traps
 
+![trap state machine](../figures/fsm_trap.svg)
+
 The **EX stage is the commit point**. Instructions older than EX (in MEM/WB) cannot fault in v1
 (misalignment is detected in EX, bus errors are not reported), so killing EX and everything younger
 yields precise exceptions without a reorder buffer:
@@ -91,15 +95,7 @@ depends on the stall (the D-cache leaves IDLE on any stall and supplies its own 
 
 ## 6. Timing diagram — load-use followed by a mispredicted branch
 
-```
-cycle        1    2    3    4    5    6    7    8
-lw  x5,0(a0) IF   ID   EX   MEM  WB
-add x6,x5,1       IF   ID   ID*  EX   MEM  WB          * load-use hold, bubble into EX
-beq x6,..,L            IF   IF   ID   EX   MEM  WB      resolves taken, BTB said not-taken
-i+1 (wrong)                      IF   ID   ✗            flushed
-i+2 (wrong)                           IF   ✗            flushed
-L:                                         IF   ID ...  2-cycle penalty
-```
+![pipeline timing: load-use and mispredict](../figures/wave_pipeline_hazards.svg)
 
 ## 7. Trade-offs and what v2 would change
 

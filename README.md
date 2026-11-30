@@ -16,6 +16,8 @@ verification flow.
 | Verification | riscv-tests rv32ui/um **49/49** in lockstep with the ISS, 15 cocotb unit-test files, CoreMark CRCs |
 | Area | ≈ 7.0 k LUTs, 3.3 k FF, 20.5 RAMB36, 8 DSP48 on Artix-7 (Yosys) |
 
+![OnionSoC top-level block diagram](docs/figures/soc_top.svg)
+
 **Start here:** [docs/report/REPORT.md](docs/report/REPORT.md), the full design and verification
 report: results, coverage, timing status, comparison with PicoRV32/Ibex, limitations, roadmap.
 
@@ -25,6 +27,7 @@ report: results, coverage, timing status, comparison with PicoRV32/Ibex, limitat
 docs/spec/        architecture.md, memory_map.md (written first)
 docs/modules/     one document per block: what/why, maths, trade-offs, timing diagrams
 docs/report/      REPORT.md
+docs/figures/     block diagrams, state machines, timing diagrams (SVG, generated from source)
 rtl/              SystemVerilog (core/ cache/ bus/ mem/ periph/ accel/ top/), files.f, lint.vlt
 model/            Python golden models: ISS, ALU/MDU, caches, branch predictor, accelerator, UART
 tb/cocotb/        unit tests (RTL vs model)      tb/verilator/  SoC testbench (C++)

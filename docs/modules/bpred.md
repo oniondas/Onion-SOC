@@ -4,6 +4,8 @@ File: `rtl/core/bpred.sv`. Golden model: `model/bpred_model.py`.
 
 ## 1. What and why
 
+![bpred block diagram](../figures/bpred.svg)
+
 Predicts, in IF, whether the instruction at `pc` is a taken control transfer and where it goes,
 so the next PC can be chosen in the same cycle (zero-bubble taken branches).
 
@@ -14,6 +16,8 @@ predict_taken = BTB_hit ∧ (uncond ∨ BHT[pc][1])
 ```
 
 ## 2. The 2-bit saturating counter
+
+![BHT counter FSM](../figures/fsm_bht.svg)
 
 States 00 (strong NT), 01 (weak NT), 10 (weak T), 11 (strong T). Update:
 `c ← min(c+1, 3)` if taken, `max(c−1, 0)` otherwise; predict taken ⇔ `c ≥ 2`.

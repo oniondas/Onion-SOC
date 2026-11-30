@@ -46,19 +46,11 @@ Taken from the project brief (summarised in `docs/spec/architecture.md §1`):
 
 ## 2. Architecture
 
-```
-                    ┌──────────────────────── core (RV32IM) ───────────────────────┐
- msip/mtip/meip ───►│ IF ──► ID ──► EX ──► MEM ──► WB                                │
-                    │ BHT/BTB  RF    ALU/MDU/CSR  load align                        │
-                    │ I$ 4 KB DM   (trap commit)  D$ 4 KB DM write-back/allocate    │
-                    └────────┬──────────────────────────────┬───────────────────────┘
-                             │ AXI4-Lite M1 (read)          │ AXI4-Lite M0
-                    ┌────────┴──────────────────────────────┴───────────────────────┐
-                    │ axil_xbar: round-robin arbiter → address decoder (+DECERR)    │
-                    └─┬──────┬──────┬──────┬──────┬──────┬──────┬──────┬──────┬────┘
-                     ROM   SRAM   UART   GPIO  TIMER   SPI   INTC  ACCEL  SIMCTRL
-                     4K    64K                                     MAC×4
-```
+![OnionSoC top-level block diagram](../figures/soc_top.svg)
+
+![core pipeline](../figures/core_pipeline.svg)
+
+![all state machines and their handshakes](../figures/fsm_all.svg)
 Full diagram, clocking/reset/CDC and the decision table: [architecture.md](../spec/architecture.md).
 Address map and every register: [memory_map.md](../spec/memory_map.md).
 
@@ -92,12 +84,7 @@ predictor, accelerator, UART).
 
 ## 4. Verification strategy
 
-```
-        model/*.py (golden)            cocotb tests (15)                  system tests (Verilator)
- rv32.py  iss.py  cache_model  ──►  unit RTL vs model, random +   ──►  riscv-tests: RTL trace == ISS trace
- bpred_model  accel_model             directed corners, bit-exact        CoreMark / Dhrystone: CRCs, CPI
- uart_model                                                             demo + UART boot: self-checking
-```
+![verification flow](../figures/verification_flow.svg)
 
 1. **ISS lockstep.** `model/iss.py` is an architectural RV32IM + Zicsr simulator. For every ISA
    test, the RTL's WB-stage retirement trace (PC, instruction, rd, value) is

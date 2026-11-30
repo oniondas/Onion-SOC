@@ -11,12 +11,9 @@ Capacity *C* = 4096 B, line *L* = 16 B, direct-mapped (associativity *A* = 1):
 lines  N = C / (L·A) = 256          index bits  = log2 N = 8
 offset    = log2 L    = 4 bits  (addr[3:0], word = addr[3:2])
 tag       = 32 − 8 − 4 = 20 bits (addr[31:12])
-
- 31            12 11        4 3  2 1 0
- ┌───────────────┬───────────┬────┬───┐
- │     tag (20)  │ index (8) │word│ b │
- └───────────────┴───────────┴────┴───┘
 ```
+
+![cache address split](../figures/wave_cache_addr.svg)
 Storage: data 4096 B (1 RAMB36), tag 256×20 bit (1 RAMB18), valid (and dirty) bits as
 256 flip-flops each so FENCE.I / reset can clear them in one cycle.
 
@@ -39,11 +36,9 @@ The RAMs are synchronous, so they are read **one edge early**: the core drives `
 (the address that will be in IF / MEM next cycle) and the tag compare happens on the registered
 RAM outputs:
 
-```
-           EX→MEM edge                 MEM cycle
-addr_next ──► [tag RAM]──tag_rd──►  (tag_rd == addr.tag) ∧ valid[idx] ──► hit
-          └─► [data RAM]─data_rd─►  load data (+ store-bypass merge)
-```
+![icache block diagram](../figures/icache.svg)
+
+![dcache block diagram](../figures/dcache.svg)
 
 Because the RAM is *read-first*, a store hit that writes at edge *e* is invisible to a load that
 read the same word at *e*. The D-cache keeps a one-entry **store bypass** register
@@ -51,6 +46,9 @@ read the same word at *e*. The D-cache keeps a one-entry **store bypass** regist
 `test_dcache.store_load_bypass`.
 
 ## 4. I-cache
+
+![icache refill FSM](../figures/fsm_icache.svg)
+
 
 * Read-only, refill = 4 single-beat AXI-Lite reads, then tag+valid write, then one `REREAD`
   cycle so the RAM output reflects the new line.
@@ -63,14 +61,9 @@ read the same word at *e*. The D-cache keeps a one-entry **store bypass** regist
 
 ## 5. D-cache — write-back, write-allocate
 
-FSM:
-```
-IDLE ─miss, victim dirty─► WB_RD → WB_SEND → WB_RESP (×4) ─► FILL_AR → FILL_R (×4) → REREAD → IDLE
-     ─miss, clean───────────────────────────────────────────►
-     ─uncached──────────► UNC_SEND → UNC_R / UNC_B → IDLE (unc_done)
-     ─FENCE.I───────────► FL_RD → FL_CHK ─dirty─► WB… ─┐  (scan 256 lines)
-                                  ▲────────────────────┘
-```
+![dcache FSM](../figures/fsm_dcache.svg)
+
+![dcache clean-miss timing](../figures/wave_dcache_miss.svg)
 * Store hit: 1 cycle, sets `dirty`.
 * Miss cost: clean ≈ 10–12 cycles, dirty ≈ 22–26 cycles (4 write-backs + 4 refills).
 * Uncached (0x2xxx_xxxx): exactly one AXI-Lite transaction per access, so peripheral side

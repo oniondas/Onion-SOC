@@ -1,0 +1,44 @@
+digraph fsm_dcache {
+  graph [label="dcache FSM — write-back, write-allocate, uncached, FENCE.I flush (rtl/cache/dcache.sv)", rankdir=TB];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#dcfce7", color="#15803d", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  IDLE [label="IDLE\nhits served\nstore hit: 1 cycle, dirty ← 1"];
+  WB_RD [label="WB_RD\nread victim word"];
+  WB_SEND [label="WB_SEND\nAWVALID + WVALID"];
+  WB_RESP [label="WB_RESP\nwait B"];
+  FILL_AR [label="FILL_AR\nARVALID"];
+  FILL_R [label="FILL_R\nwrite word"];
+  REREAD [label="REREAD"];
+  UNC_SEND [label="UNC_SEND\nAR or AW+W"];
+  UNC_R [label="UNC_R\nwait R"];
+  UNC_B [label="UNC_B\nwait B"];
+  FL_RD [label="FL_RD\nread tag[line]"];
+  FL_CHK [label="FL_CHK\nvalid ∧ dirty?"];
+  __reset -> IDLE [label="rst"];
+  IDLE -> WB_RD [label="miss ∧ victim valid ∧ dirty"];
+  IDLE -> FILL_AR [label="miss ∧ victim clean"];
+  IDLE -> UNC_SEND [label="req ∧ ¬cacheable ∧ ¬unc_done"];
+  IDLE -> FL_RD [label="flush ∧ ¬flush_done\n/ line ← 0"];
+  WB_RD -> WB_SEND [label="always"];
+  WB_SEND -> WB_SEND [label="AW or W pending"];
+  WB_SEND -> WB_RESP [label="AW ∧ W accepted"];
+  WB_RESP -> WB_RD [label="BVALID ∧ word < 3\n/ word++"];
+  WB_RESP -> FILL_AR [label="BVALID ∧ word = 3 ∧ ¬flushing\n/ dirty ← 0"];
+  WB_RESP -> FL_CHK [label="BVALID ∧ word = 3 ∧ flushing\n/ dirty ← 0"];
+  FILL_AR -> FILL_R [label="ARREADY"];
+  FILL_R -> FILL_AR [label="RVALID ∧ word < 3"];
+  FILL_R -> REREAD [label="RVALID ∧ word = 3\n/ valid ← 1, dirty ← 0"];
+  REREAD -> IDLE [label="always"];
+  UNC_SEND -> UNC_R [label="¬we ∧ ARREADY"];
+  UNC_SEND -> UNC_B [label="we ∧ AW ∧ W accepted"];
+  UNC_R -> IDLE [label="RVALID / unc_done ← 1"];
+  UNC_B -> IDLE [label="BVALID / unc_done ← 1"];
+  FL_RD -> FL_CHK [label="always"];
+  FL_CHK -> WB_RD [label="valid ∧ dirty"];
+  FL_CHK -> FL_RD [label="clean ∧ line < 255 / line++"];
+  FL_CHK -> IDLE [label="clean ∧ line = 255\n/ flush_done ← 1"];
+
+}

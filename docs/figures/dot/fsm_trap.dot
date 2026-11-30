@@ -1,0 +1,20 @@
+digraph fsm_trap {
+  graph [label="core trap state (mstatus.MIE / MPIE, rtl/core/csr.sv)", rankdir=LR];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#dbeafe", color="#1d4ed8", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  RUN [label="RUN\nMIE = 1\ninterrupts enabled"];
+  RUN0 [label="RUN, IRQs masked\nMIE = 0"];
+  HANDLER [label="TRAP HANDLER\nMIE = 0, MPIE = old MIE\nmepc, mcause, mtval set"];
+  __reset -> RUN0 [label="rst"];
+  RUN -> HANDLER [label="exception ∨ (mip ∧ mie ≠ 0)\n/ pc ← mtvec (+4·cause if vectored)"];
+  RUN0 -> HANDLER [label="exception\n(interrupts stay pending)"];
+  HANDLER -> RUN [label="MRET ∧ MPIE = 1\n/ pc ← mepc"];
+  HANDLER -> RUN0 [label="MRET ∧ MPIE = 0"];
+  RUN -> RUN0 [label="csrc mstatus.MIE"];
+  RUN0 -> RUN [label="csrs mstatus.MIE"];
+  HANDLER -> HANDLER [label="exception in handler\n(nested trap, mepc overwritten)"];
+
+}

@@ -1,0 +1,43 @@
+{
+ "signal": [
+  {
+   "name": "tx_o / rx_i",
+   "wave": "1.0========1..",
+   "data": [
+    "d0",
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d7"
+   ]
+  },
+  {
+   "name": "bit",
+   "wave": "x.==========x.",
+   "data": [
+    "start",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "stop"
+   ]
+  }
+ ],
+ "head": {
+  "text": "UART 8N1 frame, LSB first: each bit lasts D = BAUDDIV + 1 clocks"
+ },
+ "foot": {
+  "text": "RX: falling edge \u2192 wait D/2 \u2192 re-check the start bit (glitch filter) \u2192 sample every D clocks at bit centres."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

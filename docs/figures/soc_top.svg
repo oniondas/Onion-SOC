@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="760" viewBox="0 0 1340 760">
+<defs><marker id="ah_1e293b" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="ahs_1e293b" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="ah_475569" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ahs_475569" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah_7e22ce" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7e22ce"/></marker><marker id="ahs_7e22ce" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7e22ce"/></marker><marker id="ah_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker><marker id="ahs_c2410c" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c2410c"/></marker></defs>
+<rect width="1340" height="760" fill="white"/>
+<text x="670.0" y="24" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1e293b">OnionSoC v1 — top-level block diagram</text>
+<rect x="30" y="80" width="460" height="460" rx="12" fill="#dbeafe" fill-opacity="0.35" stroke="#1d4ed8" stroke-width="1.2" stroke-dasharray="6,4"/>
+<text x="40.0" y="71.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" dominant-baseline="middle" font-weight="bold" fill="#1d4ed8">CPU subsystem</text>
+<rect x="50" y="100" width="230" height="420" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="165.0" y="239.1" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">core</text>
+<text x="165.0" y="257.4" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">RV32IM, 5-stage</text>
+<text x="165.0" y="273.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">IF · ID · EX · MEM · WB</text>
+<text x="165.0" y="288.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155"></text>
+<text x="165.0" y="304.2" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">BHT 256 × 2 bit</text>
+<text x="165.0" y="319.8" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">BTB 32 entries</text>
+<text x="165.0" y="335.4" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">forwarding + hazards</text>
+<text x="165.0" y="351.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">MDU (MUL 2 / DIV 34)</text>
+<text x="165.0" y="366.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">CSR, precise traps</text>
+<text x="165.0" y="382.2" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">retirement trace (sim)</text>
+<rect x="330" y="130" width="140" height="100" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+<text x="400.0" y="159.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">I-cache</text>
+<text x="400.0" y="175.2" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">4 KB, DM</text>
+<text x="400.0" y="188.4" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">16 B lines</text>
+<text x="400.0" y="201.7" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">read-only</text>
+<rect x="330" y="360" width="140" height="100" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+<text x="400.0" y="389.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">D-cache</text>
+<text x="400.0" y="405.2" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">4 KB, DM</text>
+<text x="400.0" y="418.4" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">write-back</text>
+<text x="400.0" y="431.6" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">write-allocate</text>
+<path d="M280.0,165.0 L330.0,165.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)" marker-start="url(#ahs_1e293b)"/>
+<text x="305.0" y="157.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#1e293b">PC</text>
+<path d="M280.0,195.0 L330.0,195.0" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+<text x="305.0" y="205.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#1e293b">instr</text>
+<path d="M280.0,395.0 L330.0,395.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)" marker-start="url(#ahs_1e293b)"/>
+<text x="305.0" y="387.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#1e293b">ld/st</text>
+<rect x="560" y="80" width="120" height="630" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.6"/>
+<text x="620.0" y="308.4" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">axil_xbar</text>
+<text x="620.0" y="326.8" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">AXI4-Lite</text>
+<text x="620.0" y="342.4" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">2 M × 9 S</text>
+<text x="620.0" y="357.9" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155"></text>
+<text x="620.0" y="373.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">round-robin</text>
+<text x="620.0" y="389.1" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">arbiter</text>
+<text x="620.0" y="404.8" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155"></text>
+<text x="620.0" y="420.4" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">address</text>
+<text x="620.0" y="435.9" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">decoder</text>
+<text x="620.0" y="451.6" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155"></text>
+<text x="620.0" y="467.1" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">DECERR</text>
+<text x="620.0" y="482.8" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">default slave</text>
+<path d="M470.0,180.0 L560.0,180.0" fill="none" stroke="#c2410c" stroke-width="2.4" marker-end="url(#ah_c2410c)"/>
+<text x="515.0" y="172.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#c2410c">M1 (AR/R)</text>
+<path d="M470.0,410.0 L560.0,410.0" fill="none" stroke="#c2410c" stroke-width="2.4" marker-end="url(#ah_c2410c)"/>
+<text x="515.0" y="402.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#c2410c">M0 (AW/W/B/AR/R)</text>
+<path d="M680.0,111.0 L716.0,111.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="98" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,111.0 L750.0,111.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="84" width="230" height="54" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+<text x="865.0" y="104.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">Boot ROM</text>
+<text x="865.0" y="118.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">4 KB · 0x0000_0000</text>
+<path d="M680.0,181.0 L716.0,181.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="168" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,181.0 L750.0,181.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="154" width="230" height="54" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+<text x="865.0" y="174.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">SRAM</text>
+<text x="865.0" y="188.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 KB · 0x1000_0000</text>
+<path d="M680.0,251.0 L716.0,251.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="238" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,251.0 L750.0,251.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="224" width="230" height="54" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/>
+<text x="865.0" y="244.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">UART</text>
+<text x="865.0" y="258.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">8N1, 16 B FIFOs · 0x2000_0000</text>
+<path d="M680.0,321.0 L716.0,321.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="308" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,321.0 L750.0,321.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="294" width="230" height="54" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/>
+<text x="865.0" y="314.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">GPIO</text>
+<text x="865.0" y="328.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">32 bit, edge IRQ · 0x2000_1000</text>
+<path d="M680.0,391.0 L716.0,391.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="378" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,391.0 L750.0,391.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="364" width="230" height="54" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/>
+<text x="865.0" y="384.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">Timer</text>
+<text x="865.0" y="398.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">CLINT mtime/mtimecmp · 0x2000_2000</text>
+<path d="M680.0,461.0 L716.0,461.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="448" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,461.0 L750.0,461.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="434" width="230" height="54" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/>
+<text x="865.0" y="454.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">SPI master</text>
+<text x="865.0" y="468.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">modes 0–3 · 0x2000_3000</text>
+<path d="M680.0,531.0 L716.0,531.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="518" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,531.0 L750.0,531.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="504" width="230" height="54" rx="8" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.6"/>
+<text x="865.0" y="524.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">INTC</text>
+<text x="865.0" y="538.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">PLIC-lite, 4 sources · 0x2000_4000</text>
+<path d="M680.0,601.0 L716.0,601.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="588" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,601.0 L750.0,601.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="574" width="230" height="54" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="865.0" y="594.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">MAC accelerator</text>
+<text x="865.0" y="608.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">4 lanes, Q1.15 · 0x2000_5000</text>
+<path d="M680.0,671.0 L716.0,671.0" fill="none" stroke="#c2410c" stroke-width="2"/>
+<rect x="716" y="658" width="14" height="26" fill="#fdba74" stroke="#c2410c"/>
+<path d="M730.0,671.0 L750.0,671.0" fill="none" stroke="#c2410c" stroke-width="2" marker-end="url(#ah_c2410c)"/>
+<rect x="750" y="644" width="230" height="54" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+<text x="865.0" y="664.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">SIMCTRL</text>
+<text x="865.0" y="678.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">EXIT / PUTC (sim) · 0x2000_F000</text>
+<text x="723.0" y="72.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#475569" font-style="italic">axil_reg_bridge (one per slave)</text>
+<path d="M980.0,238.0 L1000.0,238.0 L1000.0,514.0 L980.0,514.0" fill="none" stroke="#7e22ce" stroke-width="1.3" marker-end="url(#ah_7e22ce)"/>
+<path d="M980.0,308.0 L1014.0,308.0 L1014.0,523.0 L980.0,523.0" fill="none" stroke="#7e22ce" stroke-width="1.3" marker-end="url(#ah_7e22ce)"/>
+<path d="M980.0,448.0 L1028.0,448.0 L1028.0,532.0 L980.0,532.0" fill="none" stroke="#7e22ce" stroke-width="1.3" marker-end="url(#ah_7e22ce)"/>
+<path d="M980.0,588.0 L1042.0,588.0 L1042.0,541.0 L980.0,541.0" fill="none" stroke="#7e22ce" stroke-width="1.3" marker-end="url(#ah_7e22ce)"/>
+<text x="1050.0" y="570.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#7e22ce">irq sources 1–4</text>
+<path d="M980.0,550.0 L1070.0,550.0 L1070.0,50.0 L200.0,50.0 L200.0,100.0" fill="none" stroke="#7e22ce" stroke-width="2.2" marker-end="url(#ah_7e22ce)"/>
+<text x="965.6" y="42.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#7e22ce">meip</text>
+<path d="M980.0,391.0 L1090.0,391.0 L1090.0,38.0 L130.0,38.0 L130.0,100.0" fill="none" stroke="#7e22ce" stroke-width="2.2" marker-end="url(#ah_7e22ce)"/>
+<text x="878.8" y="30.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#7e22ce">mtip · msip · mtime[63:0]</text>
+<path d="M980.0,264.0 L1120.0,264.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah_475569)" marker-start="url(#ahs_475569)"/>
+<text x="1125.0" y="264.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">uart_rx_i ▸ sync2   ·   uart_tx_o</text>
+<path d="M980.0,334.0 L1120.0,334.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah_475569)" marker-start="url(#ahs_475569)"/>
+<text x="1125.0" y="334.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">gpio_i ▸ sync2   ·   gpio_o, gpio_oe</text>
+<path d="M980.0,474.0 L1120.0,474.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah_475569)" marker-start="url(#ahs_475569)"/>
+<text x="1125.0" y="474.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">spi_miso_i ▸ sync2 · sck, mosi, cs_n</text>
+<path d="M980.0,671.0 L1120.0,671.0" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#ah_475569)"/>
+<text x="1125.0" y="671.0" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">sim_exit_* (testbench)</text>
+<text x="60.0" y="613.4" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#1e293b">rst_ni</text>
+<text x="60.0" y="626.6" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#1e293b">(async, low)</text>
+<path d="M140.0,620.0 L190.0,620.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
+<rect x="190" y="595" width="140" height="50" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+<text x="260.0" y="613.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">reset sync</text>
+<text x="260.0" y="627.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">2 FF</text>
+<path d="M330.0,620.0 L380.0,620.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
+<text x="386.0" y="620.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#1e293b">rst (sync, active high) to every flop</text>
+<text x="60.0" y="690.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569" font-style="italic">Single clock domain (clk → every flop). Purple = interrupts, orange = AXI4-Lite, grey = pins.</text>
+<text x="60.0" y="712.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569" font-style="italic">Cacheable ⇔ addr[31:29] = 000 (ROM, SRAM); everything at 0x2xxx_xxxx is uncached.</text>
+</svg>

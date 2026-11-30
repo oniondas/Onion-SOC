@@ -1,0 +1,22 @@
+digraph fsm_bht {
+  graph [label="BHT 2-bit saturating counter, one per entry (rtl/core/bpred.sv)", rankdir=LR];
+  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
+  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#fef9c3", color="#a16207", penwidth=1.5];
+  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
+  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+
+  SN [label="00\nstrong not-taken"];
+  WN [label="01\nweak not-taken"];
+  WT [label="10\nweak taken"];
+  ST [label="11\nstrong taken"];
+  __reset [style=invis];
+  SN -> WN [label="taken"];
+  WN -> WT [label="taken"];
+  WT -> ST [label="taken"];
+  ST -> ST [label="taken"];
+  ST -> WT [label="not taken"];
+  WT -> WN [label="not taken"];
+  WN -> SN [label="not taken"];
+  SN -> SN [label="not taken"];
+  note [shape=note, style=filled, fillcolor="#f8fafc", color="#94a3b8", fontsize=9, label="predict taken ⇔ counter[1] = 1\n(counters are not reset:\nprediction-only state)"];
+}

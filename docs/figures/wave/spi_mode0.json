@@ -1,0 +1,36 @@
+{
+ "signal": [
+  {
+   "name": "cs_n",
+   "wave": "10................1"
+  },
+  {
+   "name": "SCK (CPOL = 0)",
+   "wave": "0.hlhlhlhlhlhlhlhl."
+  },
+  {
+   "name": "MOSI",
+   "wave": "x=.=.=.=.=.=.=.=.x.",
+   "data": [
+    "b7",
+    "b6",
+    "b5",
+    "b4",
+    "b3",
+    "b2",
+    "b1",
+    "b0"
+   ]
+  },
+  {
+   "name": "busy",
+   "wave": "01................0"
+  }
+ ],
+ "head": {
+  "text": "SPI mode 0 (CPOL = 0, CPHA = 0), MSB first: sample on leading edges, shift on trailing edges"
+ },
+ "config": {
+  "hscale": 1
+ }
+}
