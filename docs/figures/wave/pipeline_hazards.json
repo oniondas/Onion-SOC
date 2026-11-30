@@ -99,7 +99,7 @@
   "text": "Load-use stall (1 bubble) followed by a mispredicted taken branch (2-cycle penalty)"
  },
  "foot": {
-  "text": "* = held by the hazard unit; hatched = not in the pipeline (wrong-path slots are flushed at the end of cycle 6). lw forwards from WB to add's EX in cycle 5."
+  "text": "* = held by hazard unit · hatched = not in pipeline · wrong path flushed end of cycle 6"
  },
  "config": {
   "hscale": 2

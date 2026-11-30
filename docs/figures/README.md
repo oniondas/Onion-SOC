@@ -11,6 +11,10 @@ graphics tool, so every diagram can be regenerated and reviewed like code.
 
 Regenerate everything: `make -C docs/figures` (needs `python3`, `dot`, and `npx wavedrom-cli`).
 
+All figures in one PDF: `make -C docs/figures pdf` → `docs/figures/build/onion-soc-figures.pdf`
+(`make_pdf.js`, Playwright + Chromium; cover page with contents, then one landscape A4 page per
+figure with a title and caption).
+
 ## Block diagrams
 
 | Figure | Shows |

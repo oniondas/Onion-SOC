@@ -10,3 +10,8 @@ fsms:
 wave_%.svg: wave/%.json
 	$(WAVEDROM) -i $< -s $@
 .PHONY: all blocks fsms
+
+# One PDF of every figure (title + caption per page): build/onion-soc-figures.pdf
+pdf: all
+	node make_pdf.js
+.PHONY: pdf
