@@ -1,0 +1,16 @@
+{
+  "DESIGN_NAME": "core",
+  "VERILOG_FILES": ["dir::src/core_rtl.v"],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10.0,
+  "PNR_SDC_FILE": "dir::core.sdc",
+  "SIGNOFF_SDC_FILE": "dir::core.sdc",
+  "FP_CORE_UTIL": 40,
+  "PL_TARGET_DENSITY_PCT": 50,
+  "FP_PDN_MULTILAYER": true,
+  "RT_MAX_LAYER": "met4",
+  "MAX_FANOUT_CONSTRAINT": 12,
+  "SYNTH_STRATEGY": "DELAY 1",
+  "GRT_ALLOW_CONGESTION": false,
+  "RUN_HEURISTIC_DIODE_INSERTION": true
+}

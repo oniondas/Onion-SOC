@@ -160,6 +160,17 @@ int main(void) {
     printf("  out=%08x in=%08x\n", GPIO_OUT, in);
     check("GPIO input = rotl(out, 8)", (in & ~1u) == (((0x00C0FFEEu << 8) | (0x00C0FFEEu >> 24)) & ~1u));
 
+    // LED chaser on GPIO[7:0]: something to watch in the console (+leds) and the waveform.
+    // Wait for the UART to drain first so the testbench's LED lines don't interleave with text.
+    printf("\n-- GPIO LED chaser on gpio_o[7:0] (shown by the testbench with +leds) --\n");
+    while ((UART_STATUS & (UART_ST_TXEMPTY | UART_ST_TXBUSY)) != UART_ST_TXEMPTY) { }
+    for (int i = 0; i < 15; i++) {
+        int pos = i < 8 ? i : 14 - i;              // 0..7..0
+        GPIO_OUT = 1u << pos;
+        for (volatile int d = 0; d < 40; d++) { }  // ~ 400 cycles per step
+    }
+    GPIO_OUT = 0;
+
     printf("\n%s: %d failure(s)\n", failures ? "DEMO FAILED" : "DEMO PASSED", failures);
     return failures;
 }

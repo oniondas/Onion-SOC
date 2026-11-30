@@ -7,6 +7,8 @@
 //   * SPI MOSI looped back to MISO (loop-back test of the SPI master)
 //   * GPIO inputs = GPIO outputs rotated by 8 (loop-back for the demo),
 //     except bit 0 which comes from +gpio0 (boot-mode strap, default 0)
+//   * +leds: print gpio_o[7:0] as a row of LEDs whenever it changes
+//   * +wave (build with TRACE=1): dump every signal to +wave_file (default wave.vcd/.fst)
 // Exit status: 0 on EXIT code 0, 1 otherwise / timeout.
 #include <cstdio>
 #include <cstdlib>
@@ -15,8 +17,14 @@
 #include <vector>
 #include "Vsoc_top.h"
 #include "verilated.h"
-#if VM_TRACE
+#if VM_TRACE_VCD
+#include "verilated_vcd_c.h"
+#define TRACE_CLASS VerilatedVcdC
+#define TRACE_DEFAULT "wave.vcd"
+#elif VM_TRACE
 #include "verilated_fst_c.h"
+#define TRACE_CLASS VerilatedFstC
+#define TRACE_DEFAULT "wave.fst"
 #endif
 #if VM_COVERAGE
 #include "verilated_cov.h"
@@ -37,6 +45,8 @@ int main(int argc, char **argv) {
     long max_cycles = plusarg_long(ctx.get(), "max_cycles", 20000000);
     long uart_div   = plusarg_long(ctx.get(), "uart_div", 867);
     long gpio0      = plusarg_long(ctx.get(), "gpio0", 0);
+    bool leds       = ctx->commandArgsPlusMatch("leds")[0] != 0;
+    uint32_t prev_gpio = 0;
     // +uart_load=<file.bin>: play "OSOC" + len + payload into UART RX at the
     // boot ROM's reset baud (BAUDDIV 867) — exercises the UART boot loader.
     std::vector<uint8_t> rxq;
@@ -64,12 +74,14 @@ int main(int argc, char **argv) {
     const long RX_DIV = 868;
 
 #if VM_TRACE
-    std::unique_ptr<VerilatedFstC> tfp;
+    std::unique_ptr<TRACE_CLASS> tfp;
     if (ctx->commandArgsPlusMatch("wave")[0]) {
+        const char *wf = ctx->commandArgsPlusMatch("wave_file");
+        const char *eq = (wf && *wf) ? strchr(wf, '=') : nullptr;
         ctx->traceEverOn(true);
-        tfp = std::make_unique<VerilatedFstC>();
+        tfp = std::make_unique<TRACE_CLASS>();
         top->trace(tfp.get(), 99);
-        tfp->open("wave.fst");
+        tfp->open(eq ? eq + 1 : TRACE_DEFAULT);
     }
 #endif
 
@@ -112,12 +124,12 @@ int main(int argc, char **argv) {
         top->clk = 1;
         top->eval();
 #if VM_TRACE
-        if (tfp) tfp->dump(cyc * 10);
+        if (tfp) tfp->dump((uint64_t)(cyc * 10));
 #endif
         top->clk = 0;
         top->eval();
 #if VM_TRACE
-        if (tfp) tfp->dump(cyc * 10 + 5);
+        if (tfp) tfp->dump((uint64_t)(cyc * 10 + 5));
 #endif
         // UART TX decode (sample in the middle of each bit)
         int tx = top->uart_tx_o;
@@ -128,6 +140,18 @@ int main(int argc, char **argv) {
             else { putchar(u_byte); fflush(stdout); u_state = 0; }
         }
         prev_tx = tx;
+
+        if (leds && ((top->gpio_o ^ prev_gpio) & 0xFF) && u_state == 0) {
+            char bar[8 * 4 + 1]; int k = 0;
+            for (int b = 7; b >= 0; b--) {            // gpio_o[7] on the left
+                const char *g = (top->gpio_o >> b) & 1 ? "\u25CF" : "\u25CB";
+                for (const char *q = g; *q; q++) bar[k++] = *q;
+            }
+            bar[k] = 0;
+            printf("  [gpio] cycle %7ld  leds[7:0] %s\n", cyc, bar);
+            fflush(stdout);
+        }
+        if (u_state == 0) prev_gpio = top->gpio_o;
 
         if (top->sim_exit_valid && exit_at < 0) {
             exit_at = cyc;

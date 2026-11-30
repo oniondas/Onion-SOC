@@ -49,9 +49,9 @@ checked against `accel_model.cycles()` in every test job.
 
 | implementation | cycles |
 |---|---|
-| software on the RV32IM core (-O2, uses MUL) | 56 895 |
+| software on the RV32IM core (-O2, uses MUL) | 56 432 (varies by ≈ 1 % with code layout in the I-cache) |
 | accelerator engine only | 966 (**58×**) |
-| accelerator incl. copying 256+16 inputs in and 241 outputs out over AXI-Lite | 7 189 (**7.9×**) |
+| accelerator incl. copying 256+16 inputs in and 241 outputs out over AXI-Lite | 7 189 (**7.8×**) |
 
 The end-to-end number is dominated by uncached single-word bus copies (≈ 12–13 cycles per word):
 that is exactly the motivation for the v2 DMA engine. (Before the critical-path fix in core.md §5

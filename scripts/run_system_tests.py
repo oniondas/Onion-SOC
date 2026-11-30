@@ -4,6 +4,7 @@
   * firmware demo (accelerator, interrupts, SPI, GPIO)
   * UART boot loader: demo image streamed over UART RX, checksum echoed, FENCE.I, run
   * CoreMark and Dhrystone (CPI / score extraction)
+  * toggle test (sw/cov/toggle.c): drives every reachable data/address/counter bit 0->1->0
 Set SIM_OBJ=obj_dir_cov to collect coverage into build/syscov/*.dat."""
 import os
 import re
@@ -40,6 +41,10 @@ ok_all &= results["demo"] == "PASS"
 m = re.search(r"speed-up : (\S+)x end-to-end, (\d+)x engine-only", p.stdout)
 if m:
     results["accel speed-up"] = f"{m.group(1)}x end-to-end, {m.group(2)}x engine"
+
+p = run("toggle", ["+sram=sw/cov/build/toggle.hex", "+uart_div=4", "+max_cycles=5000000"])
+results["toggle test"] = "PASS" if p.returncode == 0 and "TOGGLE TEST PASSED" in p.stdout else "FAIL"
+ok_all &= results["toggle test"] == "PASS"
 
 binf = os.path.join(ROOT, "build/boot/demo_867.bin")
 if os.path.exists(binf):

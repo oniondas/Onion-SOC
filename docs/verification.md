@@ -54,6 +54,10 @@ All Verilator models are built with `--coverage-line --coverage-toggle`.
 `scripts/coverage_report.py` merges every unit, ISA and system run by RTL source point (not by
 instance path), so one RTL statement is a single point whether a unit test or the SoC
 exercised it. Results and the list of uncovered lines: REPORT.md §6.
+`sw/cov/toggle.c` is a system test written for toggle coverage. It drives counter upper bits,
+every configuration register, the far address space and far PCs 0 → 1 → 0, and checks the
+read-back values. Bits that are constant by construction are excluded only through the documented
+rules in `scripts/toggle_exclusions.py`. The report shows both the raw and the excluded figure.
 
 ## 6. Static checks
 

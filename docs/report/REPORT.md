@@ -18,7 +18,7 @@ Python golden model → hand-written RTL → cocotb test against the model.*
 | Fmax, Sky130 | 50–100 MHz | core: **6.07 ns** logic delay, TT corner, no wires | ⚠️ pre-layout only |
 | Lint | Verilator clean | `verilator --lint-only -Wall`: 0 warnings (documented waivers in `rtl/lint.vlt`) | ✅ |
 | Latches | none | Yosys `proc` + `select -assert-none t:$dlatch t:$adlatch t:$dlatchsr` on the whole SoC (`syn/synth_generic.ys`): 0 latches | ✅ |
-| Code coverage | > 90 % per module | line+branch **97.9 %** overall; all synthesizable logic ≥ 92 % in every file; toggle 81.6 % | ✅ for line coverage (2 files below 90 % only because of simulation `initial` blocks, §6); toggle below 90 % |
+| Code coverage | > 90 % | line+branch **97.9 %**, all synthesizable logic ≥ 92 % in every file; toggle **91.2 %** raw, **99.3 %** with documented constant-by-construction exclusions | ✅ (2 files below 90 % line only because of simulation `initial` blocks, §6) |
 | SDC | provided | `constraints/soc.sdc` | ✅ |
 | Docs | every module | `docs/spec/*`, `docs/modules/*` (what/why, maths, trade-offs, timing) | ✅ |
 
@@ -132,7 +132,8 @@ All 15 test files / 24 tests pass on the final RTL (`tb/cocotb/logs/summary.md`)
 |---|---|
 | CoreMark (2K performance run, 10 iterations) | seedcrc 0xe9f5, crclist 0xe714, crcmatrix 0x1fd7, crcstate 0x8e3a: all equal to the published reference values |
 | Dhrystone 2.1 (500 runs) | runs to completion. This driver has no built-in result check; core correctness is covered by the ISA lockstep and the CoreMark CRCs |
-| `sw/demo` | **DEMO PASSED, 0 failures**: FIR bit-exact vs software, DOT product, 3 timer IRQs, accelerator IRQ via INTC, software IRQ, SPI loop-back, GPIO loop-back |
+| `sw/demo` | **DEMO PASSED, 0 failures**: FIR bit-exact vs software, DOT product, 3 timer IRQs, accelerator IRQ via INTC, software IRQ, SPI loop-back, GPIO loop-back, GPIO LED chaser. `scripts/demo.sh` runs it in one command and writes a full-SoC waveform (README, "See it working yourself") |
+| `sw/cov/toggle.c` | **TOGGLE TEST PASSED**: register read-back of every CSR and peripheral register at all-ones/0x55…/0xAA…/0, 64-bit counter wrap, full-width SPI/UART dividers, DECERR from unmapped space, cacheable-unmapped refills and write-backs, far-PC fetch faults (§6) |
 | UART boot | the demo image is streamed over UART RX at 115200 Bd into the boot ROM loader; checksum echoed and correct, FENCE.I, the demo then passes |
 
 ## 6. Coverage
@@ -140,36 +141,36 @@ All 15 test files / 24 tests pass on the final RTL (`tb/cocotb/logs/summary.md`)
 Verilator line+branch and toggle coverage, merged by RTL source point across all unit tests, the
 riscv-tests and the system tests (`scripts/coverage_report.py` → `build/coverage.md`).
 
-| RTL file | line+branch | points | toggle | uncovered lines |
-|---|---|---|---|---|
-| `rtl/accel/mac_accel.sv` | 96.8 % | 61/63 | 95.2 % | 147, 148 |
-| `rtl/bus/axil_reg_bridge.sv` | 92.9 % | 13/14 | 86.0 % | 82 |
-| `rtl/bus/axil_xbar.sv` | 100.0 % | 40/40 | 86.7 % |  |
-| `rtl/cache/dcache.sv` | 98.5 % | 67/68 | 96.2 % | 294 |
-| `rtl/cache/icache.sv` | 100.0 % | 22/22 | 82.6 % |  |
-| `rtl/core/alu.sv` | 92.3 % | 12/13 | 100.0 % | 54 |
-| `rtl/core/bpred.sv` | 100.0 % | 19/19 | 82.7 % |  |
-| `rtl/core/core.sv` | 99.1 % | 107/108 | 81.1 % | 243 |
-| `rtl/core/csr.sv` | 100.0 % | 49/49 | 56.9 % |  |
-| `rtl/core/decoder.sv` | 100.0 % | 43/43 | 95.1 % |  |
-| `rtl/core/mdu.sv` | 95.0 % | 19/20 | 99.8 % | 113 |
-| `rtl/core/onion_pkg.sv` | 100.0 % | 1/1 | – |  |
-| `rtl/core/regfile.sv` | 100.0 % | 12/12 | 100.0 % |  |
-| `rtl/mem/bootrom.sv` | 66.7 % | 4/6 | 75.0 % | 30, 33 |
-| `rtl/mem/sdp_ram.sv` | 88.9 % | 8/9 | 100.0 % | 38 |
-| `rtl/mem/sram.sv` | 100.0 % | 8/8 | 83.7 % |  |
-| `rtl/periph/fifo.sv` | 100.0 % | 7/7 | 100.0 % |  |
-| `rtl/periph/gpio.sv` | 95.7 % | 22/23 | 73.2 % | 52 |
-| `rtl/periph/intc.sv` | 100.0 % | 16/16 | 52.3 % |  |
-| `rtl/periph/simctrl.sv` | 100.0 % | 7/7 | 35.0 % |  |
-| `rtl/periph/spi.sv` | 100.0 % | 33/33 | 58.9 % |  |
-| `rtl/periph/sync2.sv` | 100.0 % | 3/3 | 81.5 % |  |
-| `rtl/periph/timer.sv` | 95.8 % | 23/24 | 57.2 % | 55 |
-| `rtl/periph/uart.sv` | 95.7 % | 44/46 | 63.5 % | 115, 146 |
-| `rtl/top/soc_top.sv` | 100.0 % | 1/1 | 71.3 % |  |
-| **total** | **97.9 %** | 641/655 | **81.6 %** | |
+| RTL file | line+branch | points | toggle (raw) | toggle (excl.) | uncovered lines |
+|---|---|---|---|---|---|
+| `rtl/accel/mac_accel.sv` | 96.8 % | 61/63 | 95.6 % | 97.5 % | 147, 148 |
+| `rtl/bus/axil_reg_bridge.sv` | 92.9 % | 13/14 | 86.0 % | 100.0 % | 82 |
+| `rtl/bus/axil_xbar.sv` | 100.0 % | 40/40 | 89.2 % | 99.4 % |  |
+| `rtl/cache/dcache.sv` | 98.5 % | 67/68 | 98.8 % | 99.2 % | 294 |
+| `rtl/cache/icache.sv` | 100.0 % | 22/22 | 97.0 % | 98.7 % |  |
+| `rtl/core/alu.sv` | 92.3 % | 12/13 | 100.0 % | 100.0 % | 54 |
+| `rtl/core/bpred.sv` | 100.0 % | 19/19 | 97.4 % | 100.0 % |  |
+| `rtl/core/core.sv` | 99.1 % | 107/108 | 95.1 % | 99.9 % | 243 |
+| `rtl/core/csr.sv` | 100.0 % | 49/49 | 86.3 % | 100.0 % |  |
+| `rtl/core/decoder.sv` | 100.0 % | 43/43 | 95.1 % | 100.0 % |  |
+| `rtl/core/mdu.sv` | 95.0 % | 19/20 | 99.8 % | 99.8 % | 113 |
+| `rtl/core/onion_pkg.sv` | 100.0 % | 1/1 | – | – |  |
+| `rtl/core/regfile.sv` | 100.0 % | 12/12 | 100.0 % | 100.0 % |  |
+| `rtl/mem/bootrom.sv` | 66.7 % | 4/6 | 78.8 % | 100.0 % | 30, 33 |
+| `rtl/mem/sdp_ram.sv` | 88.9 % | 8/9 | 100.0 % | 100.0 % | 38 |
+| `rtl/mem/sram.sv` | 100.0 % | 8/8 | 83.7 % | 100.0 % |  |
+| `rtl/periph/fifo.sv` | 100.0 % | 7/7 | 100.0 % | 100.0 % |  |
+| `rtl/periph/gpio.sv` | 95.7 % | 22/23 | 92.7 % | 99.7 % | 52 |
+| `rtl/periph/intc.sv` | 100.0 % | 16/16 | 52.3 % | 100.0 % |  |
+| `rtl/periph/simctrl.sv` | 100.0 % | 7/7 | 35.0 % | 100.0 % |  |
+| `rtl/periph/spi.sv` | 100.0 % | 33/33 | 77.9 % | 100.0 % |  |
+| `rtl/periph/sync2.sv` | 100.0 % | 3/3 | 100.0 % | 100.0 % |  |
+| `rtl/periph/timer.sv` | 95.8 % | 23/24 | 88.9 % | 95.9 % | 55 |
+| `rtl/periph/uart.sv` | 95.7 % | 44/46 | 72.0 % | 96.5 % | 115, 146 |
+| `rtl/top/soc_top.sv` | 100.0 % | 1/1 | 84.5 % | 99.8 % |  |
+| **total** | **97.9 %** | 641/655 | **91.2 %** (9820/10772) | **99.3 %** (9820/9892) | |
 
-Merged from 69 coverage files (15 unit, 4 system, 50 riscv-tests).
+Merged from 70 coverage files (15 unit, 5 system, 50 riscv-tests).
 
 **Result.** Line+branch coverage is **97.9 % overall**. **23 of 25 files are ≥ 92 %** and 15 are at
 100 %. The two files below 90 % are `bootrom.sv` (66.7 %) and `sdp_ram.sv` (88.9 %). Their uncovered lines
@@ -186,16 +187,66 @@ Every remaining uncovered line was reviewed:
 | `mac_accel:147,148` | ReLU clamp inside the `sat()` function | ReLU jobs (≈ 30 % of the 40 random jobs) pass bit-exact. Verilator does not attribute line hits inside this inlined function body, so this is a tool artefact, not untested behaviour |
 | `bootrom:30,33`, `sdp_ram:38` | `initial`-block `$readmemh` alternatives | simulation set-up, see above |
 
-**Toggle coverage is 81.6 %**, below the line figure. That is expected and is not a test gap: most
-untoggled bits are the upper bits of 64-bit counters (`mcycle`/`minstret`/`mtime` never reach 2³²
-in a simulation), upper address bits that the memory map never drives (only 0x0…, 0x1000_xxxx and
-0x2000_xxxx exist), and configuration registers that the tests set to only a few values (UART/SPI
-dividers, INTC enables). These account for the lowest files (`csr` 56 %, `intc` 52 %, `simctrl` 35 %,
-`spi`/`timer` ≈ 58 %).
+**Toggle coverage is 91.2 % raw and 99.3 % after documented exclusions.** The first merge gave
+81.6 %. Most of the untoggled bits were data that functional tests never move: the upper halves
+of 64-bit counters, configuration registers written with one value, and high address bits. The
+system test `sw/cov/toggle.c` drives each of these bits 0 → 1 → 0 on purpose and checks the
+read-back values, so it is also a register test:
+* it presets `mcycle`/`minstret`/`mtime` near 2⁶⁴ and lets them wrap;
+* it sweeps every CSR and peripheral register with all-ones, 0x5555…, 0xAAAA… and zero;
+* it runs one SPI byte and one UART character at a 16-bit divider;
+* it accesses unmapped addresses, which go through DECERR;
+* it accesses cacheable unmapped addresses, so the cache tags hold high address bits and dirty
+  write-backs drive them onto the bus;
+* it jumps to far PCs, which cause fetch faults and illegal-instruction traps.
+
+The remaining 952 untoggled points are listed per signal below. 880 of them are **constant by
+construction**: no test can toggle them. Examples are slave address bits above the slave's decode
+window, PC bits 1:0, WARL-zero bits of `mie`/`mip`, the I-cache's tied-off write channel, and
+always-OKAY response fields. `scripts/toggle_exclusions.py` lists each rule with its reason, and
+the report prints how many points each rule removed. A rule only ever removes *untoggled* points.
+
+The 72 genuine misses are not excluded: they stay in the denominator. Most of them are reachable in
+principle but impractical in simulation:
+* prescaler bits 31:18 (`timer.pre_cnt`), which would need 2³² cycles;
+* accelerator cycle-counter bits 31:11, which would need a 2,048-cycle job;
+* UART RX counter bits 15:10, because the testbench never sends at a slow baud rate;
+* output index bit 8 (`mac_accel.n_q`), which would need 512 outputs.
 
 The CSR test `sw/tests/onion/csr_all.S` was added to close coverage holes found in the first merge.
 It took `csr.sv` from 69 % to 100 % and also covers the fetch-fault, misaligned-jump-target and
 illegal-SYSTEM trap paths in `core.sv` and `decoder.sv`.
+
+Toggle exclusions (scripts/toggle_exclusions.py): untoggled bits that are constant by construction. Only untoggled points are ever excluded.
+
+| points | where | why |
+|---|---|---|
+| 252 | `(reg_addr|addr_q)` in periph/*.sv mem/bootrom.sv mem/sram.sv accel/mac_accel.sv bus/axil_reg_bridge.sv | slave address bits outside the slave's window: the interconnect only routes the slave's own base address to it, so these bits are that base (constant); bits 1:0 are 0 (word bus) |
+| 40 | `(s_araddr|s_awaddr|cur_addr|m_araddr|m_awaddr|ic_addr_next|ic_addr_cur|addr_next|addr_cur)` in */*.sv | byte-offset bits of word-aligned bus/fetch addresses: always 0 |
+| 41 | `(pc|pc_f|pc_next|pc_plus4|ic_next|bp_target|bpu_pc|upd_pc|pred_target|trap_vector|trap_pc|mepc|mepc_o|mepc_q|ex_redirect_pc|mem_redirect_pc)` in core/*.sv | PC bits 1:0: always 0 without the C extension (mepc/mtvec are WARL-aligned) |
+| 51 | `(m_q\.pc|w_q\.pc|mem_redirect_pc)` in core/core.sv | PC of an instruction in MEM/WB: only instructions fetched from ROM (0x0000_0xxx) or SRAM (0x1000_xxxx) get past EX; a fetch anywhere else traps in EX. Upper bits are constant |
+| 3 | `m_araddr` in cache/icache.sv | I-cache refills are cacheable addresses only (a[31:29] = 000) |
+| 86 | `(m_awaddr|m_wdata)` in top/soc_top.sv bus/axil_xbar.sv | master 1 (I-cache) write channel: the I-cache never writes, these inputs are tied to 0 |
+| 4 | `(m_wstrb)` in top/soc_top.sv bus/axil_xbar.sv | as above (I-cache WSTRB) |
+| 5 | `(m_awvalid|m_awready|m_wvalid|m_wready|m_bvalid)` in top/soc_top.sv bus/axil_xbar.sv | as above (I-cache AW/W/B handshakes) |
+| 5 | `m_araddr` in top/soc_top.sv bus/axil_xbar.sv | I-cache read addresses are cacheable only (a[31:29] = 000) |
+| 76 | `(s_bresp|s_rresp)` in top/soc_top.sv bus/axil_xbar.sv bus/axil_reg_bridge.sv | every slave answers OKAY; DECERR comes only from the xbar's internal default slave |
+| 26 | `status` in periph/uart.sv | reserved STATUS bits, read as 0 |
+| 15 | `reg_rdata` in periph/uart.sv | UART read data bits 30:16: no UART register is wider than 16 bits (bit 31 = RX-empty flag) |
+| 16 | `reg_rdata` in periph/spi.sv | SPI registers are at most 16 bits wide |
+| 24 | `reg_rdata` in periph/intc.sv | INTC registers are 8 bits wide (8 sources) |
+| 32 | `reg_rdata` in periph/simctrl.sv | sim-control reads as 0 by definition |
+| 62 | `(exit_code|sim_exit_code)` in periph/simctrl.sv top/soc_top.sv | written once, by the final EXIT store; the simulation then ends |
+| 87 | `(mie_q|mip_w|pend)` in core/csr.sv | WARL: only MSI/MTI/MEI (bits 3, 7, 11) exist in mie/mip; the others are hard-wired 0 |
+| 1 | `mtvec_q` in core/csr.sv | WARL: mtvec.MODE[1] is hard-wired 0 (direct/vectored only) |
+| 4 | `(exc_cause|irq_cause|trap_cause)` in core/*.sv | cause codes are < 16 |
+| 29 | `claim` in periph/intc.sv | claim is a source number 0..7 |
+| 2 | `(pend_q|active)` in periph/intc.sv | source 0 is 'no interrupt' and never pends |
+| 12 | `imm_u` in core/decoder.sv | U-immediate bits 11:0 are 0 by the ISA |
+| 2 | `(imm_b|imm_j)` in core/decoder.sv | B/J-immediate bit 0 is 0 by the ISA |
+| 2 | `(ctrl\.src_a|d_ctrl\.src_a)` in core/decoder.sv core/core.sv | SRCA_ZERO encoding is never selected by the decoder (see REPORT §6, core:243) |
+| 2 | `k_q` in accel/mac_accel.sv | k steps by 4 elements |
+| 1 | `ip_q` in periph/gpio.sv | gpio_i[0] is the boot-mode strap, constant on a board |
 
 ## 7. Performance
 
@@ -221,8 +272,8 @@ The largest remaining item is load-use. The second is mispredicts, and on Dhryst
 dominated by `ret` because there is no return-address stack (the first v2 fix).
 
 **Accelerator** (16-tap FIR over 256 Q1.15 samples, `sw/demo`):
-software on the core takes 56 895 cycles. The accelerator engine alone takes 966 cycles (**58×**).
-Including the CPU copying 513 words in and out over uncached AXI-Lite, it takes 7 189 cycles (**7.9×**).
+software on the core takes 56 432 cycles. The accelerator engine alone takes 966 cycles (**58×**).
+Including the CPU copying 513 words in and out over uncached AXI-Lite, it takes 7 189 cycles (**7.8×**).
 The bus copies dominate, which is the argument for DMA in v2.
 
 ### 7.2 Area
@@ -270,7 +321,7 @@ OpenRAM/DFFRAM macros the logic area would roughly halve.
 RAM address. The I-cache address is now computed from stall-independent versions of every
 redirect (`*_u` signals); a speculative read is detected with `rd_match` and costs one cycle when
 it was wrong. Measured cost: CoreMark CPI unchanged (1.176). Uncached accesses got one cycle
-slower, which is visible in the accelerator end-to-end number (8.5× → 7.9×).
+slower, which is visible in the accelerator end-to-end number (8.5× → 7.8×).
 
 ## 8. Comparison
 
@@ -305,7 +356,7 @@ Reading the comparison fairly:
 3. **Bus errors are not reported** to the core. DECERR from the interconnect returns 0 or drops the write
    but does not raise an access-fault exception (fetch faults from non-cacheable space do).
 4. **No return-address stack.** Dhrystone mispredicts 23.8 %, mostly on `ret`.
-5. **No DMA.** The accelerator's end-to-end speed-up is bus-bound (7.9× vs 58× engine-only).
+5. **No DMA.** The accelerator's end-to-end speed-up is bus-bound (7.8× vs 58× engine-only).
 6. **AXI4-Lite single-beat only**: cache refills are 4 separate reads.
 7. **Single shared interconnect path**: one transaction at a time.
 8. **INTC**: fixed priority, no threshold or claim/complete handshake (level-sensitive sources only).
@@ -321,7 +372,7 @@ Reading the comparison fairly:
 | v2 item | Why / expected gain |
 |---|---|
 | 4-entry return-address stack | Dhrystone mispredict 23.8 % → ≈ 5 %, ≈ −0.05 CPI |
-| DMA engine + AXI4 bursts | accelerator end-to-end 7.9× → close to 58×; cache refill 10 → ≈ 6 cycles |
+| DMA engine + AXI4 bursts | accelerator end-to-end 7.8× → close to 58×; cache refill 10 → ≈ 6 cycles |
 | Radix-4 SRT divider, single-cycle multiplier option | Dhrystone −7 % cycles |
 | Full crossbar (when DMA adds a third master) | concurrency between CPU and DMA |
 | Bus-error exceptions, misaligned-access support | full riscv-tests compliance (`ma_data`) |

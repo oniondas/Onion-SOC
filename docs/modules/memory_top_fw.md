@@ -51,7 +51,8 @@ through this path and runs it.
 | `tests/env/` | riscv-tests `riscv_test.h` for this SoC (EXIT via simctrl) | Run the unmodified upstream test sources. |
 | `bench/coremark/` | own `core_portme.c/h` (timer = `mcycle`, 100 MHz) | Upstream CoreMark sources are untouched. |
 | `bench/dhrystone/` | shim headers + `onion_dhry.c` driver | Dhrystone 2.1 from riscv-tests' benchmark folder. |
-| `demo/main.c` | UART banner; FIR + DOT on accelerator vs software (bit-exact and timed); 3 timer interrupts; accelerator interrupt via INTC; software interrupt; SPI loop-back; GPIO | The integration demo required by the spec. |
+| `demo/main.c` | UART banner; FIR + DOT on accelerator vs software (bit-exact and timed); 3 timer interrupts; accelerator interrupt via INTC; software interrupt; SPI loop-back; GPIO loop-back and LED chaser | The integration demo required by the spec. `scripts/demo.sh` runs it and writes a waveform. |
+| `cov/toggle.c` | register read-back sweeps, counter wrap, far addresses and PCs | Toggle-coverage closure (REPORT §6). |
 
 Toolchain: `riscv64-unknown-elf-gcc 13`, `-march=rv32im_zicsr -mabi=ilp32 -O2` (`_zifencei` added where FENCE.I is used).
 `scripts/elf2hex.py` converts ELF to the `$readmemh` word format used by `+sram=` and the boot ROM.

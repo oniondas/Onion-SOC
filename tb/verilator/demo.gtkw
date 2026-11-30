@@ -1,0 +1,51 @@
+[*] OnionSoC v1 demo: GTKWave view (open with: gtkwave build/demo/onion_demo.fst tb/verilator/demo.gtkw)
+[timestart] 0
+[size] 1800 1000
+[pos] -1 -1
+[sst_width] 240
+[signals_width] 300
+[sst_expanded] 1
+[sst_vpaned_height] 300
+@200
+-Core
+@22
+TOP.soc_top.u_core.pc_f[31:0]
+TOP.soc_top.u_core.ic_instr[31:0]
+@28
+TOP.soc_top.u_core.g_stall
+TOP.soc_top.u_core.mispredict
+TOP.soc_top.u_core.take_trap
+@200
+-Caches and bus
+@22
+TOP.soc_top.u_dcache.state[3:0]
+@28
+TOP.soc_top.u_core.dc_stall
+@200
+-MAC accelerator
+@28
+TOP.soc_top.u_acc.busy_q
+TOP.soc_top.u_acc.done_q
+@24
+TOP.soc_top.u_acc.cycles_q[31:0]
+@200
+-Interrupts
+@28
+TOP.soc_top.irq_mtip
+TOP.soc_top.irq_msip
+TOP.soc_top.irq_acc
+TOP.soc_top.irq_meip
+@200
+-UART, SPI, GPIO pins
+@28
+TOP.soc_top.uart_tx_o
+@24
+TOP.soc_top.u_uart.txf_cnt[4:0]
+@28
+TOP.soc_top.spi_sck_o
+TOP.soc_top.spi_mosi_o
+TOP.soc_top.spi_cs_n_o
+@22
+TOP.soc_top.gpio_o[31:0]
+@28
+TOP.soc_top.sim_exit_valid
