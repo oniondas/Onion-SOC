@@ -20,7 +20,7 @@ verification flow.
 ![OnionSoC top-level block diagram](docs/figures/soc_top.svg)
 
 **Start here:** [docs/report/REPORT.md](docs/report/REPORT.md), the full design and verification
-report: results, coverage, post-route timing and layout, comparison with PicoRV32/Ibex, limitations, roadmap.
+report (as one PDF with every module document and figure inline: `node docs/report/make_pdf.js`): results, coverage, post-route timing and layout, comparison with PicoRV32/Ibex, limitations, roadmap.
 
 ## Layout
 

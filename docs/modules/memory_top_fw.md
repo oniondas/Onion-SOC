@@ -21,7 +21,9 @@ A 16 K × 32 single-port synchronous RAM with byte enables, behind an `axil_reg_
 ## 3. `bootrom` — 4 KB at the reset vector 0x0000_0000
 
 Contents: `sw/bootrom/boot.S`, hand-written assembly (296 bytes). No stack, no `.data`.
+
 ![boot ROM flow](../figures/fsm_bootrom.svg)
+
 **Why the FENCE.I.** The payload is written with ordinary stores, which land in the write-back
 D-cache. The I-cache would otherwise fetch stale SRAM. FENCE.I is the architectural way to make
 stores visible to instruction fetch (Zifencei), and v1 implements it as "flush D$, invalidate I$"
