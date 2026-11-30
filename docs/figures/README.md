@@ -59,3 +59,10 @@ GPIO, timer and INTC have no state machine: they are registers plus combinationa
 | [wave_uart_frame.svg](wave_uart_frame.svg) | UART 8N1 frame |
 | [wave_spi_mode0.svg](wave_spi_mode0.svg) | SPI mode 0 byte |
 | [wave_cache_addr.svg](wave_cache_addr.svg) | cache address split (tag / index / word / byte) |
+
+## Simulation and silicon
+
+| Figure | Shows |
+|---|---|
+| [demo/gtkwave_full.png](demo/gtkwave_full.png) · [demo/gtkwave_accel.png](demo/gtkwave_accel.png) | GTKWave screenshots of `scripts/demo.sh` (made by `scripts/wave_screenshot.sh`) |
+| [layout/core_layout_full.jpg](layout/core_layout_full.jpg) · [layout/core_layout_zoom.jpg](layout/core_layout_zoom.jpg) | the core after Sky130 place-and-route (OpenLane 2, rendered with KLayout) |

@@ -15,11 +15,12 @@ verification flow.
 | Performance | **2.71 CoreMark/MHz** (CPI 1.18), **0.855 DMIPS/MHz** (CPI 1.23) |
 | Verification | riscv-tests rv32ui/um **49/49** in lockstep with the ISS, 15 cocotb unit-test files, CoreMark CRCs; coverage 97.9 % line, 91.2 % toggle |
 | Area | ≈ 7.0 k LUTs, 3.3 k FF, 20.5 RAMB36, 8 DSP48 on Artix-7 (Yosys) |
+| Silicon (Sky130) | core RTL → GDSII with OpenLane 2: **84.8 MHz post-route (tt)**, 0.90 mm² die, **DRC 0, LVS clean** ([layout](docs/figures/layout/core_layout_full.jpg)) |
 
 ![OnionSoC top-level block diagram](docs/figures/soc_top.svg)
 
 **Start here:** [docs/report/REPORT.md](docs/report/REPORT.md), the full design and verification
-report: results, coverage, timing status, comparison with PicoRV32/Ibex, limitations, roadmap.
+report: results, coverage, post-route timing and layout, comparison with PicoRV32/Ibex, limitations, roadmap.
 
 ## Layout
 
@@ -33,7 +34,7 @@ model/            Python golden models: ISS, ALU/MDU, caches, branch predictor, 
 tb/cocotb/        unit tests (RTL vs model)      tb/verilator/  SoC testbench (C++)
 sw/               boot ROM, crt0 + linker script + lib, riscv-tests env, CoreMark/Dhrystone ports, demo
 scripts/          ISA/system regressions, trace compare, coverage merge, elf2hex
-syn/              Yosys scripts (generic, Artix-7 + STA, Sky130), reports/
+syn/              Yosys scripts (generic, Artix-7 + STA, Sky130), reports/, openlane/ (Sky130 RTL-to-GDSII of the core + results)
 constraints/      soc.sdc
 ```
 

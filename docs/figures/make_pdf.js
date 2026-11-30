@@ -46,6 +46,12 @@ const SECTIONS = [
     ['wave_spi_mode0', 'SPI mode 0', 'One byte in mode 0: MOSI set up before the first edge, MISO sampled on leading edges.'],
     ['wave_cache_addr', 'Cache address split', 'How a 32-bit address divides into tag, index, word and byte fields for the 4 KB caches.'],
   ]],
+  ['Simulation and silicon', [
+    ['demo/gtkwave_full.png', 'Demo run in GTKWave', 'The whole scripts/demo.sh run (1.3 ms at 100 MHz): accelerator jobs, interrupts, UART, SPI and GPIO activity.'],
+    ['demo/gtkwave_accel.png', 'Accelerator FIR job in GTKWave', 'busy_q is high for 9.66 us and cycles_q ends at 966, the engine-only cycle count printed on the console.'],
+    ['layout/core_layout_full.jpg', 'Core layout, Sky130', 'The RV32IM core after OpenLane 2 place-and-route: 941 x 952 um, 84.8 MHz post-route at tt, DRC 0 and LVS clean.'],
+    ['layout/core_layout_zoom.jpg', 'Core layout, 25 um crop', 'Rows of sky130_fd_sc_hd standard cells and local routing at the die centre.'],
+]],
 ];
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -58,13 +64,13 @@ function html() {
     toc += `<h3>${esc(sec)}</h3><ol start="${n + 1}">` +
       figs.map(f => `<li>${esc(f[1])}</li>`).join('') + '</ol>';
     for (const [file, title, cap] of figs) {
-      const svg = path.join(DIR, file + '.svg');
+      const svg = path.join(DIR, file.includes('.') ? file : file + '.svg');
       if (!fs.existsSync(svg)) throw new Error('missing ' + svg + ' (run make first)');
       n++;
       pages += `<section class="fig"><header><span class="sec">${esc(sec)}</span>
         <h2>Figure ${n}. ${esc(title)}</h2></header>
         <div class="img"><img src="${esc('file://' + svg)}"></div>
-        <p class="cap">${esc(cap)} <span class="src">${file}.svg</span></p>
+        <p class="cap">${esc(cap)} <span class="src">${file.includes('.') ? file : file + '.svg'}</span></p>
         <footer>OnionSoC v1 figures · ${n} / ${total}</footer></section>`;
     }
   }
@@ -88,7 +94,7 @@ function html() {
     footer { font-size: 8pt; color: #888; text-align: right }
   </style></head><body>
   <section class="cover"><h1>OnionSoC v1 — Figures</h1>
-    <div class="sub">RV32IM SoC: block diagrams, state machines and timing diagrams. ${total} figures,
+    <div class="sub">RV32IM SoC: block diagrams, state machines, timing diagrams, simulation and layout. ${total} figures,
     all generated from source in docs/figures.</div><div class="toc">${toc}</div></section>
   ${pages}</body></html>`;
 }

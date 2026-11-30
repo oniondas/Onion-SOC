@@ -14,8 +14,9 @@ Python golden model → hand-written RTL → cocotb test against the model.*
 | CPI, CoreMark | ≤ 1.3 | **1.176** (2.71 CoreMark/MHz) | ✅ |
 | CPI, Dhrystone | ≤ 1.3 | **1.231** (0.855 DMIPS/MHz) | ✅ |
 | Area (Artix-7) | < 15 k LUTs | **≈ 7.0 k LUTs** (6.7 k logic + 0.33 k LUT-RAM), 3.3 k FF, 20.5 RAMB36-eq, 8 DSP48 | ✅ |
-| Fmax, Artix-7 | 100 MHz | **5.59 ns** worst cell-delay path (Yosys STA, *no routing*) | ⚠️ plausible but not proven: no place-and-route was run |
-| Fmax, Sky130 | 50–100 MHz | core: **6.07 ns** logic delay, TT corner, no wires | ⚠️ pre-layout only |
+| Fmax, Sky130 | 50–100 MHz | core, **post-route** (OpenLane 2 / LibreLane, sky130_fd_sc_hd): **84.8 MHz** at tt (12.5 ns closes with +0.71 ns slack), ≈ 46 MHz at ss 100 °C/1.60 V | ✅ at tt (§7.3) |
+| Physical signoff | DRC/LVS clean | core macro 941 × 952 µm: **DRC 0 (Magic + KLayout), LVS clean (Netgen), antenna 0**, GDS produced | ✅ |
+| Fmax, Artix-7 | 100 MHz | **5.59 ns** worst cell-delay path (Yosys STA, no routing) | not place-and-routed: Vivado was not used (the project chose the OpenLane ASIC flow instead) |
 | Lint | Verilator clean | `verilator --lint-only -Wall`: 0 warnings (documented waivers in `rtl/lint.vlt`) | ✅ |
 | Latches | none | Yosys `proc` + `select -assert-none t:$dlatch t:$adlatch t:$dlatchsr` on the whole SoC (`syn/synth_generic.ys`): 0 latches | ✅ |
 | Code coverage | > 90 % | line+branch **97.9 %**, all synthesizable logic ≥ 92 % in every file; toggle **91.2 %** raw, **99.3 %** with documented constant-by-construction exclusions | ✅ (2 files below 90 % line only because of simulation `initial` blocks, §6) |
@@ -25,8 +26,9 @@ Python golden model → hand-written RTL → cocotb test against the model.*
 **CV line.** *Designed a from-scratch RV32IM 5-stage pipelined RISC-V SoC in SystemVerilog:
 2-bit BHT + BTB, 4 KB I/D caches, own AXI4-Lite interconnect, UART/GPIO/timer/SPI/interrupt
 controller and a fixed-point MAC accelerator. It reaches 2.71 CoreMark/MHz (CPI 1.18) and passes 49/49
-riscv-tests in lockstep with a self-written Python ISS. It uses ≈ 7 k LUTs on Artix-7, and the
-accelerator runs a 16-tap FIR 58× faster than software on the core.*
+riscv-tests in lockstep with a self-written Python ISS. Its core was taken RTL-to-GDSII on Sky130
+with OpenLane: 84.8 MHz post-route at the typical corner, and DRC/LVS clean. The SoC uses ≈ 7 k
+LUTs on Artix-7, and the accelerator runs a 16-tap FIR 58× faster than software on the core.*
 
 ---
 
@@ -297,25 +299,71 @@ The 64 KB SRAM alone is 16 of the RAMB36.
 macros, the register file (1 024 bits), BTB (1 792 bits) and BHT (512 bits) are all flops; with
 OpenRAM/DFFRAM macros the logic area would roughly halve.
 
-### 7.3 Timing (honest status)
+### 7.3 Timing and physical design
+
+**Sky130, post-route (OpenLane 2).** The core (`rtl/core`: pipeline, register file, MDU, CSR,
+branch predictor; 4,413 flops) was taken RTL → GDSII with LibreLane 3.0.17 (the OpenLane 2 flow:
+Yosys, OpenROAD, Magic, KLayout, Netgen) on sky130A / `sky130_fd_sc_hd`. The design package is
+`syn/openlane/` and the results are `syn/openlane/results/`. The runs were done on a 16-vCPU cloud
+server.
+
+| Run | Period | Setup WNS (tt) | Setup TNS | Hold WNS (tt) | Setup WNS (ss) | Setup WNS (ff) |
+|---|---|---|---|---|---|---|
+| SDC v1 | 10 ns | −4.47 | −997.8 | +0.32 | −14.21 | −0.28 |
+| SDC v1 | 12.5 ns | −2.55 | −77.8 | +0.30 | −12.21 | +1.51 |
+| SDC v1 | 15 ns | −0.89 | −20.7 | +0.32 | −10.59 | +2.82 |
+| SDC v2 | 10 ns | −1.85 | −618.1 | +0.32 | −11.80 | +2.21 |
+| **SDC v2** | **12.5 ns** | **+0.71** | **0** | **+0.28** | −9.27 | +3.18 |
+
+* **Fmax = 84.8 MHz at the typical corner** (25 °C, 1.80 V): the 12.5 ns run closes with
+  +0.71 ns slack, so 1 / 11.79 ns. The 10 ns run gives the same answer (1 / 11.85 ns = 84.4 MHz).
+  At the slow corner (100 °C, 1.60 V) it is ≈ 46 MHz. Hold is clean at tt and ff. The ss corner
+  has a small hold violation (up to −0.37 ns), which a signoff ECO at that corner would fix.
+* **Constraints.** SDC v1 put a 30 % output delay on every port. But `ic_addr_next` and
+  `dc_addr_next` are the read addresses of the caches' synchronous RAMs: in the SoC they end at
+  a RAM address register, and only bits 11:2 are connected. SDC v2
+  (`syn/openlane/core/core.sdc`) budgets those ports as RAM address setup (0.5 ns / 0.8 ns with
+  the D-cache's address mux) and false-paths the unconnected bits. All other ports keep 30 %.
+* **Critical path.** A pipeline register → forwarding mux → branch compare → redirect → next-PC
+  mux → I-cache RAM address. That is 36–38 cell levels, 11.0 ns at tt. The worst
+  register-to-register path is ≈ 11.5 ns. The pre-layout ABC estimate (6.07 ns, no wires, no I/O
+  budget) was about 2× optimistic; Fmax landed in the low part of the 75–100 MHz range predicted
+  in v1.
+* **Physical.** Die 941 × 952 µm (0.90 mm²), standard-cell area 0.536 mm² (62 % utilisation,
+  including 5.3 k timing-repair buffers), 23.6 k logic cells + 4,413 flops, 1.90 m of wire,
+  175 mW at tt (default switching activity).
+* **Signoff: DRC 0 (Magic and KLayout), LVS clean (Netgen, 0 unmatched), antenna 0 violating
+  nets, Magic/KLayout GDS XOR 0.** The GDS of the 12.5 ns run is kept with the project files
+  (20 MB, not committed).
+* **Scope.** The caches, SRAM and accelerator buffers need SRAM macros (OpenRAM /
+  sky130_sram_macros) to be hardened. As standard-cell flip-flops they would be ≈ 600 k cells.
+  The full-chip integration with macros is on the v2 roadmap. The core is the timing-critical
+  block, and its Fmax bounds the SoC.
+* **Getting to 100 MHz** needs one RTL change: register the fetch redirect, so that the next-PC
+  mux no longer depends combinationally on the EX-stage branch compare. That adds one cycle to the
+  taken-branch penalty, ≈ +0.02–0.04 CPI on CoreMark (v2 roadmap).
+
+![Core layout, whole die](../figures/layout/core_layout_full.jpg)
+
+*Whole die, metal 1–4: the vertical straps are the power grid; the I/O pins are on the left and
+right edges.*
+
+![Core layout, 25 µm crop](../figures/layout/core_layout_zoom.jpg)
+
+*A 25 µm crop at the die centre: rows of sky130_fd_sc_hd standard cells with local routing.*
+
+**FPGA (Artix-7), logic delay only.**
 
 | Flow | Critical path | Delay | What it includes |
 |---|---|---|---|
 | Artix-7, before fix | D$ tag RAM → hit → stall → `pc_next` → I$ RAM address | 5.79 ns | cell delays from Yosys `cells_sim` specify blocks, **no routing** |
 | Artix-7, after fix | I$ tag RAM → tag compare → fetch valid → `ic_next` → I$ RAM address | **5.59 ns** | same |
-| Sky130 core, ripple-carry adders | adder carry chain (≈ 110 gates) | 8.71 ns | ABC liberty delay after buffering/upsizing, no wire load |
-| Sky130 core, Kogge-Stone adders | | **6.07 ns** | same |
 
-**Interpretation.**
-* On 7-series, routing typically adds as much again as the logic delay on a path like this, so
-  the expected post-route delay is ≈ 9–11 ns. **100 MHz is therefore marginal and not
-  demonstrated.** The only reliable answer is Vivado place-and-route, which was not available in
-  this environment. If it misses, the path is known: I$ tag compare → next-PC mux. The fix is to
-  register the hit and use a "predict hit" fetch, costing one bubble per I$ miss.
-* On Sky130, 6.07 ns of logic plus clk→Q and setup (≈ 0.5 ns) gives ≈ 6.6 ns before wires. A
-  typical 1.5–2× wire/placement and slow-corner derating then gives **≈ 75–100 MHz**, which is within the
-  50–100 MHz target. The full SoC was not run through OpenLane (no SRAM macros and no PDK install
-  here), so this too is an estimate, clearly labelled as such.
+On 7-series, routing usually adds about as much again as the logic delay, so the post-route
+estimate is ≈ 9–11 ns, and 100 MHz on Artix-7 is marginal. Vivado was not run: the project chose
+the OpenLane ASIC flow instead. Pre-layout Sky130 ABC estimates (8.71 ns with ripple-carry, 6.07 ns
+with Kogge-Stone adders) are kept in `syn/reports/` for comparison with the post-route result
+above.
 
 **Critical-path fix (done).** The first STA showed the D-cache hit/stall logic driving the I-cache
 RAM address. The I-cache address is now computed from stall-independent versions of every
@@ -349,7 +397,7 @@ Reading the comparison fairly:
 
 ## 9. Known limitations (v1)
 
-1. **Timing is pre-route / pre-layout only** (§7.3). No Vivado or OpenLane run.
+1. **Physical design covers the core only** (§7.3). The SoC around it needs SRAM macros. Sky130 post-route Fmax is 84.8 MHz (tt) and 46 MHz (ss), not 100 MHz. Artix-7 timing is logic-delay only (no Vivado run).
 2. **Misaligned data access traps** (cause 4/6) instead of being emulated. The rv32ui `ma_data` test
    expects hardware or emulated support and is therefore excluded. This is legal per the spec, but
    it is a difference from a full software stack.
@@ -376,7 +424,8 @@ Reading the comparison fairly:
 | Radix-4 SRT divider, single-cycle multiplier option | Dhrystone −7 % cycles |
 | Full crossbar (when DMA adds a third master) | concurrency between CPU and DMA |
 | Bus-error exceptions, misaligned-access support | full riscv-tests compliance (`ma_data`) |
-| Vivado place-and-route on Arty A7, OpenLane flow with OpenRAM macros | measured Fmax and area |
+| Registered fetch redirect | Sky130 tt Fmax 85 → ≈ 100 MHz for +0.02–0.04 CPI |
+| Full-chip OpenLane with OpenRAM / sky130_sram macros, ss-corner hold ECO; Vivado P&R on Arty A7 | whole-SoC GDS and measured FPGA Fmax |
 | Programmable-priority PLIC, I2C, PWM, Ethernet MAC | peripheral coverage |
 | JTAG debug module (RISC-V debug spec 0.13) | hardware bring-up |
 | U-mode + PMP, then Sv32 MMU → Linux | software ecosystem |

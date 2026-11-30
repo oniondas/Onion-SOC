@@ -10,11 +10,12 @@ ALU, MDU, CSR, branch predictor, register file) as one hard macro.
   It was checked by swapping it into the Verilator SoC model: all 50 ISA/CSR tests and the demo pass.
   (With `SYNTHESIS` defined, the simulation-only BHT initialisation is dropped, so the demo's cycle
   count differs by a few tens of cycles: different early branch predictions, same results.)
-* `core/core.sdc`: 10 ns clock; the cache side of the core's interface is budgeted as 30 % of the
-  period on each I/O, since the caches are outside the macro.
+* `core/core.sdc`: the cache side of the core's interface is budgeted as 30 % of the period on each
+  I/O, since the caches are outside the macro. The exception is the cache RAM read addresses
+  (`ic_addr_next`, `dc_addr_next`): they end at a RAM address register, so they get 0.5 / 0.8 ns.
 * `core/config.json`: OpenLane 2 configuration.
 
-Run (OpenLane 2):
+Run (OpenLane 2 / LibreLane; the results below used LibreLane 3.0.17):
 ```
 openlane --pdk sky130A --scl sky130_fd_sc_hd syn/openlane/core/config.json
 ```
@@ -22,3 +23,14 @@ openlane --pdk sky130A --scl sky130_fd_sc_hd syn/openlane/core/config.json
 Why the core and not the whole SoC: the SoC's 64 KB SRAM, the 2 × 4 KB caches and the
 accelerator buffers are RAMs, which need SRAM macros (OpenRAM / sky130_sram_macros).
 Built from standard-cell flip-flops they would be about 600 k cells.
+
+## Results
+
+See [results/SUMMARY.md](results/SUMMARY.md) and REPORT.md §7.3. The best run is SDC v2 at
+12.5 ns:
+- setup WNS +0.71 ns at tt, so **Fmax ≈ 84.8 MHz (tt)** and ≈ 46 MHz (ss 100 °C, 1.60 V);
+- DRC 0 (Magic and KLayout), LVS clean, antenna 0;
+- die 941 × 952 µm.
+
+Each run folder holds `metrics.json`, the 9-corner STA `summary.rpt`, `manufacturability.rpt`,
+and the config and SDC used. The full path reports and the GDS (20 MB) are not committed.
