@@ -66,6 +66,11 @@ button.pri{background:var(--ya);color:#15181b;border-color:var(--ya);font-weight
 .sw .knob{position:absolute;left:2px;right:2px;height:20px;background:#2e3a8f;border-radius:2px;bottom:2px;transition:bottom .08s}
 .sw.on .knob{bottom:22px}
 .sw:focus-visible{outline:2px solid var(--ya)}
+.silk.fn{font-size:9.5px;font-weight:400;letter-spacing:.02em;opacity:.8;min-height:1.2em;text-align:center;white-space:nowrap}
+.try ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.try li{line-height:1.4}
+.try p{margin:0 0 8px;color:var(--ink)}
+.try button{margin-left:8px;min-height:30px;padding:3px 10px;font-size:13px;vertical-align:baseline}
 .btns{grid-area:btn;display:flex;gap:14px;justify-content:center;align-items:center}
 .pb{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;color:var(--silk);touch-action:none;user-select:none;-webkit-user-select:none}
 .pb .cap{width:50px;height:50px;border-radius:9px;background:#3a3a3a;border:3px solid #1a1a1a;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #000}
@@ -270,14 +275,15 @@ body.lvopen{overflow:hidden}
       <div class="silk">B <span id="dacB">0.000</span> V</div><div class="meter"><i id="mB" style="background:var(--cb)"></i></div>
     </div>
     <div class="leds" id="leds"></div>
-    <div class="seg"><div class="digs" id="digs"></div><div class="silk">HEX1 · HEX0</div></div>
+    <div class="seg"><div class="digs" id="digs"></div><div class="silk">HEX1 · HEX0</div><div class="silk fn" id="hexf"></div></div>
     <div class="sws" id="sws"></div>
     <div class="blk rgb v2part"><div class="silk">RGB LED · PWM0..2</div><div class="rgbled" id="rgb"></div><div class="silk" id="rgbT">R 0 · G 0 · B 0 %</div></div>
     <div class="blk ee v2part"><div class="silk">I²C EEPROM 24C02 @0x50 (keeps data through chip resets)</div><div class="eehex" id="eeHex">FF FF FF FF FF FF FF FF</div><div class="silk" id="eeT">0 bytes written · 0 read</div></div>
     <div class="blk wdt v2part"><div class="silk">WATCHDOG</div><div class="wdtbar"><i id="wdtBar" style="width:0%"></i></div><div class="silk" id="wdtT">off</div><div class="silk" id="rstT">chip resets: 0</div></div>
-    <div class="btns"><button class="pb" id="b0"><span class="cap"><i></i></span><span class="silk">BTN0</span></button><button class="pb" id="b1"><span class="cap"><i></i></span><span class="silk">BTN1</span></button></div>
+    <div class="btns"><button class="pb" id="b0"><span class="cap"><i></i></span><span class="silk">BTN0</span><span class="silk fn" id="bf0"></span></button><button class="pb" id="b1"><span class="cap"><i></i></span><span class="silk">BTN1</span><span class="silk fn" id="bf1"></span></button></div>
   </section>
   <div class="side">
+    <div class="card try" id="try"><h3>Try this</h3><p id="tryGoal"></p><ol id="trySteps"></ol></div>
     <div class="card">
       <h3>Serial console <span class="mono" style="font-weight:400">· UART 115200 8N1</span></h3>
       <div class="term" id="term" tabindex="0" aria-label="Serial console, click and type to send"></div>
@@ -403,7 +409,24 @@ body.lvopen{overflow:hidden}
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct = (a, b) => b ? (100 * a / b).toFixed(1) + ' %' : '–';
-const PROGS = {chaser: 'LED chaser (timer interrupt)', buttons: 'Buttons (GPIO interrupt)', fir: 'FIR filter on the MAC accelerator', shell: 'UART shell and calculator', v2board: 'RGB LED (PWM), I²C EEPROM, watchdog'};
+const PROGS = {chaser: '1. LED chaser', buttons: '2. Button counter', fir: '3. Noise filter (FIR on the accelerator)', shell: '4. Calculator on the serial console', v2board: '5. Watchdog crash and reboot (v2)'};
+// what each switch and button does in each program (printed under it, like silkscreen), what to look at, and three things to try
+const GUIDE = {
+  chaser: {sw: {0: 'speed', 1: 'speed', 2: 'speed', 6: 'bounce', 7: 'reverse'}, btn: {}, hex: 'laps', led: 'running light',
+    goal: 'A light runs across the LEDs, stepped by the timer interrupt.',
+    steps: [['Flip SW7 to reverse the direction.', {sw: 7}], ['Flip SW6 to make it bounce end to end.', {sw: 6}], ['Flip SW0 to change the step speed. HEX counts laps.', {sw: 0}]]},
+  buttons: {sw: {0: 'echo'}, btn: {0: 'count +1', 1: 'clear'}, hex: 'count', led: 'count in binary',
+    goal: 'Each press of BTN0 is an interrupt that adds one to the count.',
+    steps: [['Press BTN0. HEX and the LEDs count up.', {btn: 0}], ['Press BTN1 to clear the count.', {btn: 1}], ['Flip SW0: the LEDs now copy the switches.', {sw: 0}]]},
+  fir: {sw: {0: 'software', 1: 'tone', 2: 'tone', 3: 'no noise', 4: 'square', 5: 'clip −'}, btn: {}, hex: 'CPU load %', led: 'output level',
+    goal: 'The chip makes a noisy tone and cleans it up with a filter. Scope: yellow = noisy input, blue = filtered output.',
+    steps: [['Flip SW3 to turn the noise off: the two traces now match.', {sw: 3}], ['Turn on SW1 and SW2 for a 2 kHz tone, above the filter cut-off: the blue trace goes almost flat.', {on: [1, 2]}], ['Flip SW0 to filter in software instead of the accelerator: HEX (CPU load) jumps from about 3 to about 28.', {sw: 0}]]},
+  shell: {sw: {}, btn: {}, hex: 'set by "hex"', led: 'set by "led"',
+    goal: 'A command line running on the chip. Type in the console, or tap a command below.',
+    steps: [['Do some maths.', {cmd: '(7+5)*0x10/3'}], ['Light the LEDs from the console.', {cmd: 'led a5'}], ['Count primes and see how long the chip takes.', {cmd: 'primes 3000'}]]},
+  v2board: {sw: {0: 'speed', 1: 'speed', 2: 'speed', 6: 'lock', 7: 'freeze'}, btn: {0: 'hang', 1: 'bad kick'}, hex: 'boot count', led: 'watchdog timer',
+    goal: 'A watchdog resets the chip if the program stops checking in. The boot count is kept in the I²C EEPROM, so it survives the reset.',
+    steps: [['Press BTN0 to hang the program. After 50 ms of chip time (a few seconds here) the watchdog resets the chip, the console says why, and HEX (boot count) goes up.', {btn: 0}], ['Press BTN1 to write a wrong key to the watchdog: instant reset.', {btn: 1}], ['Flip SW7 to freeze the colour on the RGB LED.', {sw: 7}]]}};
 // slave index -> block (soc_top SLV_BASE / SLV_MASK)
 const SLV = [
   {g:'rom', n:'ROM', base:0x00000000, mask:0xFFFFF000, d:'4 KB'}, {g:'sram', n:'SRAM', base:0x10000000, mask:0xFFFF0000, d:'64 KB'},
@@ -444,7 +467,7 @@ const SPEC = [
 const ABOUT = {
   chaser: '<p>A running light moved by the <b>machine-timer interrupt</b>: the handler steps the LED and sets the next <code>mtimecmp</code> deadline, so every step is exactly on time. Each lap is reported on the console with the time measured by the chip\'s own timer.</p><p><b>SW2..SW0</b> step period (1 to 8 ms), <b>SW6</b> bounce, <b>SW7</b> direction. HEX shows the lap count. On the scope, watch <code>irq_mtip</code> pulse once per step.</p>',
   buttons: '<p><b>BTN0</b> counts up and <b>BTN1</b> resets, through the GPIO edge detector, the interrupt controller and the core\'s external interrupt. The main loop meanwhile polls the switches.</p><p><b>SW0</b> on: LEDs echo the switches. Hold a button down: the press is a rising edge, so it counts once. Watch <code>irq_gpio</code> and <code>irq_meip</code> rise and clear.</p>',
-  fir: '<p>A 20 kHz real-time signal chain. The chip makes a tone plus noise, filters it with a 31-tap low-pass FIR (cut-off 1 kHz) on the <b>MAC accelerator</b>, and a timer interrupt sends input to DAC A and output to DAC B over SPI. The scope shows the noisy input (yellow) and the clean output (cyan).</p><p><b>SW0</b> software FIR instead (watch CPU load on HEX jump from about 3 % to about 28 %), <b>SW2..SW1</b> tone 200 / 400 / 800 / 2000 Hz (2 kHz is filtered away), <b>SW3</b> noise off, <b>SW4</b> square wave, <b>SW5</b> ReLU.</p>',
+  fir: '<p>A 20 kHz real-time signal chain. The chip makes a tone plus noise, filters it with a 31-tap low-pass FIR (cut-off 1 kHz) on the <b>MAC accelerator</b>, and a timer interrupt sends input to DAC A and output to DAC B over SPI. The scope shows the noisy input (yellow) and the clean output (blue).</p><p><b>SW0</b> software FIR instead (watch CPU load on HEX jump from about 3 % to about 28 %), <b>SW2..SW1</b> tone 200 / 400 / 800 / 2000 Hz (2 kHz is filtered away), <b>SW3</b> noise off, <b>SW4</b> square wave, <b>SW5</b> ReLU.</p>',
   v2board: '<p>The v2 peripherals. Three <b>PWM</b> channels at 40 kHz drive an RGB LED through a colour wheel (the board shows the measured duty cycle of each pin). A boot counter lives in an <b>I²C EEPROM</b> on the board, so it survives chip resets. The <b>watchdog</b> (50 ms) is kicked every 5 ms; its counter is the LED bar.</p><p><b>BTN0</b> hangs the firmware: no more kicks, and the watchdog resets the chip 50 ms later. <b>BTN1</b> writes a wrong key to the kick register (a wild pointer): immediate reset. After each reset the firmware prints why it rebooted and the boot count goes up. <b>SW6</b> locks the watchdog, <b>SW2..SW0</b> colour speed, <b>SW7</b> freeze. On the scope, watch the I²C transfer at boot and PWM R.</p>',
   shell: '<p>A command line on the UART, driven by the <b>UART RX interrupt</b>. Click the console and type, or use the line below it. Try <code>(7+5)*0x10/3</code>, <code>fib 40</code>, <code>primes 3000</code>, <code>dot 128</code>, <code>led a5</code>, <code>info</code>.</p><p>Every typed key travels as a real 8N1 frame on <code>uart_rx_i</code>: set speed to 1/100,000 to see the bits.</p>'
 };
@@ -520,7 +543,7 @@ function sym(pc, syms) {
 const SEGPTS = ['10,4 38,4 34,9 14,9','39,6 41,34 36,31 34,10','41,40 39,68 34,64 36,43','38,70 10,70 14,65 34,65','9,68 7,40 12,43 14,64','7,34 9,6 14,10 12,31','10,37 15,34 33,34 38,37 33,40 15,40','44,66 49,66 49,71 44,71'];
 const digs = [0, 1].map(() => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 52 74'); s.innerHTML = SEGPTS.map(p => `<polygon points="${p}"/>`).join(''); $('digs').appendChild(s); return [...s.querySelectorAll('polygon')]; });
 $('leds').innerHTML = [7,6,5,4,3,2,1,0].map(i => `<div class="led" data-i="${i}"><i></i><span class="silk">LED${i}</span></div>`).join('');
-$('sws').innerHTML = [7,6,5,4,3,2,1,0].map(i => `<button class="sw" data-i="${i}" aria-pressed="false" aria-label="Switch ${i}"><span class="body"><span class="knob"></span></span><span class="silk">SW${i}</span></button>`).join('');
+$('sws').innerHTML = [7,6,5,4,3,2,1,0].map(i => `<button class="sw" data-i="${i}" aria-pressed="false" aria-label="Switch ${i}"><span class="body"><span class="knob"></span></span><span class="silk">SW${i}</span><span class="silk fn" id="swf${i}"></span></button>`).join('');
 const ledEls = [...document.querySelectorAll('.led')];
 let sw = 0, btn = 0;
 document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => {
@@ -584,6 +607,7 @@ function load() {
   M._sim_set_inputs(sw, btn);
   $('oscT').textContent = (F / 1e6).toFixed(3);
   $('about').innerHTML = ABOUT[prog];
+  renderGuide();
   $('src').textContent = FWSRC[prog];
   $('srcSum').textContent = 'Firmware source: ' + prog + '.c (built for ' + VERS[ver].label + ', F_CPU = ' + (F / 1e6) + ' MHz)';
   history.replaceState(null, '', '#' + ver + '/' + prog);
@@ -1470,6 +1494,25 @@ $('tdiv').addEventListener('change', () => M && drawScope());
 $('hold').addEventListener('click', () => { hold = !hold; $('hold').textContent = hold ? 'Live' : 'Hold'; });
 
 // ------------------------------------------------------------ console input
+function renderGuide() {
+  const g = GUIDE[prog];
+  for (let i = 0; i < 8; i++) $('swf' + i).textContent = g.sw[i] || '';
+  for (let i = 0; i < 2; i++) $('bf' + i).textContent = g.btn[i] || '';
+  $('hexf').textContent = g.hex;
+  $('tryGoal').textContent = g.goal;
+  $('trySteps').innerHTML = g.steps.map(([t, a], k) => `<li>${esc(t)}<button data-k="${k}">${a.cmd ? esc(a.cmd) : a.on ? 'Turn on ' + a.on.map(i => 'SW' + i).join(' + ') : a.sw !== undefined ? 'Flip SW' + a.sw : 'Press BTN' + a.btn}</button></li>`).join('');
+}
+$('trySteps').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !M) return;
+  const a = GUIDE[prog].steps[+b.dataset.k][1];
+  if (a.cmd) { sendStr(a.cmd + '\r'); return; }
+  if (a.on) { a.on.forEach(i => sw |= 1 << i); syncSwitches(); pushInputs(); return; }
+  if (a.sw !== undefined) { sw ^= 1 << a.sw; syncSwitches(); pushInputs(); return; }
+  const m = 1 << a.btn, el = $('b' + a.btn), c0 = M._sim_cycle(), t0 = performance.now();
+  btn |= m; el.classList.add('down'); pushInputs();
+  const rel = () => { if (M._sim_cycle() - c0 < 200 || performance.now() - t0 < 200) return setTimeout(rel, 30); btn &= ~m; el.classList.remove('down'); pushInputs(); };
+  setTimeout(rel, 30);
+});
 function sendStr(s) { if (!M) return; for (const ch of s) M._sim_uart_send(ch.charCodeAt(0) & 255); }
 $('term').addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
