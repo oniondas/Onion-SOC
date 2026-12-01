@@ -121,43 +121,66 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
 .flow span{background:#1f2824;border:1px solid #34413b;border-radius:6px;padding:5px 9px}
 .flow em{color:var(--mute);font-style:normal}
 
-/* ---------- live block diagram (colours: cyan read, orange write, green valid/beats, yellow stall/irq) */
-:root{--rd:var(--cb);--wr:#ff9f5a;--amb:var(--ya);--rule:#2b3631;--rule2:#3d4a44;--sunk:#141a17;--ink2:var(--mute);--ink3:#86a094;
-  --sans:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
-.diagwrap{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:16px;margin-top:16px}
-@media(max-width:1100px){.diagwrap{grid-template-columns:minmax(0,1fr)}}
-.dhead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px}
-.dhead b{font-size:15px}
-.dhead span{font-size:12.5px;color:var(--mute)}
-.dhead .cnt{margin-left:auto;font:12px "IBM Plex Mono",monospace}
-.dwrap{overflow-x:auto}
-#diag{width:100%;height:auto;display:block;user-select:none}
-@media(max-width:760px){#diag{min-width:740px}}
-#diag text{font-family:var(--sans);fill:var(--ink)}
-#diag .t-m{font-family:var(--mono)}
-#diag .t2{fill:var(--mute)}
-#diag .t3{fill:var(--ink3)}
-#diag .box{fill:#1f2724;stroke:var(--rule2);stroke-width:1}
-#diag .frame{fill:#151b18;stroke:var(--rule2);stroke-width:1}
-#diag .blk{cursor:pointer}
-#diag .blk:hover .box,#diag .blk:hover .frame{stroke:#6f8a7e}
-#diag .blk.sel>.box,#diag .blk.sel>.frame{stroke:var(--ya);stroke-width:2}
-#diag .blk:focus{outline:none}
-#diag .blk:focus-visible>.box,#diag .blk:focus-visible>.frame{stroke:var(--cb);stroke-width:2}
-#diag .bar0{fill:#2b3631}
-#diag .bar1{fill:var(--ok)}
-#diag .barR{fill:var(--rd)}
-#diag .barW{fill:var(--wr)}
-#diag .lnk{stroke:var(--rule2);stroke-width:2;fill:none}
-#diag .bus{fill:#18201c;stroke:var(--rule2)}
-#diag .irq{fill:var(--ink3);font-size:10.5px}
-#diag .irq.on{fill:var(--amb);font-weight:600}
-#diag .pin{fill:var(--ink3);font-size:10.5px;font-family:var(--mono)}
-#diag .pin .on{fill:var(--dg);font-weight:600}
-#diag .stall{fill:var(--amb);font-size:10.5px;font-weight:600}
-.dkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:8px}
-.dkey i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
-.dcap{font-size:12.5px;color:var(--mute);margin:6px 0 0;max-width:110ch}
+/* ---------- live view (overlay over the board; the figures are the project's own, on white paper) */
+:root{--rd:var(--cb);--wr:#ff9f5a;--ink3:#86a094;--mono:"IBM Plex Mono",ui-monospace,monospace}
+button.lvb{border-color:var(--ya);color:var(--ya);font-weight:600}
+button.lvb:hover{background:#2c2a14}
+.chip{cursor:pointer}
+.chip:hover .pins,.chip:focus-visible .pins{opacity:1;border-color:var(--ya)}
+.chip:focus-visible{outline:2px solid var(--ya);outline-offset:10px}
+.chip .look{color:var(--ya);margin-top:4px;font-size:11px}
+body.lvopen{overflow:hidden}
+.lv{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.lv[hidden]{display:none}
+.lvtop{padding:10px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+.lvrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.lvrow+.lvrow{margin-top:8px}
+#lvTitle{font-size:16px;margin-right:auto}
+.lvtabs{display:flex;border:1px solid #3a4842;border-radius:8px;overflow:hidden}
+.lvtabs button{border:0;border-radius:0;background:#1a211e;min-height:38px;padding:6px 14px;font-size:14px}
+.lvtabs button+button{border-left:1px solid #3a4842}
+.lvtabs button[aria-selected=true]{background:var(--ya);color:#1a1600;font-weight:600}
+.lvl{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
+.lvl select{max-width:16em}
+.lvz{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#181e1bdd;box-shadow:0 2px 10px #0006}
+.lvz button{min-width:40px;padding:6px 8px}
+.lvz .z{min-width:64px;font:13px var(--mono)}
+.lvnow{font:12.5px/1.5 var(--mono);color:var(--mute);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvnow b{color:var(--ya);font-weight:600}.lvnow span{color:var(--ink)}
+.lvbody{position:relative;flex:1;min-height:0;display:flex}
+.paper{flex:1;min-width:0;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.paper svg{display:block;height:auto;margin:0 auto}
+.lvinsp{width:430px;flex:none;overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px;position:relative}
+.lvinsp[hidden]{display:none}
+@media(max-width:900px){.lvbody.insp-on .lvz{display:none}}
+.lvinsp .lvx{float:right;margin:0 0 6px 10px;min-height:34px;padding:4px 10px;font-size:13px}
+.lvkey{margin:0;padding:8px max(16px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-bottom,0px));font-size:12.5px;color:var(--mute);border-top:1px solid var(--line);background:var(--panel)}
+@media(max-width:900px){.lvinsp{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:58%;border-left:0;border-top:2px solid var(--ya);box-shadow:0 -10px 30px #000a}}
+@media(max-width:640px){
+  #lvTitle{font-size:15px}
+  .lvtabs{order:3;width:100%}.lvtabs button{flex:1;padding:6px 2px;font-size:13px;white-space:nowrap}
+  .lvl{font-size:0;gap:0}.lvl select{max-width:7.6em;font-size:14px;padding:6px 6px}
+  .lvrow button{padding:6px 9px;font-size:14px;min-height:38px}.lv button.pri{min-width:0}
+  .lvnow{white-space:normal;font-size:11.5px}
+  .lvkey{font-size:12px;max-height:5.4em;overflow:auto}
+}
+/* ---------- phone: the board page */
+@media(max-width:600px){
+  body{font-size:14.5px}
+  .band{padding-block:14px}
+  .sub{font-size:14px}
+  .ctl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  .ctl>*{grid-column:span 2;order:8}
+  .ctl label{flex-direction:column;align-items:stretch;gap:3px;font-size:12px}
+  .ctl label select{width:100%;font-size:14px;padding:7px 8px}
+  .ctl label:has(#ver){grid-column:span 3;order:1}.ctl label:has(#clk){grid-column:span 3;order:2}
+  .ctl label:has(#prog){grid-column:span 6;order:3}#openLive{grid-column:span 6;order:4}
+  #run{grid-column:span 3;order:5}#rst{grid-column:span 3;order:6}.ctl label:has(#spd){grid-column:span 6;order:7}
+  .ctl button{width:100%;padding:8px 6px;font-size:14px}
+  .term{height:230px}
+  .screen{height:340px}
+  .trace{font-size:11.5px}
+}
 .insp{max-height:620px;overflow:auto}
 .insp h2{font-size:15px;margin:0}
 .insp .ph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
@@ -205,6 +228,7 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
       <option value="40">40 MHz (meets timing at every corner)</option>
       <option value="80">80 MHz (typical corner only)</option>
     </select></label>
+    <button id="openLive" class="lvb" title="The project's block diagrams, driven by the running chip">Show chip live</button>
     <button id="run" class="pri">Pause</button>
     <button id="rst" title="Power-on reset: rebuild the chip and reload SRAM">Reset</button>
     <label>Speed <select id="spd">
@@ -213,6 +237,8 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
       <option value="1e-3">1/1,000 real time</option>
       <option value="1e-4">1/10,000 real time</option>
       <option value="1e-5">1/100,000 (see UART bits)</option>
+      <option value="1e-6">1/1,000,000 (tens of clocks a second)</option>
+      <option value="1e-7">1/10,000,000 (a few clocks a second)</option>
     </select></label>
     <button id="s1" title="Advance one clock cycle">+1 clock</button>
     <button id="si" title="Run until one more instruction retires">+1 instr</button>
@@ -230,7 +256,7 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
       <div class="silk" style="opacity:.75">OSC <span id="oscT">40.000</span> MHz</div>
       <div class="act"><span class="silk">PWR</span><i class="mini g on"></i><span class="silk">IRQ</span><i class="mini" id="lirq"></i></div>
     </div>
-    <div class="chipc"><div class="chip"><i class="pins"></i><i class="dot"></i><b id="chipName">OnionSoC v2</b><span id="chipL1">RV32IM Zba Zbb · 5-stage</span><span>I$ 4K · D$ 4K · 64K SRAM</span><span id="chipL2">MAC · DMA · AXI4 · JTAG</span><span id="chipPc">pc 00000000</span></div></div>
+    <div class="chipc"><div class="chip" id="chipBtn" role="button" tabindex="0" title="Show the inside of the chip, live" aria-label="Show the inside of the chip, live"><i class="pins"></i><i class="dot"></i><b id="chipName">OnionSoC v2</b><span id="chipL1">RV32IM Zba Zbb · 5-stage</span><span>I$ 4K · D$ 4K · 64K SRAM</span><span id="chipL2">MAC · DMA · AXI4 · JTAG</span><span id="chipPc">pc 00000000</span><span class="look">look inside ›</span></div></div>
     <div class="blk dac">
       <div class="silk">SPI DAC 12-bit ×2</div>
       <div class="silk">A <span id="dacA">0.000</span> V</div><div class="meter"><i id="mA" style="background:var(--ya)"></i></div>
@@ -262,16 +288,6 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
       </div>
     </div>
   </div>
-</div>
-
-<div class="diagwrap">
-  <section class="card" aria-label="Live block diagram">
-    <div class="dhead"><b>Inside the chip, live</b><span>Driven by the RTL's own signals. Click a block to see its registers.</span><span class="cnt" id="diagCount"></span></div>
-    <div class="dwrap"><svg id="diag" viewBox="0 0 960 470" role="group" aria-label="SoC block diagram driven by RTL signals"></svg></div>
-    <div class="dkey"><span><i style="background:var(--rd)"></i>bus read</span><span><i style="background:var(--wr)"></i>bus write</span><span><i style="background:var(--ok)"></i>stage busy / data moved</span><span><i style="background:var(--amb)"></i>stall or interrupt</span></div>
-    <p class="dcap">Each dot is one real AXI request (address handshake) the chip made, sent to the block its address belongs to. Bars show how busy each pipeline stage and each slave was over the last 0.3 s. The five stages show the instruction each one holds right now. Nothing here is animated by script: it is all read from the simulated chip.</p>
-  </section>
-  <section class="card insp" id="insp" aria-label="Block details"></section>
 </div>
 
 <section class="scope" style="margin-top:16px" aria-label="Oscilloscope and logic analyser">
@@ -324,13 +340,6 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
 
 
 <section class="band" style="padding-top:0"><div class="wrap doc">
-  <h2>v1.0 and v2.1 compared</h2>
-  <p>Both chips are built into this page: switch with <b>Chip</b> at the top.</p>
-  <div class="tbl"><table class="spec" id="spec"></table></div>
-  <p style="font-size:13.5px">From the project's own runs (CoreMark with CRCs checked, Dhrystone strict, Yosys + ABC synthesis on Sky130 HD). The v2 core's post-route runs are still in progress.</p>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap doc">
   <h2>How it is built, and how to check it is not faked</h2>
   <div class="flow"><span>34 SystemVerilog files, 5,543 lines, unmodified</span><em>→</em><span>Verilator 5.020</span><em>→</em><span>cycle-accurate C++</span><em>→</em><span>Emscripten</span><em>→</em><span>WebAssembly in this page</span></div>
   <div class="cols">
@@ -346,12 +355,42 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
       <li>Rebuild it yourself: <code>web/build.sh</code> in the project, then open <code>web/dist/onion-board.html</code>.</li>
     </ul>
   </div>
+  <details><summary>v1.0 and v2.1 compared</summary>
+    <p style="font-size:13.5px">Both chips are built into this page: switch with <b>Chip</b> at the top. Figures from the project's own runs (CoreMark with CRCs checked, Dhrystone strict, Yosys + ABC synthesis on Sky130 HD); the v2 core's post-route runs are still in progress.</p>
+    <div class="tbl"><table class="spec" id="spec"></table></div>
+  </details>
   <details><summary id="srcSum">Firmware source</summary><pre id="src"></pre></details>
 </div></section>
+
+<div id="live" class="lv" hidden role="dialog" aria-modal="true" aria-labelledby="lvTitle">
+  <div class="lvtop">
+    <div class="lvrow">
+      <b id="lvTitle">Inside the chip, live</b>
+      <div class="lvtabs" id="lvTabs" role="tablist" aria-label="Figure">
+        <button role="tab" data-t="soc">SoC</button><button role="tab" data-t="core">Core pipeline</button><button role="tab" data-t="fsm">State machines</button>
+      </div>
+      <button id="lvClose" class="lvx">Close</button>
+    </div>
+    <div class="lvrow">
+      <button id="lvRun" class="pri">Pause</button>
+      <label class="lvl">Speed <select id="lvSpd"></select></label>
+      <button id="lvS1" title="Advance one clock cycle">+1 clock</button>
+      <button id="lvSi" title="Run until one more instruction retires">+1 instr</button>
+    </div>
+    <div class="lvnow" id="lvNow" aria-live="off"></div>
+  </div>
+  <div class="lvbody">
+    <div class="paper" id="lvPaper"></div>
+    <span class="lvz"><button id="lvZo" aria-label="Zoom out">−</button><button id="lvZ" class="z" title="Fit the figure">Fit</button><button id="lvZi" aria-label="Zoom in">+</button></span>
+    <aside class="lvinsp" id="lvInsp" hidden aria-label="Block registers"><button class="lvx" id="lvInspX">Close</button><div id="insp" class="insp"></div></aside>
+  </div>
+  <p class="lvkey"><span id="lvKey"></span> Tap a block for its live registers.</p>
+</div>
 
 <script>/*@@SIM_v1@@*/</script>
 <script>/*@@SIM_v2@@*/</script>
 <script>/*@@FW@@*/</script>
+<script>/*@@FIGS@@*/</script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -532,8 +571,9 @@ function load() {
   M.ccall('sim_load', 'number', ['string', 'number'], ['/fw/p.hex', F]);
   syms = FWDATA[key].syms;
   evN = 0; dN = 0; term = ''; traceList = []; lastStat = { t: performance.now(), cyc: 0, ins: 0 };
-  win.fill(0); shown.fill(0); frameTx = []; spawnQ = []; dots.forEach(d => d.c.remove()); dots.length = 0;
-  M._sim_hist_enable(selBlock === 'core' ? 1 : 0);
+  win.fill(0); shown.fill(0); lw.fill(0); frameTx = [];
+  for (const k in LV.figs) { const G = LV.figs[k]; if (G.dots) { G.dots.forEach(d => d.c.remove()); G.dots = []; G.q = []; } }
+  M._sim_hist_enable(LV.open ? 1 : 0);
   M._sim_set_inputs(sw, btn);
   $('oscT').textContent = (F / 1e6).toFixed(3);
   $('about').innerHTML = ABOUT[prog];
@@ -541,7 +581,7 @@ function load() {
   $('srcSum').textContent = 'Firmware source: ' + prog + '.c (built for ' + VERS[ver].label + ', F_CPU = ' + (F / 1e6) + ' MHz)';
   history.replaceState(null, '', '#' + ver + '/' + prog);
   $('tdiv').value = String(DEF_TDIV[prog]);
-  renderTerm(); drain(); renderInspector(true);
+  renderTerm(); drain(); if (LV.sel) renderInspector(true);
 }
 function drain() {
   // pin/probe change log
@@ -563,7 +603,7 @@ function drain() {
   M._sim_ev_clear();
   // activity counters + AXI handshake log for the live block diagram
   const ap = M._sim_act_ptr() >> 2;
-  for (let k = 0; k < A.N; k++) win[k] += H[ap + k];
+  for (let k = 0; k < A.N; k++) { win[k] += H[ap + k]; lw[k] += H[ap + k]; }
   const tl = M._sim_txn_len(), tq = M._sim_txn_ptr() >> 2;
   frameTx = [];
   for (let k = 0; k < tl; k += 4) frameTx.push([H[tq + k] + H[tq + k + 1] * 4294967296, H[tq + k + 2], H[tq + k + 3]]);
@@ -576,7 +616,7 @@ function renderTerm() {
   t.textContent = term; const c = document.createElement('span'); c.className = 'cur'; t.appendChild(c);
   if (atEnd) t.scrollTop = t.scrollHeight;
 }
-function afterStep() { drain(); spawnDots(performance.now(), 0); paint(true); }
+function afterStep() { drain(); liveFrame(performance.now(), 0); paint(true); paintLive(performance.now(), true); syncLiveCtl(); }
 function stepCycles(n) { let left = n; while (left > 0 && !M._sim_exited()) { const k = Math.min(left, 20000); M._sim_run(k); left -= k; } afterStep(); }
 function stepInstr() { const i0 = M._sim_instret(); for (let k = 0; k < 20000 && M._sim_instret() === i0; k++) M._sim_run(1); afterStep(); }
 
@@ -593,9 +633,9 @@ function frame(now) {
       if (k > 0) owed = 0;
     }
     drain();
-    spawnDots(now, dt * 1000);
+    liveFrame(now, dt * 1000);
   }
-  if (M) { paint(); animDots(now); }
+  if (M) { paint(); paintLive(now); }
   requestAnimationFrame(frame);
 }
 
@@ -634,7 +674,7 @@ function paint(force) {
   }
   const tn = performance.now();
   if (!hold && (tn - lastScope > 45 || !running)) { lastScope = tn; drawScope(); }
-  if (++uiTick % 4 === 0 || force) { paintDiagram(); renderInspector(force); }
+  ++uiTick;
   if (uiTick % 6 === 0 || !running || force) {
     const ins = M._sim_instret(), now = performance.now();
     $('stCyc').textContent = fmtN(cyc); $('stT').textContent = fmtT(cyc / F); $('stIns').textContent = fmtN(ins);
@@ -656,189 +696,462 @@ function paint(force) {
   }
 }
 
-// ------------------------------------------------------------ block diagram
+// ------------------------------------------------------------ live view: the project's own figures, driven by RTL signals
+// The figures are docs/figures/{soc_top,core_pipeline,fsm_all}.svg exactly as drawn for the docs. Nothing is
+// redrawn: the page finds the blocks and wires in them (by their titles, labels and where wires end) and lays
+// highlights over them from the activity counters, the AXI handshake log, the pipeline registers and the
+// state of every FSM, all read from the simulated chip.
 const SVGNS = 'http://www.w3.org/2000/svg';
-const svg = $('diag');
-let D = {};                    // element handles for the current version
-let selBlock = 'core';
 const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-const STAGES = [['IF', null], ['ID', 'u_core.d_q'], ['EX', 'u_core.e_q'], ['MEM', 'u_core.m_q'], ['WB', 'u_core.w_q']];
-const SLV_ORDER = ['rom','sram','spm','acc','uart','gpio','timer','spi','i2c','pwm','wdt','intc','sim'];
-// pin labels under the peripherals, lit when the pin toggled in the window (masks of the board's pin/probe word)
-const PINS = {uart:[['tx',1<<8],['rx',1<<9]], gpio:[['led',0xff],['sw',0xff<<16],['btn',3<<24]], spi:[['sck',1<<10],['mosi',1<<11],['cs',1<<12]], i2c:[['scl',1<<29],['sda',1<<30]], pwm:[['pwm0',1<<28]]};
-const IRQ_OF = {timer:0, uart:3, gpio:4, spi:5, acc:6, i2c:7, pwm:8, wdt:9, dma:10, intc:2};
-let dotLayer;
-const dots = [];
+const HL = '#ffd23f', C_RD = '#0072b2', C_WR = '#cc79a7', C_ON = '#f0b400', C_FWD = '#009e73', C_CTL = '#d55e00';
+const LV = { open: false, tab: 'soc', zoom: null, figs: {}, cur: null, sel: null };
+let selBlock = null;
+const lw = new Float64Array(A.N);          // activity since the live view last painted
+const norm = s => s.replace(/\s+/g, ' ').trim().toLowerCase();
+const IRQ_OF = {timer: 0, uart: 3, gpio: 4, spi: 5, acc: 6, i2c: 7, pwm: 8, wdt: 9, dma: 10, intc: 2};
+const KEYS = [[/^core$/, 'core'], [/^i-?cache/, 'ic'], [/^d-?cache/, 'dc'], [/xbar|crossbar/, 'xbar'], [/^dma engine/, 'dmae'],
+  [/^debug module/, 'dbg'], [/^jtag/, 'jtag'], [/^reset/, 'rst'], [/^timer|clint/, 'timer'], [/^intc|^interrupt c/, 'intc'],
+  [/^uart/, 'uart'], [/^gpio/, 'gpio'], [/^spi/, 'spi'], [/^i²c|^i2c/, 'i2c'], [/^pwm/, 'pwm'], [/^watchdog/, 'wdt'],
+  [/^mac|accelerator/, 'acc'], [/boot ?rom/, 'rom'], [/^sram/, 'sram'], [/^scratchpad/, 'spm'], [/^simctrl/, 'sim'], [/^dma reg/, 'dmar']];
+const INSP_OF = {dmae: 'dma', dmar: 'dma', jtag: 'dbg', rst: null};
+const keyOf = t => { for (const [re, k] of KEYS) if (re.test(t)) return k; return null; };
+const slaveIdx = k => k === 'dmar' ? 12 : SLV.findIndex(s => s.g === k);
 
-function blockG(id, parent, label) {
-  const g = el('g', {class: 'blk', 'data-b': id, tabindex: 0, role: 'button', 'aria-label': label}, parent);
-  g.addEventListener('click', () => select(id));
-  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(id); } });
-  return g;
+function rootBox(e, svg) {
+  const b = e.getBBox(), m = svg.getScreenCTM().inverse().multiply(e.getScreenCTM());
+  const p = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+  const a = p(b.x, b.y), c = p(b.x + b.width, b.y + b.height);
+  return {x: Math.min(a[0], c[0]), y: Math.min(a[1], c[1]), w: Math.abs(c[0] - a[0]), h: Math.abs(c[1] - a[1])};
 }
-function buildDiagram() {
-  const V = VERS[ver];
-  svg.textContent = ''; D = {stages: [], slaves: {}, masters: {}, links: {}};
-  // ---- core
-  const core = blockG('core', svg, 'Core pipeline');
-  el('rect', {class: 'frame', x: 10, y: 10, width: 940, height: 156, rx: 2}, core);
-  el('text', {x: 24, y: 31, 'font-size': 13, 'font-weight': 600}, core, V.core);
-  D.coreStat = el('text', {x: 936, y: 31, 'font-size': 12, 'text-anchor': 'end', class: 't2 t-m'}, core, '');
-  D.irqCore = ['mtip', 'meip'].map((n, k) => el('text', {x: 560 + k * 56, y: 31, class: 'irq'}, core, n));
-  STAGES.forEach(([nm], k) => {
-    const x = 26 + k * 182, y = 44, w = 166, h = 108;
-    el('rect', {class: 'box', x, y, width: w, height: h, rx: 1}, core);
-    el('text', {x: x + 10, y: y + 19, 'font-size': 13, 'font-weight': 600}, core, nm);
-    const st = el('text', {x: x + w - 10, y: y + 19, 'text-anchor': 'end', class: 'stall'}, core, '');
-    const pc = el('text', {x: x + 10, y: y + 42, 'font-size': 12, class: 't-m t2'}, core, '');
-    const mn = el('text', {x: x + 10, y: y + 60, 'font-size': 12, class: 't-m'}, core, '');
-    el('rect', {class: 'bar0', x: x + 10, y: y + 76, width: w - 20, height: 5}, core);
-    const bar = el('rect', {class: 'bar1', x: x + 10, y: y + 76, width: 0, height: 5}, core);
-    const occ = el('text', {x: x + 10, y: y + 97, 'font-size': 11.5, class: 't2'}, core, '');
-    if (k < 4) el('path', {d: `M${x + w + 4} ${y + 54} l8 0 m-4 -4 l4 4 l-4 4`, stroke: 'var(--ink3)', 'stroke-width': 1.4, fill: 'none'}, core);
-    D.stages.push({st, pc, mn, bar, occ, w: w - 20});
-  });
-  // ---- masters row
-  const mpos = [{m: 1, x: 26, w: 166}, {m: 0, x: 572, w: 166}];
-  if (V.nm > 2) mpos.push({m: 2, x: 756, w: 92}, {m: 3, x: 858, w: 92});
-  const BUSY = 270, BUSH = 38, SROWY = 346;
-  // core -> cache links
-  el('path', {class: 'lnk', d: `M109 152 L109 196`}, svg);
-  el('path', {class: 'lnk', d: `M655 152 L655 196`}, svg);
-  for (const p of mpos) {
-    const mi = MST[p.m], g = blockG(mi.g, svg, mi.n);
-    el('rect', {class: 'box', x: p.x, y: 196, width: p.w, height: 44, rx: 1}, g);
-    el('text', {x: p.x + 10, y: 214, 'font-size': 12.5, 'font-weight': 600}, g, mi.n);
-    const sub = el('text', {x: p.x + 10, y: 231, 'font-size': 11, class: 't2 t-m'}, g, '');
-    const cx = p.x + (p.m === 2 ? 24 : p.w / 2);
-    const lnk = el('path', {class: 'lnk', d: `M${cx} 240 L${cx} ${BUSY}`}, svg);
-    el('text', {x: cx + 5, y: 258, 'font-size': 10.5, class: 't3 t-m'}, svg, 'm' + p.m);
-    D.masters[p.m] = {cx, sub, lnk, g};
-  }
-  // ---- bus
-  const bus = blockG('xbar', svg, 'AXI crossbar');
-  el('rect', {class: 'bus', x: 10, y: BUSY, width: 940, height: BUSH, rx: 1}, bus);
-  el('text', {x: 480, y: BUSY + 31, 'font-size': 11.5, 'text-anchor': 'middle', class: 't2'}, bus, V.bus);
-  // ---- slaves
-  const order = SLV_ORDER.filter(g => SLV.findIndex(s => s.g === g) < V.ns);
-  const n = order.length, gap = 8, sw_ = (940 - gap * (n - 1)) / n;
-  order.forEach((gid, k) => {
-    const si = SLV.findIndex(s => s.g === gid), s = SLV[si], x = 10 + k * (sw_ + gap), cx = x + sw_ / 2;
-    const lnk = el('path', {class: 'lnk', d: `M${cx} ${BUSY + BUSH} L${cx} ${SROWY}`}, svg);
-    const g = blockG(gid, svg, s.n);
-    el('rect', {class: 'box', x, y: SROWY, width: sw_, height: 74, rx: 1}, g);
-    el('text', {x: x + 7, y: SROWY + 17, 'font-size': 12.5, 'font-weight': 600}, g, s.n);
-    el('text', {x: x + 7, y: SROWY + 32, 'font-size': 10.5, class: 't3 t-m'}, g, hex8(s.base).replace(/^(....)/, '$1_'));
-    const rw = el('text', {x: x + 7, y: SROWY + 47, 'font-size': 10.5, class: 't2 t-m'}, g, '');
-    const ww = el('text', {x: x + 7, y: SROWY + 59, 'font-size': 10.5, class: 't2 t-m'}, g, '');
-    el('rect', {class: 'bar0', x: x + 7, y: SROWY + 65, width: sw_ - 14, height: 4}, g);
-    const barR = el('rect', {class: 'barR', x: x + 7, y: SROWY + 65, width: 0, height: 4}, g);
-    const barW = el('rect', {class: 'barW', x: x + 7, y: SROWY + 65, width: 0, height: 4}, g);
-    let irq = null;
-    if (IRQ_OF[gid] !== undefined) irq = el('text', {x: x + sw_ - 6, y: SROWY + 17, 'text-anchor': 'end', class: 'irq'}, g, 'irq');
-    const pl = (PINS[gid] || []).filter(() => ver === 'v2' || (gid !== 'i2c' && gid !== 'pwm'));
-    let pins = [];
-    if (pl.length) {
-      el('path', {class: 'lnk', 'stroke-width': 1, d: `M${cx} ${SROWY + 74} L${cx} ${SROWY + 86}`}, svg);
-      const t = el('text', {x: cx, y: SROWY + 100, 'text-anchor': 'middle', class: 'pin'}, svg);
-      pins = pl.map(([pn, b], j) => ({b, t: el('tspan', {dx: j ? 5 : 0}, t, pn)}));
+const inBox = (b, x, y, m = 0) => x >= b.x - m && x <= b.x + b.w + m && y >= b.y - m && y <= b.y + b.h + m;
+function pathPts(d) {                                   // M/L-only path data -> points
+  const n = (d.match(/-?[\d.]+/g) || []).map(Number), p = [];
+  for (let k = 0; k + 1 < n.length; k += 2) p.push([n[k], n[k + 1]]);
+  return p;
+}
+const onPoly = (pts, x, y) => pts.some((a, k) => k && Math.abs((a[0] - pts[k - 1][0]) * (y - a[1]) - (a[1] - pts[k - 1][1]) * (x - a[0])) < 0.5 &&
+  x >= Math.min(a[0], pts[k - 1][0]) - .5 && x <= Math.max(a[0], pts[k - 1][0]) + .5 && y >= Math.min(a[1], pts[k - 1][1]) - .5 && y <= Math.max(a[1], pts[k - 1][1]) + .5);
+
+// find the blocks, texts and wires of one figure (it must be in the document, so the browser can measure it)
+function indexFig(svg) {
+  const vb = svg.viewBox.baseVal, F = {svg, vb, boxes: [], wires: [], texts: []};
+  for (const e of svg.querySelectorAll('rect,polygon,path,ellipse')) {
+    if (e.closest('defs')) continue;
+    const st = e.getAttribute('stroke'), fill = e.getAttribute('fill'), d = e.getAttribute('d') || '';
+    if (e.dataset.wire || (e.tagName === 'path' && (!fill || fill === 'none') && /^M[\d.,\s-]+(L[\d.,\s-]+)+$/.test(d.trim()))) {
+      const pts = e.dataset.pts ? e.dataset.pts.split(' ').map(p => p.split(',').map(Number)) : pathPts(d);
+      if (pts.length > 1) F.wires.push({el: e, id: e.dataset.wire, pts, col: (st || '').toLowerCase(), label: ''});
+      continue;
     }
-    D.slaves[si] = {cx, lnk, rw, ww, barR, barW, irq, pins, w: sw_ - 14, g};
-  });
-  // DMA register port: the DMA block is also a slave (index 12), reached from the bus top
-  if (V.nm > 2) {
-    const cx = 756 + 70;
-    const lnk = el('path', {class: 'lnk', d: `M${cx} ${BUSY} L${cx} 240`}, svg);
-    el('text', {x: cx + 5, y: 258, 'font-size': 10.5, class: 't3 t-m'}, svg, 'regs');
-    D.slaves[12] = {cx, lnk, up: true, rw: null, irq: el('text', {x: 756 + 86, y: 214, 'text-anchor': 'end', class: 'irq'}, D.masters[2].g, 'irq'), pins: []};
+    if (!st || st === 'none' || st === 'transparent') continue;
+    const b = rootBox(e, svg);
+    if (b.w < 10 || b.h < 10 || b.w > vb.width * 0.85) continue;
+    F.boxes.push({el: e, ...b, texts: [], title: ''});
   }
-  dotLayer = el('g', {'pointer-events': 'none'}, svg);
-  D.BUSY = BUSY; D.BUSH = BUSH; D.SROWY = SROWY;
-  markSel();
+  const smallest = (x, y, m = 0) => { let best = null; for (const b of F.boxes) if (inBox(b, x, y, m) && (!best || b.w * b.h < best.w * best.h)) best = b; return best; };
+  const wireById = {}; F.wires.forEach(w => { if (w.id) wireById[w.id] = w; });
+  for (const t of svg.querySelectorAll('text')) {
+    const s = t.textContent.trim(); if (!s) continue;
+    const b = rootBox(t, svg), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const own = t.getAttribute('data-owner');
+    const rec = {el: t, s, x: cx, y: cy, size: parseFloat(t.getAttribute('font-size')) || 12, weight: +(t.getAttribute('font-weight') || 400)};
+    F.texts.push(rec);
+    if (own && wireById[own]) { const w = wireById[own]; w.label = w.label ? w.label + ' ' + s : s; continue; }
+    const bx = smallest(cx, cy); if (bx) bx.texts.push(rec);
+  }
+  for (const b of F.boxes) {
+    const c = b.texts.filter(t => t.s !== 'v2').sort((a, z) => z.size - a.size || z.weight - a.weight)[0];
+    b.title = c ? norm(c.s) : '';
+    b.key = keyOf(b.title);
+  }
+  for (const w of F.wires) {                               // which blocks each wire runs between
+    const a = w.pts[0], z = w.pts[w.pts.length - 1];
+    w.a = smallest(a[0], a[1], 3); w.b = smallest(z[0], z[1], 3); w.lab = norm(w.label);
+  }
+  // highlight layers: under the drawing for wires (a highlighter stroke), over it for blocks and dots
+  const bg = [...svg.children].find(c => c.tagName === 'rect' || c.tagName === 'g');
+  F.under = el('g', {'pointer-events': 'none'}); svg.insertBefore(F.under, bg && bg.tagName === 'rect' ? bg.nextSibling : svg.firstChild.nextSibling);
+  F.over = el('g', {'pointer-events': 'none'}, svg);
+  F.find = k => F.boxes.find(b => b.key === k);
+  F.smallest = smallest;
+  return F;
 }
-function markSel() { svg.querySelectorAll('.blk').forEach(g => g.classList.toggle('sel', g.dataset.b === selBlock)); }
-function select(id) { selBlock = id; markSel(); if (M) M._sim_hist_enable(id === 'core' ? 1 : 0); renderInspector(true); }
-const slaveOf = a => { const n = VERS[ver].ns; for (let s = 0; s < n; s++) if (((a & SLV[s].mask) >>> 0) === SLV[s].base) return s; return -1; };
+// a highlighter stroke under a wire, a tint over a block
+function hiWire(F, w, col) { if (!w.hi) w.hi = el('path', {d: w.el.getAttribute('d'), fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0}, F.under); w.hiCol = col; return w; }
+function hiBox(F, b) { if (!b.hi) b.hi = el('rect', {x: b.x - 2, y: b.y - 2, width: b.w + 4, height: b.h + 4, rx: 6, fill: 'none', 'stroke-width': 3, opacity: 0}, F.over); return b; }
+function setWire(w, level, col, exact) {
+  w.lv = exact ? level : Math.max(level, (w.lv || 0) * 0.75); if (w.lv < 0.04) w.lv = 0;
+  w.hi.setAttribute('stroke', col || w.hiCol || HL); w.hi.setAttribute('stroke-width', 9); w.hi.setAttribute('opacity', (w.lv ? 0.25 + 0.6 * w.lv : 0).toFixed(2));
+}
+function setBox(b, level, col, exact) {
+  b.lv = exact ? level : Math.max(level, (b.lv || 0) * 0.75); if (b.lv < 0.04) b.lv = 0;
+  b.hi.setAttribute('stroke', col); b.hi.setAttribute('fill', col);
+  b.hi.setAttribute('fill-opacity', (b.lv ? 0.06 + 0.14 * b.lv : 0).toFixed(3)); b.hi.setAttribute('opacity', (b.lv ? 0.35 + 0.65 * b.lv : 0).toFixed(2));
+}
+const lvl = f => f > 0 ? Math.min(1, 0.35 + 0.65 * Math.sqrt(Math.min(1, f))) : 0;
 
-// dots: one per logged address handshake, released in cycle order across the frame
-let spawnQ = [];
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-function spawnDots(now, frameMs) {
-  if (!frameTx.length) { $('diagCount').textContent = ''; return; }
-  if (reduceMotion.matches) { $('diagCount').textContent = `${fmtN(frameTx.length + frameTxDrop)} AXI address handshakes this frame (dots off: reduced motion)`; return; }
-  const BUDGET = 28, total = frameTx.length + frameTxDrop, step = Math.max(1, frameTx.length / BUDGET);
-  const c0 = frameTx[0][0], c1 = frameTx[frameTx.length - 1][0] + 1, span = Math.max(1, frameMs);
-  let shownN = 0;
-  for (let f = 0; f < frameTx.length; f += step) {
-    const [c, w, a] = frameTx[Math.floor(f)];
-    spawnQ.push({t: now + (c - c0) / (c1 - c0) * span, m: w & 7, wr: (w >> 3) & 1, len: w >> 8, a});
-    shownN++;
+// ---------------- SoC top level: blocks tinted by activity, one dot per real AXI address handshake
+function setupSoc(F) {
+  const xbar = F.find('xbar'), masters = {0: F.find('dc'), 1: F.find('ic'), 2: F.find('dmae'), 3: F.find('dbg')};
+  const orient = (w, from) => (w.a === from ? w.pts : w.pts.slice().reverse());
+  F.mPath = {}; F.sPath = {};
+  if (xbar) {
+    for (const m in masters) {
+      const mb = masters[m]; if (!mb) continue;
+      const w = F.wires.find(w => (w.a === mb && w.b === xbar) || (w.b === mb && w.a === xbar));
+      if (w) { F.mPath[m] = orient(w, mb); hiWire(F, w); F.mWire = F.mWire || {}; F.mWire[m] = w; }
+    }
+    for (const w of F.wires) {
+      if (w.a !== xbar && w.b !== xbar) continue;
+      if (Object.values(F.mWire || {}).includes(w)) continue;
+      const X = w.a === xbar ? w.b : w.a; if (!X) continue;
+      let pts = orient(w, xbar), sb = X, chain = [w];
+      if (!X.key) {                                        // a bridge: follow the wire out of it
+        const w2 = F.wires.find(v => v !== w && (v.a === X || v.b === X) && ((v.a === X ? v.b : v.a) || {}).key);
+        if (!w2) continue;
+        sb = w2.a === X ? w2.b : w2.a; pts = pts.concat(orient(w2, X)); chain.push(w2);
+      }
+      const si = slaveIdx(sb.key); if (si < 0) continue;
+      F.sPath[si] = pts; F.sWire = F.sWire || {}; F.sWire[si] = chain.map(c => hiWire(F, c));
+    }
   }
-  $('diagCount').textContent = `${fmtN(total)} AXI address handshakes this frame${shownN < total ? `, ${shownN} drawn` : ''}`;
-  if (spawnQ.length > 200) spawnQ = spawnQ.slice(-200);
+  // labelled wires and interrupt lines
+  F.lab = []; F.irqW = [];
+  const LAB = [[/^pc\b/, s => s[A.ICFETCH], C_ON], [/^instr\b/, s => s[A.ICFETCH], C_ON], [/^addr, wdata/, s => s[A.DCACC], C_ON], [/^rdata/, s => s[A.DCACC], C_ON],
+    [/^stall/, s => s[A.DSTALL], C_CTL], [/^irq\[/, s => [3, 4, 5, 6, 7, 8, 9, 10].reduce((a, k) => a + s[A.IRQH + k], 0), C_CTL],
+    [/^meip/, s => s[A.IRQH + 2], C_CTL], [/^mtip/, s => s[A.IRQH] + s[A.IRQH + 1], C_CTL], [/^halt/, s => s[A.HALT], C_CTL],
+    [/^src/, s => s[A.SW + 12], C_WR]];
+  for (const w of F.wires) {
+    const r = LAB.find(([re]) => re.test(w.lab));
+    if (r) { F.lab.push({w: hiWire(F, w), f: r[1], col: r[2]}); continue; }
+    if (w.lab || w.col !== C_CTL) continue;
+    for (const end of [w.a, w.b]) if (end && IRQ_OF[end.key] !== undefined && end.key !== 'intc' && end.key !== 'timer') { F.irqW.push({w: hiWire(F, w), k: IRQ_OF[end.key]}); break; }
+  }
+  F.boxes.filter(b => b.key).forEach(b => hiBox(F, b));
+  F.xc = xbar ? xbar.x + xbar.w / 2 : 0;
+  F.dots = []; F.q = [];
 }
-function animDots(now) {
-  while (spawnQ.length && spawnQ[0].t <= now) {
-    const q = spawnQ.shift(), mm = D.masters[q.m], s = slaveOf(q.a), ss = D.slaves[s];
-    if (!mm || !ss) continue;
-    const y0 = 240, yb = D.BUSY + 12, y1 = ss.up ? 240 : D.SROWY;
-    const pts = [[mm.cx, y0], [mm.cx, yb], [ss.cx, yb], [ss.cx, y1]];
-    let L = 0; const seg = []; for (let k = 1; k < pts.length; k++) { const d = Math.abs(pts[k][0] - pts[k - 1][0]) + Math.abs(pts[k][1] - pts[k - 1][1]); seg.push(d); L += d; }
-    const c = el('circle', {r: 3 + Math.min(3, q.len), fill: q.wr ? 'var(--wr)' : 'var(--rd)'}, dotLayer);
-    dots.push({c, pts, seg, L, t0: now, dur: 450 + L * 0.9});
-    if (dots.length > 90) { dots.shift().c.remove(); }
+function paintSoc(F, s, cyc) {
+  for (const b of F.boxes) {
+    if (!b.hi) continue;
+    let f = 0, col = C_ON;
+    const si = slaveIdx(b.key);
+    switch (b.key) {
+      case 'core': f = s[A.RET] / cyc; break;
+      case 'ic': if (s[A.ICBUSY]) { f = s[A.ICBUSY] / cyc + .2; col = C_CTL; } else f = s[A.ICFETCH] / cyc; break;
+      case 'dc': if (s[A.DCBUSY]) { f = s[A.DCBUSY] / cyc + .2; col = C_CTL; } else f = s[A.DCACC] / cyc * 4; break;
+      case 'xbar': { let n = 0; for (let k = 0; k < 4; k++) n += s[A.MR + k] + s[A.MW + k]; f = n / cyc * 4; col = C_RD; break; }
+      case 'dmae': f = s[A.DMABUSY] / cyc; break;
+      case 'dbg': f = s[A.HALT] / cyc; break;
+      case 'rst': f = s[A.IRQH + 11] / cyc; col = C_CTL; break;
+      default:
+        if (si >= 0) { const r = s[A.SR + si], w = s[A.SW + si]; f = (r + w) / cyc * 20; col = w > r ? C_WR : C_RD; }
+        if (b.key === 'acc' && s[A.ACCBUSY]) { f = Math.max(f, s[A.ACCBUSY] / cyc); col = C_ON; }
+    }
+    setBox(b, lvl(f), col);
   }
-  for (let k = dots.length - 1; k >= 0; k--) {
-    const d = dots[k], f = (now - d.t0) / d.dur;
-    if (f >= 1) { d.c.remove(); dots.splice(k, 1); continue; }
+  for (const m in F.mWire || {}) { const k = +m, r = s[A.MR + k] + s[A.MAR + k], w = s[A.MW + k] + s[A.MAW + k]; setWire(F.mWire[m], lvl((r + w) / cyc * 4), w > r ? C_WR : C_RD); }
+  for (const si in F.sWire || {}) { const r = s[A.SR + +si], w = s[A.SW + +si]; F.sWire[si].forEach(x => setWire(x, lvl((r + w) / cyc * 20), w > r ? C_WR : C_RD)); }
+  for (const x of F.lab) setWire(x.w, lvl(x.f(s) / cyc * 4), x.col);
+  for (const x of F.irqW) setWire(x.w, lvl(s[A.IRQH + x.k] / cyc + (s[A.IRQE + x.k] ? .3 : 0)), C_CTL);
+}
+// dots: one per logged address handshake, released across the frame in cycle order
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function queueDots(F, now, frameMs) {
+  if (!frameTx.length) return '';
+  const total = frameTx.length + frameTxDrop;
+  if (reduceMotion.matches) return `${fmtN(total)} bus transactions this frame (dots off: reduced motion)`;
+  const BUDGET = 24, step = Math.max(1, frameTx.length / BUDGET), c0 = frameTx[0][0], c1 = frameTx[frameTx.length - 1][0] + 1, span = Math.max(1, frameMs);
+  let n = 0;
+  for (let f = 0; f < frameTx.length; f += step) { const [c, w, a] = frameTx[Math.floor(f)]; F.q.push({t: now + (c - c0) / (c1 - c0) * span, m: w & 7, wr: (w >> 3) & 1, len: w >> 8, a}); n++; }
+  if (F.q.length > 160) F.q = F.q.slice(-160);
+  return `${fmtN(total)} bus transaction${total === 1 ? '' : 's'} this frame${n < total ? `, ${n} drawn` : ''}`;
+}
+const slaveOf = a => { const n = VERS[ver].ns; for (let s = 0; s < n; s++) if (((a & SLV[s].mask) >>> 0) === SLV[s].base) return s; return -1; };
+function animDots(F, now) {
+  while (F.q.length && F.q[0].t <= now) {
+    const q = F.q.shift(), mp = F.mPath[q.m], sp = F.sPath[slaveOf(q.a)];
+    if (!mp || !sp) continue;
+    const e = mp[mp.length - 1], s0 = sp[0];
+    const pts = mp.concat([[F.xc, e[1]], [F.xc, s0[1]]], sp);
+    let L = 0; const seg = []; for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(d); L += d; }
+    const c = el('circle', {r: q.len ? 6 : 4.5, fill: q.wr ? C_WR : C_RD, stroke: '#fff', 'stroke-width': 1.5}, F.over);
+    F.dots.push({c, pts, seg, L, t0: now, dur: 500 + L * 0.7});
+    if (F.dots.length > 80) F.dots.shift().c.remove();
+  }
+  for (let k = F.dots.length - 1; k >= 0; k--) {
+    const d = F.dots[k], f = (now - d.t0) / d.dur;
+    if (f >= 1) { d.c.remove(); F.dots.splice(k, 1); continue; }
     let s = f * d.L, j = 0; while (j < d.seg.length - 1 && s > d.seg[j]) { s -= d.seg[j]; j++; }
     const a = d.pts[j], b = d.pts[j + 1], r = d.seg[j] ? s / d.seg[j] : 0;
-    d.c.setAttribute('cx', a[0] + (b[0] - a[0]) * r); d.c.setAttribute('cy', a[1] + (b[1] - a[1]) * r);
+    d.c.setAttribute('cx', (a[0] + (b[0] - a[0]) * r).toFixed(1)); d.c.setAttribute('cy', (a[1] + (b[1] - a[1]) * r).toFixed(1));
   }
 }
-const lnkW = f => (1.5 + 4.5 * Math.min(1, Math.sqrt(f))).toFixed(2);
-function paintDiagram() {
-  const s = shown, cyc = s[A.CYC] || 1;
-  const occ = [s[A.IF], s[A.ID], s[A.EX], s[A.MEM], s[A.WB]];
-  const stg = STAGES.map(([, p]) => p ? stage(p) : null);
-  const pcf = probe('u_core.pc_f')[0], icv = probe('ic_valid')[0] & 1;
-  const gst = probe('u_core.g_stall')[0] & 1, lu = probe('u_core.ld_use')[0] & 1, md = probe('u_core.mdu_stall')[0] & 1;
-  D.stages.forEach((d, k) => {
-    d.bar.setAttribute('width', (d.w * Math.min(1, occ[k] / cyc)).toFixed(1));
-    d.occ.textContent = `valid ${pct(occ[k], cyc)} of cycles`;
-    if (k === 0) { d.pc.textContent = 'pc ' + hex8(pcf); d.mn.textContent = icv ? 'fetching' : 'waiting for I-cache'; }
-    else { const x = stg[k]; d.pc.textContent = x.v ? 'pc ' + hex8(x.pc) : ''; d.mn.textContent = x.v ? dis(x.ins | 0, x.pc).slice(0, 20) : 'bubble'; d.mn.classList.toggle('t3', !x.v); }
-    d.st.textContent = (gst && k < 4) ? 'D$ stall' : (lu && k < 2) ? 'load-use' : (md && k < 3) ? 'MDU' : '';
+
+// ---------------- core pipeline: the cycle the chip is on now
+const CKEYS = [[/^pc$/, 'pc'], [/^bht|^branch pred/, 'bp'], [/^i-?cache/, 'ic'], [/^id redirect/, 'idr'], [/^decoder|^decode/, 'dec'],
+  [/^register file|^regfile/, 'rf'], [/^branch unit|^branch/, 'br'], [/^csr/, 'csr'], [/^alu/, 'alu'], [/^bmu/, 'bmu'], [/^multiplier/, 'mul'],
+  [/^divider/, 'div'], [/^mdu/, 'mdu'], [/^lsu/, 'lsu'], [/^redir_q/, 'rq'], [/^mem redirect/, 'memr'], [/^result select/, 'rsel'],
+  [/^load align/, 'la'], [/^d-?cache/, 'dc'], [/^write-?back/, 'wb'], [/^hazard/, 'haz']];
+const CAUSE = ['', 'D-cache miss', 'FENCE.I redirect', 'EX redirect', 'divider busy', 'load-use', 'I-cache miss'];
+function setupCore(F) {
+  F.u = {};
+  for (const b of F.boxes) { const r = CKEYS.find(([re]) => re.test(b.title)); if (r && !F.u[r[1]]) { F.u[r[1]] = hiBox(F, b); } }
+  F.regs = F.boxes.filter(b => !b.title && b.h > F.vb.height * 0.4 && b.w < 30).sort((a, z) => a.x - z.x).slice(0, 4).map(b => hiBox(F, b));
+  const W = re => F.wires.filter(w => re.test(w.lab)).map(w => hiWire(F, w));
+  F.w = {idr: W(/^id redirect/), memr: W(/^mem redirect/), exr: W(/^ex redirect/), fm: W(/^forward from mem/), fw: W(/^forward from wb/),
+    rw: W(/^register write/), icm: W(/^i\$ miss/), dcm: W(/^d\$ miss/), pc: W(/^pc$/), instr: W(/^instr$/), ctrl: W(/^ctrl$/),
+    rsv: W(/^rs[12]v$/), rsn: W(/^rs1, rs2/), res: W(/^result$/), aw: W(/^addr, wdata/), rd: W(/^rdata$/), ab: W(/^a, b$/)};
+  // forwarding taps into the rs1 mux: unlabelled green wires that start on a forwarding trunk
+  F.tap = {fm: [], fw: []};
+  for (const w of F.wires) {
+    if (w.lab || w.col !== C_FWD) continue;
+    for (const k of ['fm', 'fw']) for (const t of F.w[k]) if (onPoly(t.pts, w.pts[0][0], w.pts[0][1])) F.tap[k].push(hiWire(F, w));
+  }
+  const haz = F.u.haz;
+  F.stallW = haz ? F.wires.filter(w => !w.lab && w.col === C_CTL && (w.a === haz || w.b === haz)).map(w => hiWire(F, w)) : [];
+  // the instruction in each stage, under the stage names
+  const H = F.vb.height;
+  F.svg.setAttribute('viewBox', `0 0 ${F.vb.width} ${H + 58}`);
+  el('rect', {x: 0, y: H, width: F.vb.width, height: 58, fill: '#ffffff'}, F.svg.insertBefore(el('g'), F.under));
+  F.stg = ['IF', 'ID', 'EX', 'MEM', 'WB'].map(n => {
+    const t = F.texts.filter(t => t.s === n).sort((a, z) => z.y - a.y)[0];
+    const x = t ? t.x : 0;
+    return {pc: el('text', {x, y: H + 18, 'text-anchor': 'middle', 'font-size': 11, fill: '#57606a', 'font-family': 'IBM Plex Mono, monospace'}, F.over, ''),
+      ins: el('text', {x, y: H + 38, 'text-anchor': 'middle', 'font-size': 13, fill: '#1f2328', 'font-weight': 600, 'font-family': 'IBM Plex Mono, monospace'}, F.over, '')};
   });
-  D.coreStat.textContent = s[A.RET] ? `IPC ${(s[A.RET] / cyc).toFixed(2)} · ${fmtN(s[A.RET])} retired` : (s[A.SLEEP] ? 'sleeping (WFI)' : '');
-  D.irqCore.forEach((t, k) => t.classList.toggle('on', s[A.IRQH + (k ? 2 : 0)] > 0 || s[A.IRQE + (k ? 2 : 0)] > 0));
-  // masters
-  for (const m in D.masters) {
-    const d = D.masters[m], ar = s[A.MAR + +m], aw = s[A.MAW + +m], rb = s[A.MR + +m], wb = s[A.MW + +m];
-    d.lnk.setAttribute('stroke-width', lnkW((rb + wb) / cyc));
-    d.lnk.style.stroke = (rb + wb) ? (wb > rb ? 'var(--wr)' : 'var(--rd)') : '';
-    if (+m === 0) d.sub.textContent = s[A.DCACC] ? `${pct(s[A.DCACC] - s[A.DCFILL], s[A.DCACC])} hit` : 'idle';
-    else if (+m === 1) d.sub.textContent = s[A.ICFETCH] ? `${pct(s[A.ICFETCH] - s[A.ICMISS], s[A.ICFETCH])} hit` : 'idle';
-    else if (+m === 2) d.sub.textContent = s[A.DMABUSY] ? `busy ${pct(s[A.DMABUSY], cyc)}` : 'idle';
-    else d.sub.textContent = (ar + aw) ? `${ar + aw} req` : 'idle';
-  }
-  // slaves
-  for (const si in D.slaves) {
-    const d = D.slaves[si], rb = s[A.SR + +si], wb = s[A.SW + +si];
-    d.lnk.setAttribute('stroke-width', lnkW((rb + wb) / cyc));
-    d.lnk.style.stroke = (rb + wb) ? (wb > rb ? 'var(--wr)' : 'var(--rd)') : '';
-    if (d.rw) {
-      d.rw.textContent = `R ${compact(rb)}`; d.ww.textContent = `W ${compact(wb)}`;
-      d.barR.setAttribute('width', (d.w * Math.min(1, rb / cyc)).toFixed(1));
-      d.barW.setAttribute('x', +d.barR.getAttribute('x') + +d.barR.getAttribute('width'));
-      d.barW.setAttribute('width', (d.w * Math.min(1, wb / cyc)).toFixed(1));
-    }
-    const gid = SLV[si].g;
-    if (d.irq) { const k = IRQ_OF[gid]; d.irq.classList.toggle('on', s[A.IRQH + k] > 0 || s[A.IRQE + k] > 0); }
-    for (const p of d.pins) p.t.classList.toggle('on', ((pinShown & p.b) >>> 0) !== 0);
-  }
+  if (haz) F.cause = el('text', {x: haz.x + haz.w - 14, y: haz.y + 22, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: C_CTL, 'font-family': 'IBM Plex Sans, sans-serif'}, F.over, '');
 }
-const compact = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
+const OPC = i => i & 0x7f;
+const isLd = i => OPC(i) === 0x03, isSt = i => OPC(i) === 0x23;
+const writesRd = i => ![0x23, 0x63, 0x0f].includes(OPC(i)) && !(OPC(i) === 0x73 && ((i >> 12) & 7) === 0) && ((i >> 7) & 31) !== 0;
+function exUnit(i) {
+  const op = OPC(i), f3 = (i >> 12) & 7, f7 = i >>> 25;
+  if (op === 0x63 || op === 0x6f || op === 0x67) return 'br';
+  if (op === 0x73) return 'csr';
+  if (op === 0x03 || op === 0x23) return 'lsu';
+  if (op === 0x33 && f7 === 1) return f3 < 4 ? 'mul' : 'div';
+  const m = dis(i, 0).split(' ')[0];
+  if (/^(sh[123]add|xnor|orn|andn|min|minu|max|maxu|rol|ror|rori|clz|ctz|cpop|sext\.[bh]|zext\.h|orc\.b|rev8)$/.test(m)) return 'bmu';
+  return 'alu';
+}
+function paintCore(F, s, cyc) {
+  const st = [stage('u_core.d_q'), stage('u_core.e_q'), stage('u_core.m_q'), stage('u_core.w_q')];
+  const [d, e, m, w] = st, P = n => { const v = probe(n); return v ? v[0] & 1 : 0; };
+  const icv = P('ic_valid'), pcf = probe('u_core.pc_f')[0], fsm = fsmNow();
+  const cause = fsm ? fsm.now[1] : 0, ics = fsm ? fsm.now[3] : 0, dcs = fsm ? fsm.now[4] : 0;
+  const on = (b, x, col = C_ON) => b && setBox(b, x ? 1 : 0, col, true);   // this cycle only: no afterglow
+  // IF
+  on(F.u.pc, true); on(F.u.bp, icv); on(F.u.ic, icv || ics, ics ? C_CTL : C_ON);
+  // ID
+  on(F.u.dec, d.v); on(F.u.rf, d.v); on(F.u.idr, P('u_core.id_redirect'), C_CTL);
+  // EX
+  const eu = e.v ? exUnit(e.ins | 0) : null;
+  for (const k of ['br', 'csr', 'alu', 'bmu', 'mul', 'lsu']) on(F.u[k], eu === k);
+  const divBusy = fsm ? fsm.now[2] !== 0 : false;
+  on(F.u.div, eu === 'div' || divBusy); on(F.u.mdu, eu === 'mul' || eu === 'div' || divBusy);
+  on(F.u.rq, P('u_core.redir_q'), C_CTL);
+  // MEM, WB
+  on(F.u.dc, m.v && (isLd(m.ins) || isSt(m.ins)) || dcs, dcs ? C_CTL : C_ON); on(F.u.la, m.v && isLd(m.ins));
+  on(F.u.rsel, m.v && !isLd(m.ins) && !isSt(m.ins)); on(F.u.memr, P('u_core.mem_redirect'), C_CTL);
+  on(F.u.wb, w.v);
+  F.regs.forEach((b, k) => on(b, st[k].v));
+  on(F.u.haz, cause, C_CTL);
+  // wires
+  const lit = (ws, x, col = C_ON) => ws.forEach(v => setWire(v, x ? 1 : 0, col, true));
+  lit(F.w.pc, true); lit(F.w.instr, icv); lit(F.w.ctrl, d.v); lit(F.w.rsv, d.v); lit(F.w.rsn, d.v); lit(F.w.ab, e.v);
+  lit(F.w.res, e.v && eu !== 'lsu'); lit(F.w.aw, e.v && eu === 'lsu'); lit(F.w.rd, m.v && isLd(m.ins));
+  lit(F.w.idr, P('u_core.id_redirect'), C_CTL); lit(F.w.memr, P('u_core.mem_redirect'), C_CTL);
+  lit(F.w.exr, P('u_core.redir_q') || (ver === 'v1' && (P('u_core.mispredict') || P('u_core.take_trap') || P('u_core.mret_take'))), C_CTL);
+  lit(F.w.icm, ics, C_CTL); lit(F.w.dcm, dcs, C_CTL); lit(F.stallW, cause, C_CTL);
+  lit(F.w.rw, w.v && writesRd(w.ins), C_FWD);
+  // forwarding, by core.sv's rule: MEM result unless it is a load or a multiply, else WB
+  const rs1 = (e.ins >> 15) & 31, rs2 = (e.ins >> 20) & 31, rdM = (m.ins >> 7) & 31, rdW = (w.ins >> 7) & 31;
+  const mOk = m.v && writesRd(m.ins) && !isLd(m.ins) && !(OPC(m.ins) === 0x33 && (m.ins >>> 25) === 1 && ((m.ins >> 12) & 7) < 4);
+  const wOk = w.v && writesRd(w.ins);
+  const src = r => !e.v || r === 0 ? '' : (mOk && rdM === r) ? 'm' : (wOk && rdW === r) ? 'w' : '';
+  const usesRs2 = [0x33, 0x23, 0x63].includes(OPC(e.ins)), a = src(rs1), b = usesRs2 ? src(rs2) : '';
+  lit(F.w.fm, a === 'm' || b === 'm', C_FWD); lit(F.tap.fm, a === 'm', C_FWD); lit(F.w.fw, a === 'w' || b === 'w', C_FWD); lit(F.tap.fw, a === 'w', C_FWD);
+  // text: what each stage holds
+  const txt = (k, pcv, ins) => { F.stg[k].pc.textContent = pcv; F.stg[k].ins.textContent = ins; };
+  txt(0, hex8(pcf), icv ? 'fetching' : (ics ? 'I-cache refill' : 'waiting'));
+  st.forEach((x, k) => txt(k + 1, x.v ? hex8(x.pc) : '', x.v ? dis(x.ins | 0, x.pc) : 'bubble'));
+  F.stg.forEach((t, k) => t.ins.setAttribute('fill', (k === 0 ? 1 : st[k - 1].v) ? '#1f2328' : '#8c959f'));
+  if (F.cause) F.cause.textContent = cause ? 'now: ' + CAUSE[cause] : '';
+}
+
+// ---------------- every state machine: the state each one holds now, and the states it passed through
+const TAPN = ['Test-Logic-Reset', 'Run-Test/Idle', 'Select-DR', 'Capture-DR', 'Shift-DR', 'Exit1-DR', 'Pause-DR', 'Exit2-DR', 'Update-DR', 'Select-IR', 'Capture-IR', 'Shift-IR', 'Exit1-IR', 'Pause-IR', 'Exit2-IR', 'Update-IR'];
+const FSMS = [
+  {f: 0, re: /^trap state/, g: 'core', st: [['RUN'], ['HANDLER']]},
+  {f: 1, re: /^pipeline control/, g: 'core', st: [[], ['D$ miss', 'g_stall'], ['FENCE.I redirect', 'FENCE.I'], ['EX redirect'], ['divider busy', 'MDU busy'], ['load-use', 'load‑use'], ['I$ miss']]},
+  {f: 2, re: /^divider|^mdu/, g: 'core', st: [['IDLE'], ['DIV ×32', 'DIV'], ['DONE']], st1: [['IDLE'], ['MUL'], ['DIV'], ['DONE']]},
+  {f: 3, re: /^icache/, g: 'ic', st: [['IDLE'], ['AR (WRAP)', 'AR'], ['R ×4', 'R'], ['REREAD']]},
+  {f: 4, re: /^dcache/, g: 'dc', st: [['IDLE'], ['WB_RD'], ['WB_SEND', 'SEND'], ['WB_RESP', 'RESP'], ['FILL_AR'], ['FILL_R', 'R'], ['REREAD'], ['UNC_SEND'], ['UNC_R'], ['UNC_B', 'B'], ['FL_RD'], ['FL_CHK']]},
+  {f: 5, re: /^dma$/, g: 'dma', st: [['IDLE'], ['AR'], ['R'], ['AW + W', 'AW'], ['B']]},
+  {f: 6, re: /^debug/, g: 'dbg', st: []},
+  {f: 'x', re: /^axil_xbar/, g: 'xbar', st: [['IDLE (grant)', 'IDLE'], ['BUSY rd'], ['BUSY wr']]},
+  {f: 9, re: /^axil_reg_bridge/, g: 'xbar', st: [['IDLE'], ['R (beats)', 'R'], ['W (beats)', 'W'], ['B']]},
+  {f: 10, re: /^uart rx/, g: 'uart', st: [['IDLE'], ['START'], ['DATA'], ['STOP']]},
+  {f: 11, re: /^uart tx/, g: 'uart', st: [['IDLE'], ['SHIFT ×10', 'SHIFT']]},
+  {f: 12, re: /^spi$/, g: 'spi', st: [['IDLE'], ['ACTIVE (16 edges)', 'ACTIVE']]},
+  {f: 13, re: /^i2c$/, g: 'i2c', st: [['IDLE'], ['START'], ['BIT ×9', 'BIT'], ['STOP']]},
+  {f: 14, re: /^mac_accel/, g: 'acc', st: [['IDLE'], ['ISSUE'], ['DRAIN'], ['DONE']]},
+  {f: 15, re: /^intc$/, g: 'intc', st: [[], ['pending'], ['pending', 'enable', 'OR', 'encoder']]}];
+let fsmCache = null;
+function fsmNow() {           // F_N "now" words (+ active bridge), then F_N "seen" masks; see board.cpp track_fsms
+  if (!M || !M._sim_fsm_ptr) return null;
+  const NF = 16, p = M._sim_fsm_ptr() >> 2, H = M.HEAPU32;
+  return {now: Array.from(H.subarray(p, p + NF + 1)), seen: Array.from(H.subarray(p + NF + 1, p + 2 * NF + 1))};
+}
+const SEP = /(\s*(?:→|⇄|>|\/|·)\s*)/;
+function setupFsm(F) {
+  F.m = [];
+  const tokIs = (s, x) => s === x || s.startsWith(x + ' (') || s.startsWith(x + ' ×') || s.startsWith(x + '(');
+  for (const d0 of FSMS) {
+    const d = ver === 'v1' && d0.st1 ? {...d0, st: d0.st1} : d0;
+    const box = F.boxes.filter(b => d.re.test(b.title)).sort((a, z) => z.w * z.h - a.w * a.h)[0];
+    if (!box) continue;
+    hiBox(F, box);
+    const toks = [];
+    for (const t of F.texts) {
+      if (!inBox(box, t.x, t.y) || norm(t.s) === box.title || t.s === 'v2') continue;
+      const parts = t.s.split(SEP);
+      if (parts.length === 1 && !d.st.some(n => n.some(x => tokIs(t.s, x)))) continue;
+      t.el.textContent = '';
+      for (const p of parts) {
+        if (!p) continue;
+        const sp = el('tspan', {}, t.el, p);
+        if (SEP.test(p) && p.trim().length <= 1) continue;
+        toks.push({sp, s: p.trim(), text: t.el});
+      }
+    }
+    const idx = tk => d.st.map((names, k) => names.some(x => tokIs(tk.s, x)) ? k : -1).filter(k => k >= 0);
+    for (const tk of toks) {
+      tk.k = idx(tk);
+      if (!tk.k.length) continue;
+      const b0 = tk.sp.getBBox(), b = {x: b0.x, y: b0.y, w: b0.width, h: b0.height};   // in the text's own coordinates
+      tk.pill = el('rect', {x: b.x - 3, y: b.y - 1, width: b.w + 6, height: b.h + 2, rx: 3, fill: HL, opacity: 0});
+      tk.text.parentNode.insertBefore(tk.pill, tk.text);
+    }
+    const cap = el('text', {x: box.x + box.w - 8, y: box.y + box.h - 7, 'text-anchor': 'end', 'font-size': 10.5, fill: '#57606a', 'font-family': 'IBM Plex Mono, monospace'}, F.over, '');
+    F.m.push({d, box, toks: toks.filter(t => t.pill), cap});
+  }
+  const LABW = [[/^ar \(m1\)/, s => s[A.MAR + 1] + s[A.MR + 1], C_RD], [/^m0$/, s => s[A.MAR] + s[A.MR] + s[A.MAW] + s[A.MW], C_RD],
+    [/^m2$/, s => s[A.MAR + 2] + s[A.MR + 2] + s[A.MAW + 2] + s[A.MW + 2], C_RD], [/^sba/, s => s[A.MAR + 3] + s[A.MAW + 3], C_RD],
+    [/^ar ?→ ?r/, s => { let n = 0; for (let k = 0; k < 16; k++) n += s[A.SR + k]; return n; }, C_RD],
+    [/^aw\+?w ?→ ?b/, s => { let n = 0; for (let k = 0; k < 16; k++) n += s[A.SW + k]; return n; }, C_WR],
+    [/^reg_req/, s => { let n = 0; for (let k = 0; k < 16; k++) n += s[A.SR + k] + s[A.SW + k]; return n; }, C_ON],
+    [/^irq$/, s => [3, 4, 5, 6, 7, 8, 9, 10].reduce((a, k) => a + s[A.IRQH + k], 0), C_CTL], [/^meip/, s => s[A.IRQH + 2], C_CTL],
+    [/^stall$/, s => s[A.DSTALL], C_CTL], [/^miss/, s => s[A.ICBUSY], C_CTL], [/^haltreq/, s => s[A.HALT], C_CTL],
+    [/^fence\.i$/, (s, fz) => fz && (fz.seen[4] & 0xC00) ? 1 : 0, C_CTL], [/^busy$/, (s, fz) => fz && (fz.seen[2] & 2) ? 1 : 0, C_CTL]];
+  F.lw = [];
+  for (const w of F.wires) { const r = LABW.find(([re]) => re.test(w.lab)); if (r) F.lw.push({w: hiWire(F, w), f: r[1], col: r[2]}); }
+}
+function paintFsm(F, s, cyc) {
+  const z = fsmNow(); if (!z) return;
+  for (const m of F.m) {
+    const d = m.d;
+    let now, seen;
+    if (d.f === 'x') { const r = z.now[7], w = z.now[8]; now = r ? 1 : w ? 2 : 0; seen = ((z.seen[7] | z.seen[8]) & 1) | (z.seen[7] & 2) | ((z.seen[8] & 2) << 1); }
+    else { now = z.now[d.f]; seen = z.seen[d.f]; }
+    for (const tk of m.toks) {
+      const cur = tk.k.includes(now), was = tk.k.some(k => (seen >> k) & 1);
+      tk.pill.setAttribute('opacity', cur ? 0.95 : was ? 0.35 : 0);
+      tk.sp.setAttribute('font-weight', cur ? 700 : null);
+      if (!cur) tk.sp.removeAttribute('font-weight');
+    }
+    setBox(m.box, now !== 0 && d.f !== 6 ? 1 : 0, d.f === 1 ? C_CTL : C_ON);
+    let cap = '';
+    if (d.f === 9 && now) cap = 'serving ' + SLV[z.now[16]].n;
+    else if (d.f === 6) cap = ver === 'v2' ? 'TAP: ' + TAPN[z.now[6] & 15] : '';
+    else if (d.f === 1) cap = now ? '' : 'no stall';
+    m.cap.textContent = cap;
+  }
+  for (const x of F.lw) setWire(x.w, lvl(x.f(s, z) / cyc * 4), x.col);
+  M._sim_fsm_clear();
+}
+
+// ---------------- the view itself
+const TABS = {soc: ['SoC', 'soc_top'], core: ['Core pipeline', 'core_pipeline'], fsm: ['State machines', 'fsm_all']};
+const KEYTXT = {
+  soc: 'Each dot is one real AXI address handshake, drawn from the master that made it to the slave its address decodes to (blue read, pink write, bigger for a burst). Tinted blocks were busy since the last screen update; orange lines are interrupt lines that were high.',
+  core: 'The clock cycle the chip is on now: the instruction each pipeline register holds, the EX unit it uses, forwarding chosen by core.sv\'s rule, redirects and the stall cause. At full speed each screen update is a different cycle; slow down or step one clock to follow an instruction through.',
+  fsm: 'Yellow: the state each machine is in now. Pale yellow: states it passed through since the last screen update (every cycle is counted, not sampled). Lines light when the handshake between two machines happened.'};
+function mountTab(tab) {
+  LV.tab = tab;
+  document.querySelectorAll('#lvTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
+  const key = ver + tab, paper = $('lvPaper');
+  paper.textContent = '';
+  if (!LV.figs[key]) {
+    paper.innerHTML = FIGS[ver][TABS[tab][1]];
+    const svg = paper.querySelector('svg');
+    svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `${TABS[tab][0]} figure of OnionSoC ${VERS[ver].label}, with live highlights`);
+    const F = indexFig(svg);
+    (tab === 'soc' ? setupSoc : tab === 'core' ? setupCore : setupFsm)(F);
+    F.tab = tab; LV.figs[key] = F;
+  } else paper.appendChild(LV.figs[key].svg);
+  LV.cur = LV.figs[key];
+  $('lvKey').textContent = KEYTXT[tab];
+  applyZoom();
+  if (M) M._sim_hist_enable(1);
+  paintLive(performance.now(), true);
+}
+function applyZoom() {
+  const F = LV.cur; if (!F) return;
+  const box = $('lvPaper'), vb = F.svg.viewBox.baseVal;
+  const fit = innerWidth < 700 ? 0.7 : Math.min((box.clientWidth - 2) / vb.width, (box.clientHeight - 2) / vb.height);
+  const z = LV.zoom === null ? fit : LV.zoom;
+  F.svg.style.width = Math.round(vb.width * z) + 'px';
+  $('lvZ').textContent = LV.zoom === null ? 'Fit' : Math.round(z * 100) + ' %';
+}
+function openLive(tab) {
+  LV.open = true; $('live').hidden = false; document.body.classList.add('lvopen');
+  syncLiveCtl();
+  mountTab(tab || LV.tab);
+  $('lvClose').focus();
+}
+function closeLive() {
+  LV.open = false; $('live').hidden = true; document.body.classList.remove('lvopen'); closeInsp();
+  if (M) M._sim_hist_enable(0);
+  $('openLive').focus();
+}
+function syncLiveCtl() { $('lvRun').textContent = running ? 'Pause' : 'Run'; $('lvSpd').value = $('spd').value; }
+let lvTick = 0, lvMsg = '';
+function paintLive(now, force) {
+  const G = LV.cur; if (!LV.open || !G || !M) return;
+  if (G.tab === 'soc') animDots(G, now);
+  if (!force && ++lvTick % 2) return;
+  const cyc = lw[A.CYC] || 1;
+  if (G.tab === 'soc') paintSoc(G, lw, cyc); else if (G.tab === 'core') paintCore(G, lw, cyc); else paintFsm(G, lw, cyc);
+  if (G.tab !== 'fsm' && M._sim_fsm_clear) M._sim_fsm_clear();
+  // what the program is doing: the instruction retiring now, in its function
+  const w = stage('u_core.w_q'), c = M._sim_cycle();
+  const ret = w && w.v ? `<b>${hex8(w.pc)}</b> ${esc(sym(w.pc, syms))} <span>${esc(dis(w.ins | 0, w.pc))}</span>` : '<span>no instruction retiring this cycle</span>';
+  $('lvNow').innerHTML = `cycle ${fmtN(c)} · ${fmtT(c / F)} · retiring ${ret}${G.tab === 'soc' && lvMsg ? ' · ' + esc(lvMsg) : ''}`;
+  lw.fill(0);
+  if (LV.sel) renderInspector(false);
+}
+function liveFrame(now, frameMs) { if (LV.open && LV.cur && LV.cur.tab === 'soc') lvMsg = queueDots(LV.cur, now, frameMs) || lvMsg; }
+// click a block: its live registers
+function pickAt(ev) {
+  const F = LV.cur; if (!F) return null;
+  const p = F.svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+  const q = p.matrixTransform(F.svg.getScreenCTM().inverse());
+  let best = null;
+  for (const b of F.boxes) {
+    if (!b.title || !inBox(b, q.x, q.y)) continue;
+    let g = null;
+    if (F.tab === 'fsm') { const d = FSMS.find(d => d.re.test(b.title)); g = d ? d.g : null; }
+    else if (F.tab === 'core') g = 'core';
+    else g = b.key in INSP_OF ? INSP_OF[b.key] : b.key;
+    if (g && BLOCK_INFO[g] && (!best || b.w * b.h < best.b.w * best.b.h)) best = {b, g};
+  }
+  return best;
+}
+function openInsp(g) { LV.sel = g; selBlock = g; $('lvInsp').hidden = false; $('lvInsp').parentNode.classList.add('insp-on'); renderInspector(true); applyZoom(); }
+function closeInsp() { if (!LV.sel) return; LV.sel = null; $('lvInsp').hidden = true; $('lvInsp').parentNode.classList.remove('insp-on'); applyZoom(); }
 
 // ------------------------------------------------------------ inspector
 const BLOCK_INFO = {
@@ -1077,10 +1390,28 @@ $('term').addEventListener('keydown', e => {
 $('tform').addEventListener('submit', e => { e.preventDefault(); sendStr($('tline').value + '\r'); $('tline').value = ''; });
 
 // ------------------------------------------------------------ controls
-$('run').addEventListener('click', () => { running = !running; $('run').textContent = running ? 'Pause' : 'Run'; lastStat = { t: performance.now(), cyc: M._sim_cycle(), ins: M._sim_instret() }; });
+$('run').addEventListener('click', () => { running = !running; $('run').textContent = running ? 'Pause' : 'Run'; syncLiveCtl(); lastStat = { t: performance.now(), cyc: M._sim_cycle(), ins: M._sim_instret() }; });
 $('rst').addEventListener('click', () => load());
 $('prog').addEventListener('change', e => { prog = e.target.value; sw = 0; btn = 0; syncSwitches(); load(); });
 $('ver').addEventListener('change', e => switchVersion(e.target.value));
+$('openLive').addEventListener('click', () => openLive());
+$('chipBtn').addEventListener('click', () => openLive('soc'));
+$('chipBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLive('soc'); } });
+$('lvClose').addEventListener('click', closeLive);
+$('live').addEventListener('keydown', e => { if (e.key === 'Escape') { if (LV.sel) closeInsp(); else closeLive(); } });
+$('lvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { closeInsp(); mountTab(b.dataset.t); } });
+$('lvRun').addEventListener('click', () => { $('run').click(); syncLiveCtl(); });
+$('lvSpd').innerHTML = $('spd').innerHTML;
+$('lvSpd').addEventListener('change', e => { $('spd').value = e.target.value; $('spd').dispatchEvent(new Event('change')); });
+$('lvS1').addEventListener('click', () => $('s1').click());
+$('lvSi').addEventListener('click', () => $('si').click());
+$('lvZi').addEventListener('click', () => { const G = LV.cur; if (!G) return; LV.zoom = Math.min(2, (parseFloat(G.svg.style.width) / G.svg.viewBox.baseVal.width) * 1.25); applyZoom(); });
+$('lvZo').addEventListener('click', () => { const G = LV.cur; if (!G) return; LV.zoom = Math.max(0.2, (parseFloat(G.svg.style.width) / G.svg.viewBox.baseVal.width) / 1.25); applyZoom(); });
+$('lvZ').addEventListener('click', () => { LV.zoom = null; applyZoom(); });
+addEventListener('resize', () => LV.open && applyZoom());
+$('lvPaper').addEventListener('click', e => { const p = pickAt(e); if (p) openInsp(p.g); });
+$('lvPaper').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const G = LV.cur; if (G) G.svg.style.cursor = pickAt(e) ? 'pointer' : ''; });
+$('lvInspX').addEventListener('click', closeInsp);
 $('spec').innerHTML = `<thead><tr><th></th><th>v1.0</th><th>v2.1</th></tr></thead><tbody>${SPEC.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody>`;
 $('clk').addEventListener('change', e => { F = +e.target.value * 1e6; load(); });
 $('spd').addEventListener('change', e => { speed = +e.target.value; owed = 0; });
@@ -1105,9 +1436,9 @@ async function switchVersion(v) {
   }
   M = MODS[v];
   readProbes();
-  if (v === 'v1' && ['dma', 'dbg', 'spm', 'i2c', 'pwm', 'wdt'].includes(selBlock)) selBlock = 'core';
-  buildDiagram();
+  closeInsp();
   load();
+  if (LV.open) mountTab(LV.tab);
 }
 const [hv, hp] = (location.hash || '').slice(1).split('/');
 if (VERS[hv]) ver = hv;

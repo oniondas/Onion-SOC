@@ -11,7 +11,7 @@ V1TAG="${V1TAG:-v1.0}"
 # v1 sources: the tagged v1 tree, unmodified
 if [ -z "${UI_ONLY:-}" ]; then
   rm -rf "$B/v1src"; mkdir -p "$B/v1src"
-  git -C "$ROOT" archive "$V1TAG" rtl sw scripts | tar x -C "$B/v1src"
+  git -C "$ROOT" archive "$V1TAG" rtl sw scripts docs/figures | tar x -C "$B/v1src"
 fi
 
 build_chip() {   # build_chip <v1|v2> <rtl tree> <march> <demos...>
@@ -66,6 +66,12 @@ src = {d: (web / "fw" / f"{d}.c").read_text() for d in ["chaser", "buttons", "fi
 html = (web / "ui" / "index.template.html").read_text()
 for ver in ["v1", "v2"]:
     html = html.replace(f"/*@@SIM_{ver}@@*/", (b / ver / "onion_sim.js").read_text())
+def svg(path):                                   # the figure itself, without any XML prologue
+    t = path.read_text()
+    return t[t.index("<svg"):]
+figs = {ver: {n: svg(root / "docs" / "figures" / f"{n}.svg") for n in ["soc_top", "core_pipeline", "fsm_all"]}
+        for ver, root in [("v2", web.parent), ("v1", b / "v1src")]}
+html = html.replace("/*@@FIGS@@*/", "const FIGS = " + json.dumps(figs).replace("</", "<\\/") + ";")
 html = html.replace("/*@@FW@@*/", "const FWDATA = " + json.dumps(fw) + ";\nconst FWSRC = " + json.dumps(src) + ";")
 open(out, "w").write(html)
 print(out, len(html) // 1024, "KB")

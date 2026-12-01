@@ -24,6 +24,9 @@ core   take_trap          core    u_core          take_trap
 core   redir_q            core    u_core          redir_q          v2
 core   sleep_q (WFI)      core    u_core          sleep_q          v2
 core   halted_q (debug)   core    u_core          halted_q         v2
+core   mem_redirect       core    u_core          mem_redirect
+core   mret_take          core    u_core          mret_take
+core   id_redirect        core    u_core          id_redirect      v2
 csr    mstatus.MIE        csr     u_core.u_csr    mie_bit
 csr    mstatus.MPIE       csr     u_core.u_csr    mpie_bit
 csr    mie                csr     u_core.u_csr    mie_q
@@ -67,6 +70,14 @@ _bus   s_rvalid           soc_top -               s_rvalid
 _bus   s_rready           soc_top -               s_rready
 _bus   s_wvalid           soc_top -               s_wvalid
 _bus   s_wready           soc_top -               s_wready
+
+# ---- state machines (for the live state-machine figure)
+_fsm   divider state      mdu     u_core.u_mdu    state
+_fsm   xbar busy          axil_xbar  u_xbar       busy_q
+_fsm   xbar write         axil_xbar  u_xbar       wr_q
+_fsm   bridge state       axil_reg_bridge  g_bridge[*].u_br  state
+_fsm   accel issuing      mac_accel  u_acc        issuing
+_fsm   TAP state          jtag_dtm   u_dtm        st               v2
 
 # ---- interrupt lines
 _irq   irq_mtip           soc_top -               irq_mtip

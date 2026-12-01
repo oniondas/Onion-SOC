@@ -28,10 +28,33 @@ def entries(path, ver):
         if vers != "both" and vers != ver:
             continue
         inst = "" if inst == "-" else inst
-        flat = "soc_top__DOT__" + "".join(p + "__DOT__" for p in inst.split(".") if p) + var
-        pid = (inst.replace(".", "_") or "top") + "__" + var
+        flat = "soc_top__DOT__" + "".join(_seg(p) + "__DOT__" for p in inst.split(".") if p) + var
+        pid = (re.sub(r"\W", "_", inst.replace("[*]", "")) or "top") + "__" + var
         out.append(dict(group=group, label=label, module=module, inst=inst, var=var, flat=flat, id=pid,
                         path=(inst + "." if inst else "") + var))
+    return out
+
+
+def _seg(p):
+    # generate-loop instance: g_bridge[3] -> g_bridge__BRA__3__KET__ (Verilator's flat name)
+    return re.sub(r"\[(\w+|\*)\]", r"__BRA__\1__KET__", p)
+
+
+def expand(es, decls):
+    """g_bridge[*].u_br: one probe per instance that exists in the compiled model."""
+    out = []
+    for e in es:
+        if "__BRA__*__KET__" not in e["flat"]:
+            out.append(e)
+            continue
+        pat = re.compile("^" + re.escape(e["flat"]).replace(r"\*", r"(\d+)") + "$")
+        idx = sorted(int(m.group(1)) for m in (pat.match(n) for n in decls) if m)
+        if not idx:
+            out.append(e)          # reported as missing below
+            continue
+        for i in idx:
+            out.append(dict(e, flat=e["flat"].replace("*", str(i)), label=f'{e["label"]} [{i}]',
+                            path=e["path"].replace("*", str(i)), idx=i, base=e["id"], id=f'{e["id"]}_{i}'))
     return out
 
 
@@ -63,7 +86,7 @@ def hdr(ver, src, rooth, dst):
         else:
             w = int(msb) + 1 if msb is not None else {"CData": 8, "SData": 16, "IData": 32, "QData": 64}.get(typ, 0)
             decls[name] = dict(kind="wide" if typ.startswith("VlWide") else "int", words=int(nw or 0), width=w, n=1)
-    es = entries(src, ver)
+    es = expand(entries(src, ver), decls)
     missing = [e["flat"] for e in es if e["flat"] not in decls]
     if missing:
         sys.exit("probe not found in the Verilated model (check name / public_flat_rd):\n  " + "\n  ".join(missing))
@@ -102,6 +125,18 @@ def hdr(ver, src, rooth, dst):
         d = decls[e["flat"]]
         L.append(f"#define P_{e['id']}(r) ((r)->{e['flat']})")
         L.append(f"#define PW_{e['id']} {d['width']}")
+    # instance arrays (g_bridge[*]): count and indexed reader
+    arrays = {}
+    for e in es:
+        if "base" in e:
+            arrays.setdefault(e["base"], []).append(e)
+    for base, lst in arrays.items():
+        L.append(f"#define PN_{base} {len(lst)}")
+        L.append(f"static inline uint32_t PA_{base}(Vsoc_top___024root *r, int i) {{")
+        L.append("  switch (i) {")
+        for e in lst:
+            L.append(f"    case {e['idx']}: return r->{e['flat']};")
+        L.append("  }\n  return 0;\n}")
     open(dst, "w").write("\n".join(L) + "\n")
 
 

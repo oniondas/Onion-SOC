@@ -9,7 +9,7 @@ unmodified by Verilator to C++ and by Emscripten to WebAssembly, and clocked cyc
 | Part | Where it comes from |
 |---|---|
 | CPU, caches, bus, peripherals, accelerator, DMA, debug | `rtl/` unchanged (`rtl/files.f`), Verilator 5.020 |
-| Block diagram, inspector, scope probe lanes | read-only probes listed in `sim/probes.txt`; `sim/gen_probes.py` turns them into a Verilator `public_flat_rd` config and a C++ table. No RTL edits |
+| Live view, inspector, scope probe lanes | read-only probes listed in `sim/probes.txt`; `sim/gen_probes.py` turns them into a Verilator `public_flat_rd` config and a C++ table. No RTL edits |
 | Activity counters (stage occupancy, stalls, cache hits, AXI handshakes, interrupts) | `count_activity()` in `sim/board.cpp`, sampled every clock cycle |
 | LEDs, 7-seg, switches, buttons, USB-UART (115200 8N1, own baud clock), 2-ch 12-bit SPI DAC, v2: RGB LED on PWM, I2C EEPROM | `sim/board.cpp`, touches only `soc_top` pins |
 | Firmware loading | RTL's own `$readmemh` back door (`+sram=`), same as `tb/verilator` |
@@ -18,20 +18,28 @@ unmodified by Verilator to C++ and by Emscripten to WebAssembly, and clocked cyc
 Board pin map: `gpio_o[7:0]` LEDs, `gpio_o[15:8]` / `[23:16]` 7-segment HEX0 / HEX1,
 `gpio_i[15:8]` switches, `gpio_i[17:16]` buttons, `gpio_i[0]` boot strap tied low.
 
-## Live block diagram
-Every mark on it comes from the running RTL:
-- **Pipeline stages**: the valid bit, PC and instruction of `d_q`, `e_q`, `m_q`, `w_q` (slice offsets
-  are taken from Verilator's own declaration widths, so they follow each version's struct layout);
-  bars are the share of cycles each stage held a valid instruction; stall labels are `g_stall`,
-  `ld_use`, `mdu_stall`.
-- **Caches**: hit rate from instructions delivered (`ic_valid`) vs refills (I-cache state entering
-  `S_AR`), and D-cache accesses (`dc_req && !dc_stall`) vs fills (state entering `S_FILL_AR`).
-- **Bus**: every `ARVALID & ARREADY` / `AWVALID & AWREADY` on a crossbar master port is logged with
-  its cycle, address and burst length; the page decodes the address with the `soc_top` map and
-  draws one dot per handshake, in cycle order. Slave boxes count data beats on the slave side.
-- **Interrupts**: each line's rising edges and cycles high.
-- **Inspector**: click a block to read its registers (CSRs, register file, FIFO levels, state
-  machines, DMA channels...) with the RTL path of each.
+## Inside the chip, live
+**Show chip live** (or a click on the chip) opens the project's own figures from `docs/figures/`
+(`soc_top.svg`, `core_pipeline.svg`, `fsm_all.svg`; the v1 chip gets the ones from tag `v1.0`), unchanged.
+The page finds the blocks and wires in each figure by their titles, labels and where the wires end,
+and lays highlights over them. Every highlight comes from the running RTL:
+- **SoC**: one dot per `ARVALID & ARREADY` / `AWVALID & AWREADY` on a crossbar master port, logged
+  with its cycle, address and burst length, drawn from that master to the slave the `soc_top` address
+  map decodes it to, in cycle order. Blocks are tinted by what they did since the last screen update
+  (instructions retired, cache refills, data beats on each slave port); interrupt lines light while high.
+- **Core pipeline**: the valid bit, PC and instruction of `d_q`, `e_q`, `m_q`, `w_q` (slice offsets
+  from Verilator's own declaration widths, so they follow each version's struct layout), the EX unit
+  the EX instruction uses, forwarding picked with `core.sv`'s rule (MEM result unless a load or a
+  multiply, else WB), `id_redirect`, `redir_q`, `mem_redirect`, cache misses and the stall cause.
+  This view is one clock cycle, with no afterglow: slow the clock or use **+1 clock** to follow it.
+- **State machines**: `track_fsms()` in `sim/board.cpp` reads every FSM's state register each
+  cycle (I$, D$, DMA, divider, crossbar, the bus bridges, UART RX/TX, SPI, I2C, MAC, JTAG TAP,
+  interrupt controller) and keeps a mask of the states each one passed through. The state it holds
+  now is marked, the ones it passed through since the last screen update are shaded. Two are not
+  single registers in the RTL and are derived: the trap state (from `take_trap` and `mret_take`)
+  and the pipeline-control cause (the highest-priority stall/flush signal active, in `core.sv`'s order).
+- **Inspector**: tap a block to read its registers (CSRs, register file, FIFO levels, state
+  machines, DMA channels...) with the RTL path of each, and the last 14 cycles of the pipeline.
 
 ## Programs
 - `chaser.c`: LED chaser stepped by the machine-timer interrupt, absolute deadlines.

@@ -162,6 +162,56 @@ std::vector<uint32_t> txn; uint32_t txn_drop = 0;
 const int HIST = 64, HW = 12;
 uint32_t hist[HIST * HW]; uint32_t hist_n = 0; int hist_on = 0;
 
+// State machines for the live state-machine figure: the state each FSM holds now, and
+// a bitmask of every state it passed through since the page last looked (sim_fsm_clear).
+enum { F_TRAP, F_PIPE, F_DIV, F_IC, F_DC, F_DMA, F_TAP, F_XRD, F_XWR, F_BR, F_URX, F_UTX, F_SPI, F_I2C, F_ACC, F_INTC, F_N };
+uint32_t fsm_buf[2 * F_N + 1];               // F_N+1 "now" words (the last: active bridge), then F_N "seen" masks
+uint32_t *const fsm_now = fsm_buf, *const fsm_seen = fsm_buf + F_N + 1;
+uint32_t in_handler = 0;
+
+inline void fsm_set(int f, uint32_t st) { fsm_now[f] = st; fsm_seen[f] |= 1u << (st & 31); }
+
+inline void track_fsms(uint32_t gst, uint32_t md, uint32_t lu) {
+    auto *r = top->rootp;
+    // trap: RUN until a trap is taken, HANDLER until MRET leaves it (csr.sv has no state register for this;
+    // it is the pair of events that moves pc to mtvec and back to mepc)
+    if (P_u_core__take_trap(r) & 1) in_handler = 1;
+    else if (P_u_core__mret_take(r) & 1) in_handler = 0;
+    fsm_set(F_TRAP, in_handler);
+    // pipeline control, in the stall/flush priority of core.sv: the highest cause active this cycle
+#if ONION_V2
+    const uint32_t exr = P_u_core__redir_q(r) & 1;
+#else
+    const uint32_t exr = (P_u_core__mispredict(r) | P_u_core__take_trap(r) | P_u_core__mret_take(r)) & 1;
+#endif
+    const uint32_t ics = P_u_icache__state(r);
+    fsm_set(F_PIPE, gst ? 1 : (P_u_core__mem_redirect(r) & 1) ? 2 : exr ? 3 : md ? 4 : lu ? 5 : ics ? 6 : 0);
+    fsm_set(F_DIV, P_u_core_u_mdu__state(r));
+    fsm_set(F_IC, ics);
+    fsm_set(F_DC, P_u_dcache__state(r));
+#if ONION_V2
+    fsm_set(F_DMA, P_u_dma__state(r));
+    fsm_set(F_TAP, P_u_dtm__st(r));
+    fsm_set(F_I2C, P_u_i2c__state(r));
+#endif
+    const uint32_t xb_busy = P_u_xbar__busy_q(r) & 1, xb_wr = P_u_xbar__wr_q(r) & 1;
+    fsm_set(F_XRD, xb_busy && !xb_wr);
+    fsm_set(F_XWR, xb_busy && xb_wr);
+    uint32_t bst = 0;
+    for (int i = 0; i < PN_g_bridge_u_br__state; i++) {
+        const uint32_t st = PA_g_bridge_u_br__state(r, i);
+        if (st) { bst = st; fsm_now[F_N] = i; break; }
+    }
+    fsm_set(F_BR, bst);
+    fsm_set(F_URX, P_u_uart__rst_q(r));
+    fsm_set(F_UTX, P_u_uart__tx_busy(r) & 1);
+    fsm_set(F_SPI, P_u_spi__busy_q(r) & 1);
+    const uint32_t ab = P_u_acc__busy_q(r) & 1;
+    fsm_set(F_ACC, ab ? ((P_u_acc__issuing(r) & 1) ? 1 : 2) : (P_u_acc__done_q(r) & 1) ? 3 : 0);
+    const uint32_t pend = P_u_intc__pend_q(r), en = P_u_intc__en_q(r);
+    fsm_set(F_INTC, (pend & en) ? 2 : pend ? 1 : 0);
+}
+
 inline uint32_t probe_word() {
     auto *r = top->rootp;
     uint32_t w = 0;
@@ -256,6 +306,7 @@ inline void count_activity() {
     if (irq | prev_irq)
         for (int k = 0; k < 12; k++) { act[A_IRQH + k] += (irq >> k) & 1; act[A_IRQE + k] += ((irq & ~prev_irq) >> k) & 1; }
     prev_irq = irq;
+    track_fsms(gst, md, lu);
     // pipeline history (only while the page shows it)
     if (hist_on) {
         uint32_t *h = &hist[(hist_n % HIST) * HW];
@@ -448,6 +499,8 @@ uint32_t sim_wdt_en() { return 0; }
 // ---- live block diagram / inspector
 uint32_t sim_version() { return ONION_V2 ? 2 : 1; }
 uint32_t *sim_act_ptr() { return act; }
+uint32_t *sim_fsm_ptr() { return fsm_buf; }
+void sim_fsm_clear() { for (int f = 0; f < F_N; f++) fsm_seen[f] = 1u << (fsm_now[f] & 31); }
 void sim_act_clear() { memset(act, 0, sizeof act); txn.clear(); txn_drop = 0; }
 uint32_t *sim_txn_ptr() { return txn.data(); }
 uint32_t sim_txn_len() { return (uint32_t)txn.size(); }
