@@ -26,7 +26,10 @@
 // v1 did 4 separate single-beat transactions each way (≈ 3 cycles per word).
 // Uncached (0x2xxx_xxxx): one single-beat read or write (LEN = 0), result in
 // `unc_rdata`.
-// FENCE.I flush: scan all 256 lines, write back the dirty ones, clear dirty.
+// FENCE.I flush (v2): a 256-bit priority encoder over valid&dirty jumps from one
+// dirty line to the next, so the flush costs ~11 cycles per DIRTY line instead of
+// a 512-cycle scan of all 256 lines; then every line is invalidated at once, so
+// data a DMA wrote to SRAM is re-fetched instead of served stale.
 // =============================================================================
 module dcache
 (
@@ -83,6 +86,16 @@ module dcache
 
   // FSM registers
   logic [7:0]   line_idx;     // line being written back / filled
+  // flush: lowest-numbered valid & dirty line
+  logic [255:0] fl_dv;
+  logic         fl_any;
+  logic [7:0]   fl_next;
+  assign fl_dv  = valid_q & dirty_q;
+  assign fl_any = |fl_dv;
+  always_comb begin
+    fl_next = 8'd0;
+    for (int i = 255; i >= 0; i--) if (fl_dv[i]) fl_next = 8'(i);
+  end
   logic [19:0]  wb_tag;       // tag of victim being written back
   logic [1:0]   word_q;
   logic         flushing;     // write-back was started by the flush scan
@@ -223,7 +236,7 @@ module dcache
       unique case (state)
         S_IDLE: begin
           if (flush && !flush_done) begin
-            line_idx <= 8'd0;
+            line_idx <= fl_next;
             flushing <= 1'b1;
             state    <= S_FL_RD;
           end else if (req && cacheable && !hit) begin
@@ -299,13 +312,14 @@ module dcache
             wb_tag <= tag_rd;
             word_q <= 2'd0;
             state  <= S_WB_RD;
-          end else if (line_idx == 8'd255) begin
+          end else if (fl_any) begin
+            line_idx <= fl_next;               // jump straight to the next dirty line
+            state    <= S_FL_RD;
+          end else begin
+            valid_q    <= '0;                  // nothing dirty left: invalidate all
             flushing   <= 1'b0;
             flush_done <= 1'b1;
             state      <= S_IDLE;
-          end else begin
-            line_idx <= line_idx + 8'd1;
-            state    <= S_FL_RD;
           end
         end
         default: state <= S_IDLE;

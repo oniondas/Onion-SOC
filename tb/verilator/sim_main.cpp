@@ -7,9 +7,14 @@
 //   * SPI MOSI looped back to MISO (loop-back test of the SPI master)
 //   * GPIO inputs = GPIO outputs rotated by 8 (loop-back for the demo),
 //     except bit 0 which comes from +gpio0 (boot-mode strap, default 0)
+//   * I2C: wired-AND SCL/SDA with a 24C02-style EEPROM target at address 0x50
+//     (v2; same behaviour as model/i2c_model.py MemTarget, no clock stretching)
+//   * PWM: counts high cycles of pwm_o[0]/pwm_n_o[0] and any cycle where both
+//     pins of channel 0 are active ("shoot-through"); printed at exit (v2)
 //   * +leds: print gpio_o[7:0] as a row of LEDs whenever it changes
 //   * +wave (build with TRACE=1): dump every signal to +wave_file (default wave.vcd/.fst)
 // Exit status: 0 on EXIT code 0, 1 otherwise / timeout.
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -29,6 +34,58 @@
 #if VM_COVERAGE
 #include "verilated_cov.h"
 #endif
+
+// ---- bit-level I2C EEPROM target (24C02-like): ptr write, auto-increment read
+struct I2cEeprom {
+    uint8_t mem[256];
+    int addr = 0x50;
+    int mode = 0;          // 0 idle, 1 rx, 2 ack_out, 3 tx, 4 ack_in
+    int cnt = 0, sh = 0, byte = 0, ack_in = 1;
+    bool first = true, reading = false, next_tx = false, sda_low = false;
+    uint8_t ptr = 0;
+    int pscl = 1, psda = 1;
+    long bytes_rx = 0, bytes_tx = 0;
+    I2cEeprom() { for (int i = 0; i < 256; i++) mem[i] = (uint8_t)(i * 7 + 3); }
+    void tx_bit() { sda_low = !((byte >> (7 - cnt)) & 1); }
+    void step(int scl, int sda) {
+        if (scl && pscl && psda != sda) {                       // START / STOP
+            sda_low = false;
+            if (!sda) { mode = 1; cnt = 0; sh = 0; first = true; }
+            else mode = 0;
+        } else if (scl && !pscl) {                              // rising: sample
+            if (mode == 1) { sh = ((sh << 1) | sda) & 0xFF; cnt++; }
+            else if (mode == 4) ack_in = sda;
+        } else if (pscl && !scl) {                              // falling: drive
+            if (mode == 1 && cnt == 8) {
+                bool ok;
+                if (first) {                    // address byte
+                    ok = (sh >> 1) == addr;
+                    first = false;
+                    reading = sh & 1;
+                    next_tx = ok && reading;
+                    ptr_next = ok && !reading;  // a write frame starts with the pointer
+                } else {                        // data byte of a write frame
+                    ok = !reading;
+                    if (ptr_next) { ptr = (uint8_t)sh; ptr_next = false; }
+                    else { mem[ptr++] = (uint8_t)sh; bytes_rx++; }
+                    next_tx = false;
+                }
+                sda_low = ok; mode = ok ? 2 : 0;
+            } else if (mode == 2) {
+                sda_low = false; cnt = 0; sh = 0;
+                if (next_tx) { byte = mem[ptr++]; bytes_tx++; mode = 3; tx_bit(); }
+                else mode = 1;
+            } else if (mode == 3) {
+                if (++cnt < 8) tx_bit(); else { sda_low = false; mode = 4; }
+            } else if (mode == 4) {
+                if (ack_in == 0) { byte = mem[ptr++]; bytes_tx++; cnt = 0; mode = 3; tx_bit(); }
+                else mode = 0;
+            }
+        }
+        pscl = scl; psda = sda;
+    }
+    bool ptr_next = false;
+};
 
 static long plusarg_long(VerilatedContext *ctx, const char *name, long dflt) {
     const char *m = ctx->commandArgsPlusMatch(name);
@@ -90,6 +147,15 @@ int main(int argc, char **argv) {
     top->uart_rx_i = 1;
     top->gpio_i = 0;
     top->spi_miso_i = 0;
+    top->i2c_scl_i = 1;
+    top->i2c_sda_i = 1;
+    I2cEeprom eep;
+    // PWM ch0: widths of high-side pulses, low-side pulses and of the gaps where
+    // neither pin is active (dead time); any overlap counts. The first and last
+    // pulse of each kind are cut by enable/disable and are dropped in the report.
+    long pwm_both = 0, ph_len = 0, pl_len = 0, gap_len = 0;
+    std::vector<long> ph_w, pl_w, gap_w;
+    int  prev_p = 0, prev_n = 0;
 
     // UART TX decoder state
     int  u_state = 0;          // 0 idle, 1 receiving
@@ -118,6 +184,22 @@ int main(int argc, char **argv) {
             top->uart_rx_i = 1;
         }
         top->spi_miso_i = top->spi_mosi_o;
+        {   // I2C wired-AND: chip pulls low via *_oe, the EEPROM via sda_low
+            int scl = !top->i2c_scl_oe;
+            int sda = !top->i2c_sda_oe && !eep.sda_low;
+            top->i2c_scl_i = scl;
+            top->i2c_sda_i = sda;
+            eep.step(scl, sda);
+        }
+        {
+            int p = top->pwm_o & 1, n = top->pwm_n_o & 1;
+            pwm_both += p & n;
+            if (p) ph_len++; else if (prev_p) { ph_w.push_back(ph_len); ph_len = 0; }
+            if (n) pl_len++; else if (prev_n) { pl_w.push_back(pl_len); pl_len = 0; }
+            if (!p && !n) gap_len++;
+            else if (gap_len) { if (!ph_w.empty()) gap_w.push_back(gap_len); gap_len = 0; }
+            prev_p = p; prev_n = n;
+        }
         uint32_t go = top->gpio_o;
         top->gpio_i = (((go << 8) | (go >> 24)) & ~1u) | (gpio0 & 1);
 
@@ -162,6 +244,18 @@ int main(int argc, char **argv) {
         if (exit_at >= 0 && cyc >= exit_at + 4) break;
     }
     if (exit_at < 0) printf("\n[tb] TIMEOUT after %ld cycles\n", cyc);
+    printf("[tb] i2c eeprom: %ld bytes written, %ld bytes read\n", eep.bytes_rx, eep.bytes_tx);
+    auto rng = [](const std::vector<long> &v, long &mn, long &mx) {
+        mn = 1L << 40; mx = 0;
+        for (size_t i = 1; i + 1 < v.size(); i++) { mn = std::min(mn, v[i]); mx = std::max(mx, v[i]); }
+        return v.size() > 2 ? (long)v.size() - 2 : 0L;
+    };
+    if (ph_w.size() > 2) {
+        long a0, a1, b0, b1, g0, g1;
+        long na = rng(ph_w, a0, a1), nb = rng(pl_w, b0, b1), ng = rng(gap_w, g0, g1);
+        printf("[tb] pwm ch0 (interior pulses): %ld high %ld..%ld clk, %ld low-side %ld..%ld clk, "
+               "%ld dead gaps %ld..%ld clk, overlap %ld clk\n", na, a0, a1, nb, b0, b1, ng, g0, g1, pwm_both);
+    }
     top->final();
 #if VM_TRACE
     if (tfp) tfp->close();

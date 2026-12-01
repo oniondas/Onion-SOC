@@ -51,6 +51,10 @@
 #define IRQ_SRC_GPIO  2
 #define IRQ_SRC_SPI   3
 #define IRQ_SRC_ACC   4
+#define IRQ_SRC_I2C   5
+#define IRQ_SRC_PWM   6
+#define IRQ_SRC_WDT   7
+#define IRQ_SRC_DMA   8
 
 #define ACC_BASE      0x20005000u
 #define ACC_CTRL      REG32(ACC_BASE + 0x000)
@@ -69,6 +73,61 @@
 #define ACC_CTRL_RELU  (1u << 3)
 #define ACC_ST_BUSY    (1u << 0)
 #define ACC_ST_DONE    (1u << 1)
+
+// ---- v2 blocks (docs/v2/i2c.md, pwm.md, wdt.md, dma.md)
+#define I2C_BASE      0x20006000u
+#define I2C_PRESCALE  REG32(I2C_BASE + 0x00)
+#define I2C_CTRL      REG32(I2C_BASE + 0x04)
+#define I2C_TXDATA    REG32(I2C_BASE + 0x08)
+#define I2C_CMD       REG32(I2C_BASE + 0x0C)
+#define I2C_STATUS    REG32(I2C_BASE + 0x10)
+#define I2C_RXDATA    REG32(I2C_BASE + 0x14)
+#define I2C_CMD_STA   (1u << 0)
+#define I2C_CMD_WR    (1u << 1)
+#define I2C_CMD_RD    (1u << 2)
+#define I2C_CMD_STO   (1u << 3)
+#define I2C_CMD_NACK  (1u << 4)
+#define I2C_ST_BUSY   (1u << 0)
+#define I2C_ST_RXACK  (1u << 1)
+#define I2C_ST_AL     (1u << 2)
+#define I2C_ST_DONE   (1u << 3)
+
+#define PWM_BASE      0x20007000u
+#define PWM_CTRL      REG32(PWM_BASE + 0x00)
+#define PWM_PRESC     REG32(PWM_BASE + 0x04)
+#define PWM_TOP       REG32(PWM_BASE + 0x08)
+#define PWM_COUNT     REG32(PWM_BASE + 0x0C)
+#define PWM_STATUS    REG32(PWM_BASE + 0x10)
+#define PWM_DEADTIME  REG32(PWM_BASE + 0x14)
+#define PWM_CHCTRL    REG32(PWM_BASE + 0x18)
+#define PWM_CMP(i)    REG32(PWM_BASE + 0x20 + 4 * (i))
+
+#define WDT_BASE      0x20008000u
+#define WDT_CTRL      REG32(WDT_BASE + 0x00)
+#define WDT_LOAD      REG32(WDT_BASE + 0x04)
+#define WDT_WINDOW    REG32(WDT_BASE + 0x08)
+#define WDT_WARN      REG32(WDT_BASE + 0x0C)
+#define WDT_KICK      REG32(WDT_BASE + 0x10)
+#define WDT_COUNT     REG32(WDT_BASE + 0x14)
+#define WDT_STATUS    REG32(WDT_BASE + 0x18)
+#define WDT_KEY       0xC0FFEE00u
+
+#define DMA_BASE      0x20009000u
+#define DMA_CTRL(c)   REG32(DMA_BASE + 0x20 * (c) + 0x00)
+#define DMA_SRC(c)    REG32(DMA_BASE + 0x20 * (c) + 0x04)
+#define DMA_DST(c)    REG32(DMA_BASE + 0x20 * (c) + 0x08)
+#define DMA_COUNT(c)  REG32(DMA_BASE + 0x20 * (c) + 0x0C)
+#define DMA_STATUS(c) REG32(DMA_BASE + 0x20 * (c) + 0x10)
+#define DMA_START     (1u << 0)
+#define DMA_IRQ       (1u << 1)
+#define DMA_SSIZE(s)  ((uint32_t)(s) << 2)
+#define DMA_DSIZE(s)  ((uint32_t)(s) << 4)
+#define DMA_SINC      (1u << 6)
+#define DMA_DINC      (1u << 7)
+#define DMA_SEXT      (1u << 8)
+#define DMA_ST_BUSY   (1u << 0)
+#define DMA_ST_DONE   (1u << 1)
+#define DMA_ST_ERR    (1u << 2)
 
 #define SIM_EXIT      REG32(0x2000F000u)
 #define SIM_PUTC      REG32(0x2000F004u)

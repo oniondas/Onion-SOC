@@ -94,6 +94,7 @@ class DCacheModel:
                     self.mem.write(base + 4 * w, self.data[idx][w])
                     self.bus.append(("W", base + 4 * w))
                 self.dirty[idx] = False
+            self.valid[idx] = False          # v2: flush also invalidates
 
 
 class ICacheModel:

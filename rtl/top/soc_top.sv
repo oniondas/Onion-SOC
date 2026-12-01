@@ -1,18 +1,21 @@
 // =============================================================================
-// soc_top.sv — OnionSoC v1 top level
+// soc_top.sv — OnionSoC top level (v2: + I2C, PWM, watchdog, DMA)
 // -----------------------------------------------------------------------------
 //            ┌──────────── core (RV32IM, 5-stage) ────────────┐
 //            │   I-cache 4 KB            D-cache 4 KB (WB)    │
 //            └──────┬─────────────────────────┬───────────────┘
 //                   │ M1 (AXI-Lite)           │ M0 (AXI-Lite)
-//            ┌──────┴─────────────────────────┴───────┐
-//            │        axil_xbar (RR arbiter + decoder) │
+//            ┌──────┴─────────────────────────┴───────┐   M2 (AXI4)
+//            │        axil_xbar (RR arbiter + decoder) │◄──── DMA
 //            └─┬────┬────┬────┬────┬────┬────┬────┬───┘
-//             ROM SRAM UART GPIO TMR  SPI INTC ACC SIM
+//             ROM SRAM UART GPIO TMR  SPI INTC ACC SIM  I2C PWM WDT DMA-regs
 //
 // Single clock domain. The external active-low reset is synchronised
 // (assert asynchronously-safe via 2 flops, de-assert synchronously) and then
 // used as a *synchronous* active-high reset everywhere inside.
+// v2: `por` (the synchronised pin) resets only the watchdog; everything else
+// uses rst = por | watchdog reset, so the watchdog's CAUSE survives its own
+// reset.
 // =============================================================================
 module soc_top #(
   parameter BOOTROM_FILE = "bootrom.hex"
@@ -31,15 +34,24 @@ module soc_top #(
   output logic        spi_mosi_o,
   input  logic        spi_miso_i,
   output logic        spi_cs_n_o,
+  // I2C (open drain: *_oe = 1 pulls the pad low)
+  input  logic        i2c_scl_i,
+  input  logic        i2c_sda_i,
+  output logic        i2c_scl_oe,
+  output logic        i2c_sda_oe,
+  // PWM
+  output logic [3:0]  pwm_o,
+  output logic [3:0]  pwm_n_o,
   // simulation control (unused in hardware)
   output logic        sim_exit_valid,
   output logic [30:0] sim_exit_code
 );
   // ------------------------------------------------------------ reset sync
-  logic rst_s1, rst;
+  logic rst_s1, por, rst, wdt_rst;
   always_ff @(posedge clk) begin
     rst_s1 <= ~rst_ni;
-    rst    <= rst_s1;
+    por    <= rst_s1;
+    rst    <= rst_s1 | wdt_rst;      // registered: no combinational reset path
   end
 
   // ------------------------------------------------------------ core + caches
@@ -62,9 +74,9 @@ module soc_top #(
     .sleep_o (core_sleep)
   );
 
-  localparam int NM = 2;
-  localparam int NS = 9;
-  // master 0 = D-cache, master 1 = I-cache
+  localparam int NM = 3;
+  localparam int NS = 13;
+  // master 0 = D-cache, master 1 = I-cache, master 2 = DMA
   logic [NM-1:0]    m_awvalid, m_awready, m_wvalid, m_wready, m_bvalid, m_bready;
   logic [NM-1:0]    m_arvalid, m_arready, m_rvalid, m_rready;
   logic [NM*32-1:0] m_awaddr, m_wdata, m_araddr, m_rdata;
@@ -111,6 +123,10 @@ module soc_top #(
 
   // ------------------------------------------------------------ interconnect
   localparam logic [NS*32-1:0] SLV_BASE = {
+    32'h2000_9000,   // 12 dma registers
+    32'h2000_8000,   // 11 wdt
+    32'h2000_7000,   // 10 pwm
+    32'h2000_6000,   // 9 i2c
     32'h2000_F000,   // 8 simctrl
     32'h2000_5000,   // 7 accel
     32'h2000_4000,   // 6 intc
@@ -122,7 +138,7 @@ module soc_top #(
     32'h0000_0000    // 0 rom
   };
   localparam logic [NS*32-1:0] SLV_MASK = {
-    {7{32'hFFFF_F000}},
+    {11{32'hFFFF_F000}},
     32'hFFFF_0000,   // sram 64 KB
     32'hFFFF_F000    // rom 4 KB
   };
@@ -175,7 +191,7 @@ module soc_top #(
                .reg_wdata(r_wdata[i*32 +: 32]), .reg_wstrb(r_wstrb[i*4 +: 4]),      \
                .reg_rdata(r_rdata[i*32 +: 32])
 
-  logic irq_uart, irq_gpio, irq_spi, irq_acc;
+  logic irq_uart, irq_gpio, irq_spi, irq_acc, irq_i2c, irq_pwm, irq_wdt, irq_dma;
 
   bootrom #(.INIT_FILE(BOOTROM_FILE)) u_rom (.clk, `SLV(0));
   sram    u_sram  (.clk, `SLV(1));
@@ -184,10 +200,25 @@ module soc_top #(
   timer   u_timer (.clk, .rst, `SLV(4), .mtip(irq_mtip), .msip(irq_msip), .mtime);
   spi     u_spi   (.clk, .rst, `SLV(5), .irq(irq_spi), .sck_o(spi_sck_o), .mosi_o(spi_mosi_o),
                    .miso_i(spi_miso_i), .cs_n_o(spi_cs_n_o));
-  intc #(.NSRC(8)) u_intc (.clk, .rst, `SLV(6),
-                   .src({3'b0, irq_acc, irq_spi, irq_gpio, irq_uart, 1'b0}), .meip(irq_meip));
+  intc #(.NSRC(9)) u_intc (.clk, .rst, `SLV(6),
+                   .src({irq_dma, irq_wdt, irq_pwm, irq_i2c, irq_acc, irq_spi, irq_gpio, irq_uart, 1'b0}),
+                   .meip(irq_meip));
   mac_accel u_acc (.clk, .rst, `SLV(7), .irq(irq_acc));
   simctrl u_sim   (.clk, .rst, `SLV(8), .exit_valid(sim_exit_valid), .exit_code(sim_exit_code));
+  i2c     u_i2c   (.clk, .rst, `SLV(9), .irq(irq_i2c), .scl_i(i2c_scl_i), .sda_i(i2c_sda_i),
+                   .scl_oe(i2c_scl_oe), .sda_oe(i2c_sda_oe));
+  pwm     u_pwm   (.clk, .rst, `SLV(10), .irq(irq_pwm), .pwm_o, .pwm_n_o);
+  wdt     u_wdt   (.clk, .rst(por), .halt(1'b0), `SLV(11), .irq(irq_wdt), .rst_o(wdt_rst));
+  dma     u_dma   (.clk, .rst, `SLV(12), .irq(irq_dma),
+    .m_awvalid (m_awvalid[2]), .m_awready (m_awready[2]), .m_awaddr (m_awaddr[95:64]),
+    .m_awlen   (m_awlen[23:16]), .m_awburst (m_awburst[5:4]),
+    .m_wvalid  (m_wvalid[2]),  .m_wready  (m_wready[2]),  .m_wdata  (m_wdata[95:64]),
+    .m_wstrb   (m_wstrb[11:8]), .m_wlast   (m_wlast[2]),
+    .m_bvalid  (m_bvalid[2]),  .m_bready  (m_bready[2]),  .m_bresp  (m_bresp[5:4]),
+    .m_arvalid (m_arvalid[2]), .m_arready (m_arready[2]), .m_araddr (m_araddr[95:64]),
+    .m_arlen   (m_arlen[23:16]), .m_arburst (m_arburst[5:4]),
+    .m_rvalid  (m_rvalid[2]),  .m_rready  (m_rready[2]),  .m_rdata  (m_rdata[95:64]),
+    .m_rresp   (m_rresp[5:4]), .m_rlast   (m_rlast[2]));
 
 `undef SLV
 endmodule

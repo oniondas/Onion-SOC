@@ -1,8 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796126406" />
-    <testcase name="golden_no_stretch" classname="test_i2c" file="/home/user/onion-soc/tb/cocotb/test_i2c.py" lineno="206" time="1.926548957824707" sim_time_ns="234140.001" ratio_time="121533.37710367386" />
-    <testcase name="golden_stretch" classname="test_i2c" file="/home/user/onion-soc/tb/cocotb/test_i2c.py" lineno="216" time="0.944481611251831" sim_time_ns="114590.00099999999" ratio_time="121325.8147483894" />
-    <testcase name="arbitration" classname="test_i2c" file="/home/user/onion-soc/tb/cocotb/test_i2c.py" lineno="224" time="0.026408672332763672" sim_time_ns="3410.0010000000475" ratio_time="129124.28754585522" />
+    <property name="random_seed" value="1796127843" />
+    <testcase name="golden_no_stretch" classname="test_i2c" file="/home/user/onion-soc/tb/cocotb/test_i2c.py" lineno="206" time="1.8969757556915283" sim_time_ns="234140.001" ratio_time="123428.0408157594" />
+    <testcase name="golden_stretch" classname="test_i2c" file="/home/user/onion-soc/tb/cocotb/test_i2c.py" lineno="216" time="0.9274425506591797" sim_time_ns="114590.00099999999" ratio_time="123554.82387405577" />
+    <testcase name="arbitration" classname="test_i2c" file="/home/user/onion-soc/tb/cocotb/test_i2c.py" lineno="224" time="0.026341676712036133" sim_time_ns="3410.0010000000475" ratio_time="129452.69343625107" />
   </testsuite>
 </testsuites>

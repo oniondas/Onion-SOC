@@ -42,6 +42,18 @@ m = re.search(r"speed-up : (\S+)x end-to-end, (\d+)x engine-only", p.stdout)
 if m:
     results["accel speed-up"] = f"{m.group(1)}x end-to-end, {m.group(2)}x engine"
 
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/v2demo")], capture_output=True)
+p = run("v2_periph", ["+sram=sw/v2demo/build/v2demo.hex", "+uart_div=4", "+max_cycles=8000000"])
+pw = re.search(r"pwm ch0 \(interior pulses\): (\d+) high (\d+)\.\.(\d+) clk, (\d+) low-side (\d+)\.\.(\d+) clk, "
+               r"(\d+) dead gaps (\d+)\.\.(\d+) clk, overlap (\d+)", p.stdout)
+pwm_ok = bool(pw) and pw.group(2, 3, 5, 6, 8, 9, 10) == ("27", "27", "67", "67", "3", "3", "0")
+i2c_ok = "i2c eeprom: 8 bytes written, 8 bytes read" in p.stdout
+v2ok = p.returncode == 0 and "V2 PERIPHERALS PASSED" in p.stdout and pwm_ok and i2c_ok
+fir = re.search(r"FIR speed-up: (\S+)x end-to-end with DMA", p.stdout)
+results["v2 peripherals"] = ("PASS" if v2ok else "FAIL") + \
+    f" (WDT x2 resets, I2C EEPROM, PWM pins {'ok' if pwm_ok else 'BAD'}, DMA; FIR {fir.group(1) if fir else '?'}x with DMA)"
+ok_all &= v2ok
+
 p = run("toggle", ["+sram=sw/cov/build/toggle.hex", "+uart_div=4", "+max_cycles=5000000"])
 results["toggle test"] = "PASS" if p.returncode == 0 and "TOGGLE TEST PASSED" in p.stdout else "FAIL"
 ok_all &= results["toggle test"] == "PASS"

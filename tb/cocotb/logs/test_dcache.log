@@ -3,22 +3,22 @@ Archive ar -rcs Vtop__ALL.a Vtop.o Vtop___024root__DepSet_h84412442__0.o Vtop___
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796125875
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796127746
      0.00ns INFO     cocotb.regression                  Found test test_dcache.lockstep
      0.00ns INFO     cocotb.regression                  Found test test_dcache.store_load_bypass
      0.00ns INFO     cocotb.regression                  running lockstep (1/2)
-641790.00ns INFO     cocotb.dcache                      hits=3748 misses=2070 writebacks=1053 bus=14001
-641790.00ns INFO     cocotb.regression                  lockstep passed
-641790.00ns INFO     cocotb.regression                  running store_load_bypass (2/2)
+561280.00ns INFO     cocotb.dcache                      hits=3392 misses=2426 writebacks=1053 bus=15425
+561280.00ns INFO     cocotb.regression                  lockstep passed
+561280.00ns INFO     cocotb.regression                  running store_load_bypass (2/2)
                                                           store hit immediately followed by a load of the same word (RAM read-first hazard).
-649040.00ns INFO     cocotb.regression                  store_load_bypass passed
-649040.00ns INFO     cocotb.regression                  ***************************************************************************************
+563430.00ns INFO     cocotb.regression                  store_load_bypass passed
+563430.00ns INFO     cocotb.regression                  ***************************************************************************************
                                                         ** TEST                           STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                         ***************************************************************************************
-                                                        ** test_dcache.lockstep            PASS      641790.00           8.11      79166.57  **
-                                                        ** test_dcache.store_load_bypass   PASS        7250.00           0.09      82156.39  **
+                                                        ** test_dcache.lockstep            PASS      561280.00           7.83      71708.87  **
+                                                        ** test_dcache.store_load_bypass   PASS        2150.00           0.03      78669.08  **
                                                         ***************************************************************************************
-                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0              649040.00           8.27      78526.90  **
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0              563430.00           7.92      71148.53  **
                                                         ***************************************************************************************
                                                         
 - :0: Verilog $finish

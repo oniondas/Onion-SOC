@@ -17,7 +17,9 @@
 //          fixed source → n single reads
 //   pack : element j moves from source byte offset ro to destination byte
 //          offset wo (see model), one element per clock, starting as soon as
-//          the beat holding its last byte has arrived (overlaps the read)
+//          the beat holding its last byte has arrived (overlaps the read), and
+//          each W beat leaves as soon as its word is complete (overlaps the
+//          write burst)
 //   write: incrementing destination → one INCR burst with byte strobes;
 //          fixed destination → n single writes
 // Channels alternate per block (round-robin), so neither can starve the other
@@ -182,7 +184,12 @@ module dma #(
   assign m_awlen   = 8'(wsp);
   logic [4:0] wbeat;           // wbuf word for the current W beat
   assign wbeat     = dinc ? wk : wt;
-  assign m_wvalid  = state == S_AW && !w_done;
+  // a W beat may go as soon as every element touching its word is packed
+  logic       w_avail;
+  logic [6:0] wo_next;
+  assign wo_next  = 7'(dst[1:0]) + 7'(pj) * 7'(dsz);
+  assign w_avail  = (pj == n_q) || (dinc ? (wo_next >= {wk + 5'd1, 2'b00}) : (pj > wt));
+  assign m_wvalid = state == S_AW && !w_done && w_avail;
   for (genvar b = 0; b < 4; b++) begin : g_wd
     assign m_wdata[8*b +: 8] = wbuf[{wbeat, 2'(b)}];
     assign m_wstrb[b]        = wsb[{wbeat, 2'(b)}];
@@ -213,7 +220,7 @@ module dma #(
       blk_err <= 1'b0;
     end else begin
       // packing runs alongside the read
-      if ((state == S_R || state == S_PACK) && pack_ok) begin
+      if ((state == S_R || state == S_PACK || state == S_AW) && pack_ok) begin
         for (int b = 0; b < 4; b++)
           if (3'(b) < dsz) begin
             wbuf[(wo + 7'(b)) & 7'h3F] <= cv[8*b +: 8];
@@ -243,7 +250,7 @@ module dma #(
           rk <= rk + 5'd1;
           if (m_rresp != 2'b00) blk_err <= 1'b1;
           if (m_rlast || !sinc)
-            state <= (!sinc && rk + 5'd1 < n_q) ? S_AR : S_PACK;
+            state <= (!sinc && rk + 5'd1 < n_q) ? S_AR : S_AW;   // pack continues in S_AW
         end
         S_PACK: if (pj == n_q) state <= S_AW;
         S_AW: begin
