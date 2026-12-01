@@ -936,6 +936,267 @@ def fsm_all():
     d.save(os.path.join(OUT, "fsm_all.svg"))
 
 
+# =============================================================================================
+def _soc_live(v):
+    """The whole chip in one figure, for the board's live view: the core pipeline (core.sv) with its
+    caches, the crossbar, the slave bridges and every slave, with each state machine's states written
+    inside its block (mono text). Same facts as soc_top, core_pipeline and fsm_all; v=1 draws v1.0."""
+    v2 = v == 2
+    W, H = 1800, 1335
+    d = Diagram(W, H, f"OnionSoC {'v2' if v2 else 'v1.0'} — the whole chip in one figure",
+                "core pipeline, caches, crossbar and every slave; the state names written in a block are that block's "
+                "state machine, named as in the RTL")
+    d.chip(14, 66, 1772, 1215, "")
+    d.text(1774, 1268, "soc_top", 12, anchor="end", weight=700, color=MUTED, halo=False, owner="grp")
+    d.group(24, 84, 1466, 760, "core" + (" (RV32IM + Zba/Zbb)" if v2 else " (RV32IM)"), pos="tr")
+
+    # ---- control lanes along the top (outermost = highest)
+    Y_IDR, Y_MEMR, Y_EXR, Y_FM, Y_FW, Y_IRQ = 100, 118, 136, 154, 172, 190
+    T, RH = 206, 484
+    RB = T + RH
+    dq, eq, mq, wq = (d.regbar(x, T, RH, n) for x, n in [(310, "d_q"), (575, "e_q"), (945, "m_q"), (1215, "w_q")])
+
+    # ---- IF
+    nm = d.mux(70, T + 10, 160, w=18)
+    pc = d.box(105, T + 65, 60, 50, "PC", kind="mem", size=12.5)
+    d.wire([nm.R(T + 90), pc.L(T + 90)])
+    d.wire([pc.R(T + 90), dq.L(T + 90)], label="pc", lpos=(285, T + 81, "middle"))
+    bp = d.box(110, T + 230, 170, 95, "BHT + BTB" + (" + RAS" if v2 else ""),
+               "256 × 2 b · 32 entries" + (" · 4" if v2 else "") + "\nlookup in IF, update in EX", size=12, sub_size=10)
+    d.wire([(200, T + 90), bp.T(200)])
+    p4 = d.op(240, T + 160, 12, "+4")
+    d.wire([(240, T + 90), p4.T(240)])
+    d.wire([p4.B(240), (240, T + 195), (36, T + 195), (36, T + 150), nm.L(T + 150)], label="pc + 4",
+           lpos=(150, T + 204, "middle"), lsize=9.5)
+    d.wire([bp.L(T + 285), (26, T + 285), (26, T + 100), nm.L(T + 100)], label="pred.\ntarget",
+           lpos=(62, T + 306, "middle"), lsize=9.5)
+    ic = d.box(80, T + 360, 200, 114, "I-cache", "4 KB, direct-mapped, 16 B lines\n" + (
+        "IDLE → AR (WRAP)\n→ R ×4 → REREAD" if v2 else "IDLE → AR → R\n(4 single beats) → REREAD"),
+        kind="mem", size=12, sub_size=9.5, mono_sub=False)
+    d.wire([(96, T + 90), ic.T(96)], label="addr_next", lpos=(101, T + 342, "start"), lsize=9.5)
+    d.wire([ic.R(T + 412), dq.L(T + 412)], label="instr", lpos=(295, T + 403, "middle"), lsize=9.5)
+
+    # ---- ID
+    if v2:
+        idr = d.box(345, T + 10, 195, 48, "ID redirect", "JAL: pc + imm · return: RAS top", new=True, size=12,
+                    sub_size=10)
+        d.wire([dq.R(T + 34), idr.L(T + 34)])
+    dec = d.box(345, T + 80, 195, 70, "decoder", ("RV32IM + Zba/Zbb" if v2 else "RV32IM") + "\ncontrol bundle, immediates",
+                size=12, sub_size=10)
+    rf = d.box(345, T + 270, 195, 140, "register file", "32 × 32, 2 read, 1 write\nWB → ID bypass" +
+               ("\n31 clock-gated words\ndebug register port" if v2 else ""), kind="mem", size=12, sub_size=10)
+    d.wire([dq.R(T + 115), dec.L(T + 115)])
+    d.wire([dec.B(440), rf.T(440)], label="rs1, rs2", lpos=(447, T + 210, "start"), lsize=9.5, bits=10, bpos=0.8)
+    d.wire([dec.R(T + 115), eq.L(T + 115)], label="ctrl", lpos=(557, T + 106, "middle"), lsize=9.5)
+    d.wire([rf.R(T + 319), eq.L(T + 319)], label="rs1v", lpos=(557, T + 310, "middle"), lsize=9.5)
+    d.wire([rf.R(T + 386), eq.L(T + 386)], label="rs2v", lpos=(557, T + 377, "middle"), lsize=9.5)
+
+    # ---- EX
+    ma = d.mux(618, T + 290, 54, w=16)
+    mb = d.mux(618, T + 357, 54, w=16)
+    d.wire([eq.R(T + 319), ma.L(T + 319)])
+    d.wire([eq.R(T + 386), mb.L(T + 386)])
+    units = [("CSR + trap", "RUN ⇄ HANDLER", False, "ctl"), ("branch unit", "compare · mispredict", False, "ctl"),
+             ("ALU", "shared adder, shifter", False, "blk")]
+    if v2:
+        units += [("BMU (Zba/Zbb)", "sh*add · clz · cpop · rot", True, "blk"),
+                  ("multiplier", "33 × 33, product → MEM", True, "blk"), ("divider", "IDLE → DIV ×32 → DONE", False, "blk")]
+    else:
+        units += [("MDU", "MUL 2 cycles, DIV 34\nIDLE → MUL / DIV → DONE", False, "blk"), ("", None, False, None),
+                  ("", None, False, None)]
+    units += [("LSU address", "rs1 + imm, misalign check", False, "blk")]
+    ub = []
+    for i, (t, s_, n, k) in enumerate(units):
+        if k is None:
+            ub.append(None)
+            continue
+        hh = 50 if not (not v2 and t == "MDU") else 119
+        ub.append(d.box(658, T + 10 + i * 69, 146, hh, t, s_, new=n, size=11.5, sub_size=9.5, kind=k,
+                        mono_sub=s_ is not None and ("→" in s_ or "⇄" in s_)))
+    csr, br, alu = ub[0], ub[1], ub[2]
+    lsu = ub[-1]
+    BX = 646
+    d.wire([(BX, csr.cy), (BX, lsu.cy)], arrow=None, label="a, b", lpos=(633, T + 22, "middle"), lsize=9.5)
+    d.wire([ma.R(T + 317), (BX, T + 317)], arrow=None)
+    d.wire([mb.R(T + 384), (BX, T + 384)], arrow=None)
+    for u in ub:
+        if u is not None:
+            d.wire([(BX, u.cy), u.L(u.cy)])
+    rm = d.mux(845, T + 124, 270, w=18)
+    if v2:
+        rq = d.box(835, T + 56, 90, 50, "redir_q", "registered", kind="ctl", size=11.5, sub_size=9.5, new=True,
+                   title_mono=True)
+        d.wire([csr.R(csr.cy), (880, csr.cy), rq.T(880)], kind="ctl")
+        d.wire([br.R(br.cy), rq.L(br.cy)])
+        exr_src = [rq.R(T + 74), (935, T + 74)]
+        exr_lab = "EX redirect via redir_q: mispredict · trap · MRET (2 bubbles)"
+    else:
+        d.wire([br.R(br.cy), (900, br.cy), (900, csr.cy), (918, csr.cy)], kind="ctl", arrow=None)
+        d.wire([csr.R(csr.cy), (935, csr.cy)], kind="ctl", arrow=None)
+        exr_src = [(918, csr.cy), (935, csr.cy)]
+        exr_lab = "EX redirect: mispredict · trap · MRET"
+    d.wire([(818, csr.cy), (818, T + 139), rm.L(T + 139)])
+    srcs = [ub[2], ub[3], ub[4], ub[5]] if v2 else [ub[2], ub[3]]
+    for u in srcs:
+        d.wire([u.R(u.cy), rm.L(u.cy)])
+    d.wire([rm.R(T + 254), mq.L(T + 254)], label="result", lpos=(904, T + 245, "middle"), lsize=9.5)
+    d.wire([lsu.R(lsu.cy), mq.L(lsu.cy)], label="addr, wdata", lpos=(874, lsu.cy - 9, "middle"), lsize=9.5)
+
+    # ---- MEM
+    mr = d.box(980, T + 10, 205, 48, "MEM redirect", "FENCE.I done → pc + 4", kind="ctl", size=12, sub_size=10)
+    rs = d.box(980, T + 219, 205, 70, "result select", "ALU · " + ("BMU · " if v2 else "") + "CSR · pc+4\n" +
+               ("MUL low / high word" if v2 else "MDU result"), size=12, sub_size=10)
+    la = d.box(980, T + 304, 205, 44, "load align", "LB/LH/LW, sign / zero extend", size=12, sub_size=10)
+    dc = d.box(980, T + 364, 205, 118, "D-cache", "4 KB, write-back · hit in 1 cycle\nIDLE → WB_RD → WB_SEND → WB_RESP\n"
+               "→ FILL_AR → FILL_R → REREAD\nUNC_SEND → UNC_R / UNC_B\nFL_RD ⇄ FL_CHK (FENCE.I)",
+               kind="mem", size=12, sub_size=9, mono_sub=False)
+    d.wire([mq.R(T + 34), mr.L(T + 34)])
+    d.wire([mq.R(T + 254), rs.L(T + 254)])
+    d.wire([mq.R(lsu.cy), dc.L(lsu.cy)])
+    d.wire([dc.T(1082), la.B(1082)], label="rdata", lpos=(1089, T + 356, "start"), lsize=9.5)
+
+    # ---- WB
+    wm = d.mux(1250, T + 234, 112, w=18)
+    d.wire([rs.R(T + 254), wq.L(T + 254)])
+    d.wire([la.R(T + 326), wq.L(T + 326)])
+    d.wire([wq.R(T + 254), wm.L(T + 254)])
+    d.wire([wq.R(T + 326), wm.L(T + 326)])
+    rt = d.box(1300, T + 245, 165, 90, "write-back", "rd, wdata → register file\nminstret, retire trace",
+               size=12, sub_size=10)
+    d.wire([wm.R(T + 290), rt.L(T + 290)])
+
+    # ---- redirects into the next-PC mux (priority MEM > EX > ID > predicted > pc+4)
+    if v2:
+        d.wire([idr.T(440), (440, Y_IDR), (42, Y_IDR), (42, T + 75), nm.L(T + 75)], kind="ctl",
+               label="ID redirect (JAL, return the BTB missed): 1 bubble", lpos=(75, Y_IDR - 9, "start"), lsize=9.5)
+    d.wire([mr.T(1082), (1082, Y_MEMR), (52, Y_MEMR), (52, T + 50), nm.L(T + 50)], kind="ctl",
+           label="MEM redirect: FENCE.I complete", lpos=(470, Y_MEMR - 9, "start"), lsize=9.5)
+    d.wire(exr_src + [(935, Y_EXR), (62, Y_EXR), (62, T + 25), nm.L(T + 25)], kind="ctl",
+           label=exr_lab, lpos=(75, Y_EXR - 9, "start"), lsize=9.5)
+    # ---- forwarding
+    d.wire([(1200, T + 254), (1200, Y_FM), (592, Y_FM), (592, T + 367), mb.L(T + 367)], kind="fwd",
+           label="forward from MEM (not loads" + (", not MUL)" if v2 else ")"), lpos=(620, Y_FM - 9, "start"), lsize=9.5)
+    d.wire([(592, T + 300), ma.L(T + 300)], kind="fwd")
+    d.wire([(1284, T + 290), (1284, Y_FW), (606, Y_FW), (606, T + 401), mb.L(T + 401)], kind="fwd",
+           label="forward from WB (any result)", lpos=(620, Y_FW - 9, "start"), lsize=9.5)
+    d.wire([(606, T + 334), ma.L(T + 334)], kind="fwd")
+    # ---- interrupts into the trap logic (from INTC and the timer, below)
+    fi = d.flag(1320, Y_IRQ, "meip · mtip", side="r", color="#d55e00")
+    d.wire([fi.L(Y_IRQ), (700, Y_IRQ), csr.T(700)], kind="ctl", label="meip · mtip", lpos=(1100, Y_IRQ - 9, "start"),
+           lsize=9.5)
+    # ---- register write-back
+    Y_RW = RB + 14
+    d.wire([rt.B(1382), (1382, Y_RW), (440, Y_RW), rf.B(440)], kind="wb",
+           label="register write: rd, wdata", lpos=(760, Y_RW - 9, "middle"), lsize=9.5)
+
+    # ---- hazard / stall control
+    st = d.box(330, RB + 30, 570, 54, "hazard · stall · flush control",
+               "priority: D$ miss > FENCE.I > EX redirect > divider busy > load-use > I$ miss",
+               kind="ctl", size=12, sub_size=9.5, mono_sub=True)
+    d.wire([st.L(RB + 44), (315, RB + 44), dq.B(315)], kind="ctl")
+    d.wire([st.T(580), eq.B(580)], kind="ctl")
+    d.wire([st.R(RB + 50), (1220, RB + 50), wq.B(1220)], kind="ctl")
+    d.wire([(950, RB + 50), mq.B(950)], kind="ctl")
+    d.wire([ic.B(250), (250, RB + 72), st.L(RB + 72)], kind="ctl", label="I$ miss", lpos=(257, RB + 22, "start"),
+           lsize=9.5)
+    d.wire([dc.B(1010), (1010, RB + 74), st.R(RB + 74)], kind="ctl", label="D$ miss", lpos=(1003, RB + 30, "end"),
+           lsize=9.5)
+    for n, x in [("IF", 190), ("ID", 442), ("EX", 731), ("MEM", 1082), ("WB", 1382)]:
+        d.text(x, RB + 104, n, 13, weight=700, color=MUTED, halo=False)
+
+    # ---- DMA and debug (v2), right of the core
+    XB = 270
+    if v2:
+        dma = d.box(1522, T + 10, 250, 96, "DMA engine", "2 channels, round-robin per block\nbyte / half / word\n"
+                    "IDLE → AR → R → AW + W → B", new=True, size=12, sub_size=9.5)
+        dm = d.box(1522, T + 134, 250, 76, "Debug Module", "RISC-V debug 0.13.2\nhalt · resume · register port\n"
+                   "system bus access", new=True, size=12, sub_size=9.5)
+        dtm = d.box(1522, T + 250, 250, 96, "JTAG TAP + DTM", "IDCODE · DTMCS · DMI\nTAP: 16 states on TCK\n"
+                    "TCK → clk handshake", new=True, size=12, sub_size=9.5, valign="top")
+        d.wire([dtm.T(1647), dm.B(1647)], arrow="both", label="DMI", lpos=(1654, T + 230, "start"), lsize=9.5)
+    # ---- crossbar and the slave bridges
+    xb = d.box(XB, 884, 1500, 58, "axil_xbar", ("AXI4 subset · 4 masters × 14 slaves · INCR + WRAP bursts · "
+               "round-robin, grant held until RLAST / B · DECERR default slave\n" if v2 else
+               "AXI4-Lite · 2 masters × 9 slaves · round-robin · DECERR default slave\n") +
+               "reads: IDLE (grant) → BUSY rd · writes: IDLE (grant) → BUSY wr", kind="bus", size=12.5, sub_size=9.5)
+    d.wire([ic.B(100), (100, 913), xb.L(913)], kind="bus", label="M1", lpos=(185, 904, "middle"))
+    d.wire([dc.B(1170), xb.T(1170)], kind="bus", label="M0", lpos=(1162, 866, "end"))
+    if v2:
+        d.wire([dma.L(T + 58), (1498, T + 58), xb.T(1498)], kind="bus", label="M2", lpos=(1490, 866, "end"))
+        d.wire([dm.L(T + 172), (1510, T + 172), xb.T(1510)], kind="bus", label="M3", lpos=(1518, 866, "start"))
+    nb = 14 if v2 else 9
+    bg = d.box(XB, 972, 1500, 44, f"axil_reg_bridge ×{nb} (one per slave)",
+               "IDLE → R (beats) → IDLE · IDLE → W (beats) → B → IDLE" if v2 else
+               "IDLE → R → IDLE · IDLE → B → IDLE", kind="bus", size=11.5, sub_size=9.5, mono_sub=True)
+    d.wire([xb.B(560), bg.T(560)], kind="bus_s", label="AR → R", lpos=(568, 957, "start"), lsize=9.5)
+    d.wire([xb.B(760), bg.T(760)], kind="bus_s", label="AW+W → B", lpos=(768, 957, "start"), lsize=9.5)
+
+    # ---- slaves: two rows; row 2 is fed through the gaps between row 1
+    m = lambda s: s  # noqa: E731
+    row1 = [("Timer (CLINT)", "mtime / mtimecmp\n0x2000_2000", "blk", False),
+            ("INTC", "pending → enable → OR / encoder\n0x2000_4000", "blk", False)]
+    if v2:
+        row1 += [("DMA registers", "SRC · DST · COUNT · CTRL\n0x2000_9000", "blk", True)]
+    row1 += [("Boot ROM", "4 KB · 0x0000_0000", "mem", False), ("SRAM", "64 KB · 0x1000_0000", "mem", False)]
+    if v2:
+        row1 += [("Scratchpad", "8 KB, uncached · 0x2001_0000", "mem", True)]
+    row1 += [("SIMCTRL", "exit / putc (simulation)\n0x2000_F000", "ext", False)]
+    row2 = [("UART", "rx: IDLE → START → DATA → STOP\ntx: IDLE → SHIFT ×10\n0x2000_0000", "blk", False),
+            ("GPIO", "32 pins, edge IRQ\n0x2000_1000", "blk", False),
+            ("SPI master", "IDLE → ACTIVE (16 edges)\n0x2000_3000", "blk", False)]
+    if v2:
+        row2 += [("I²C master", "IDLE → START → BIT ×9 → STOP\n0x2000_6000", "blk", True),
+                 ("PWM timer", "4 ch, dead time\n0x2000_7000", "blk", True),
+                 ("Watchdog", "windowed, lockable\n0x2000_8000", "blk", True)]
+    row2 += [("MAC accelerator", "IDLE → ISSUE → DRAIN → DONE\n0x2000_5000", "blk", False)]
+    P, BW, R1, R2, RHh = 214, 192, 1052, 1180, 74
+    irq_src = {"UART", "GPIO", "SPI master", "I²C master", "PWM timer", "Watchdog", "MAC accelerator", "DMA registers"}
+    boxes = {}
+    for r, rows in enumerate((row1, row2)):
+        for c, (t, s_, k, n) in enumerate(rows):
+            x = XB + c * P
+            y = R1 if r == 0 else R2
+            b = d.box(x, y, BW, RHh, t, s_, kind=k, new=n, size=12, sub_size=9.5)
+            boxes[t] = b
+            if r == 0:
+                d.wire([bg.B(x + 96), b.T(x + 96)])
+            else:
+                gx = x + BW + 11
+                d.wire([bg.B(gx), (gx, 1162), (x + 150, 1162), b.T(x + 150)])
+            if t in irq_src:
+                yf = 1140 if r == 0 else 1272
+                d.wire([b.B(x + 20), (x + 20, yf), (x + 30, yf)], kind="ctl")
+                d.flag(x + 30, yf, "irq", side="r", color="#d55e00")
+            if t == "Watchdog":
+                d.wire([b.B(x + 100), (x + 100, 1272), (x + 110, 1272)], kind="ctl")
+                d.flag(x + 110, 1272, "wdt_rst", side="r", color="#d55e00")
+    tm, it = boxes["Timer (CLINT)"], boxes["INTC"]
+    d.wire([tm.B(tm.x + 20), (tm.x + 20, 1140), (tm.x + 30, 1140)], kind="ctl")
+    d.flag(tm.x + 30, 1140, "mtip", side="r", color="#d55e00")
+    d.wire([it.B(it.x + 20), (it.x + 20, 1140), (it.x + 30, 1140)], kind="ctl")
+    d.flag(it.x + 30, 1140, "meip", side="r", color="#d55e00")
+    fq = d.flag(it.x + 160, 1140, "irq[8:1]" if v2 else "irq[4:1]", side="l", color="#d55e00")
+    d.wire([fq.R(1140), (it.x + 172, 1140), it.B(it.x + 172)], kind="ctl")
+
+    # ---- reset, bottom left
+    d.box(30, 1052, 222, 104, "reset", "2-flop sync of rst_ni\n" + (
+        "rst = sync | wdt_rst | ndmreset\nDM, DTM, WDT: power-on only" if v2 else "one reset for every block"),
+        size=12, sub_size=9.5)
+    d.legend(30, 1306, [("bus", "AXI bus"), ("bus_s", "to bridges"), ("data", "data"), ("ctl", "control, stall, IRQ"),
+                        ("fwd", "forwarding"), ("wb", "register write")] + ([("v2", "new in v2")] if v2 else []))
+    d.save(os.path.join(OUT, "soc_live.svg" if v2 else "soc_live_v1.svg"))
+
+
+@fig
+def soc_live():
+    _soc_live(2)
+
+
+@fig
+def soc_live_v1():
+    _soc_live(1)
+
+
 if __name__ == "__main__":
     names = sys.argv[1:] or list(FIGS)
     for n in names:

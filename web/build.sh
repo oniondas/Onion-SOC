@@ -69,8 +69,9 @@ for ver in ["v1", "v2"]:
 def svg(path):                                   # the figure itself, without any XML prologue
     t = path.read_text()
     return t[t.index("<svg"):]
-figs = {ver: {n: svg(root / "docs" / "figures" / f"{n}.svg") for n in ["soc_top", "core_pipeline", "fsm_all"]}
-        for ver, root in [("v2", web.parent), ("v1", b / "v1src")]}
+# one figure of the whole chip per version; both are drawn by today's docs/figures/blocks.py (soc_live, soc_live_v1)
+fd = web.parent / "docs" / "figures"
+figs = {"v2": {"soc_live": svg(fd / "soc_live.svg")}, "v1": {"soc_live": svg(fd / "soc_live_v1.svg")}}
 html = html.replace("/*@@FIGS@@*/", "const FIGS = " + json.dumps(figs).replace("</", "<\\/") + ";")
 html = html.replace("/*@@FW@@*/", "const FWDATA = " + json.dumps(fw) + ";\nconst FWSRC = " + json.dumps(src) + ";")
 open(out, "w").write(html)

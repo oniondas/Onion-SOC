@@ -136,19 +136,18 @@ body.lvopen{overflow:hidden}
 .lvrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 .lvrow+.lvrow{margin-top:8px}
 #lvTitle{font-size:16px;margin-right:auto}
-.lvtabs{display:flex;border:1px solid #3a4842;border-radius:8px;overflow:hidden}
-.lvtabs button{border:0;border-radius:0;background:#1a211e;min-height:38px;padding:6px 14px;font-size:14px}
-.lvtabs button+button{border-left:1px solid #3a4842}
-.lvtabs button[aria-current=true]{background:var(--ya);color:#1a1600;font-weight:600}
+.lv{--bg:#121416;--panel:#181b1e;--line:#2a2f35;--ink:#e3e7ea;--mute:#98a1aa;--ya:#d5dade}
+.lv button.pri{color:#15181b}
+.lv button:not(.pri){background:#1d2024;border-color:#353b42}.lv select{background:#1d2024;border-color:#353b42}
 .lvl{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
 .lvl select{max-width:16em}
-.lvz{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#181e1bdd;box-shadow:0 2px 10px #0006}
+.lvz{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#181b1edd;box-shadow:0 2px 10px #0006}
 .lvz button{min-width:40px;padding:6px 8px}
 .lvz .z{min-width:64px;font:13px var(--mono)}
 .lvnow{font:12.5px/1.5 var(--mono);color:var(--mute);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lvnow b{color:var(--ya);font-weight:600}.lvnow i{font-style:normal}.lvnow span{color:var(--ink)}
 .lvbody{position:relative;flex:1;min-height:0;display:flex}
-.paper{flex:1;min-width:0;overflow:auto;background:#0e1311;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.paper{flex:1;min-width:0;overflow:auto;background:#121416;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .paper .fig{padding:6px 0 18px}
 .paper .fig+.fig{border-top:1px solid var(--line)}
 .paper svg{display:block;height:auto;margin:0 auto}
@@ -160,7 +159,7 @@ body.lvopen{overflow:hidden}
 @media(max-width:900px){.lvinsp{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:58%;border-left:0;border-top:2px solid var(--ya);box-shadow:0 -10px 30px #000a}}
 @media(max-width:640px){
   #lvTitle{font-size:15px}
-  .lvtabs{order:3;width:100%}.lvtabs button{flex:1;padding:6px 2px;font-size:13px;white-space:nowrap}
+
   .lvl{font-size:0;gap:0}.lvl select{max-width:7.6em;font-size:14px;padding:6px 6px}
   .lvrow button{padding:6px 9px;font-size:14px;min-height:38px}.lv button.pri{min-width:0}
   .lvnow{white-space:normal;font-size:11.5px}
@@ -369,9 +368,6 @@ body.lvopen{overflow:hidden}
   <div class="lvtop">
     <div class="lvrow">
       <b id="lvTitle">Inside the chip, live</b>
-      <nav class="lvtabs" id="lvTabs" aria-label="Jump to figure">
-        <button data-t="soc">SoC</button><button data-t="core">Core pipeline</button><button data-t="fsm">State machines</button>
-      </nav>
       <button id="lvClose" class="lvx">Close</button>
     </div>
     <div class="lvrow">
@@ -706,7 +702,13 @@ function paint(force) {
 // state of every FSM, all read from the simulated chip.
 const SVGNS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-const HL = '#ffd23f', C_RD = '#56b4e9', C_WR = '#f08cc8', C_ON = '#ffd23f', C_FWD = '#2fd1a0', C_CTL = '#ff8a3d';
+// Live-view palette. Blocks stay neutral grey; activity is a thin outline. Two variants for review (?pal=b).
+const PALS = {
+  a: {on: '#d5dade', rd: '#7ea6d3', wr: '#c3a37a', fwd: '#6fae95', ctl: '#d07a57', pill: '#d5dade', pillInk: '#15181b', seen: '#3a4048'},
+  b: {on: '#7ea6d3', rd: '#7ea6d3', wr: '#a9b3bd', fwd: '#7ea6d3', ctl: '#d07a57', pill: '#7ea6d3', pillInk: '#0f1418', seen: '#2f3a46'}};
+const PAL = PALS[(new URLSearchParams(location.search).get('pal') || 'a')] || PALS.a;
+const HL = PAL.on, C_RD = PAL.rd, C_WR = PAL.wr, C_ON = PAL.on, C_FWD = PAL.fwd, C_CTL = PAL.ctl;
+const BG = '#121416', INK = '#e3e7ea', MUTE = '#98a1aa', DIM = '#5d6670';
 const FIG_CTL = '#d55e00', FIG_FWD = '#009e73';         // the figures' own colours for control and forwarding wires
 const LV = { open: false, tab: 'soc', zoom: null, figs: {}, cur: null, sel: null };
 let selBlock = null;
@@ -782,15 +784,15 @@ function indexFig(svg) {
 }
 // a highlighter stroke under a wire, a tint over a block
 function hiWire(F, w, col) { if (!w.hi) w.hi = el('path', {d: w.el.getAttribute('d'), fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0}, F.under); w.hiCol = col; return w; }
-function hiBox(F, b) { if (!b.hi) b.hi = el('rect', {x: b.x - 2, y: b.y - 2, width: b.w + 4, height: b.h + 4, rx: 6, fill: 'none', 'stroke-width': 3, opacity: 0}, F.over); return b; }
+function hiBox(F, b) { if (!b.hi) b.hi = el('rect', {x: b.x - 1.5, y: b.y - 1.5, width: b.w + 3, height: b.h + 3, rx: 6, fill: 'none', 'stroke-width': 2, opacity: 0}, F.over); return b; }
 function setWire(w, level, col, exact) {
   w.lv = exact ? level : Math.max(level, (w.lv || 0) * 0.75); if (w.lv < 0.04) w.lv = 0;
-  w.hi.setAttribute('stroke', col || w.hiCol || HL); w.hi.setAttribute('stroke-width', 9); w.hi.setAttribute('opacity', (w.lv ? 0.25 + 0.6 * w.lv : 0).toFixed(2));
+  w.hi.setAttribute('stroke', col || w.hiCol || HL); w.hi.setAttribute('stroke-width', 6); w.hi.setAttribute('opacity', (w.lv ? 0.2 + 0.45 * w.lv : 0).toFixed(2));
 }
 function setBox(b, level, col, exact) {
   b.lv = exact ? level : Math.max(level, (b.lv || 0) * 0.75); if (b.lv < 0.04) b.lv = 0;
-  b.hi.setAttribute('stroke', col); b.hi.setAttribute('fill', col);
-  b.hi.setAttribute('fill-opacity', (b.lv ? 0.05 + 0.1 * b.lv : 0).toFixed(3)); b.hi.setAttribute('opacity', (b.lv ? 0.35 + 0.65 * b.lv : 0).toFixed(2));
+  b.hi.setAttribute('stroke', col); b.hi.setAttribute('fill', 'none');
+  b.hi.setAttribute('opacity', (b.lv ? 0.3 + 0.7 * b.lv : 0).toFixed(2));
 }
 const lvl = f => f > 0 ? Math.min(1, 0.35 + 0.65 * Math.sqrt(Math.min(1, f))) : 0;
 
@@ -809,6 +811,15 @@ function setupSoc(F) {
       if (w.a !== xbar && w.b !== xbar) continue;
       if (Object.values(F.mWire || {}).includes(w)) continue;
       const X = w.a === xbar ? w.b : w.a; if (!X) continue;
+      if (/^axil_reg_bridge/.test(X.title)) {               // one bridge row: every slave hangs off it
+        hiWire(F, w);
+        for (const v of F.wires) {
+          const S = v.a === X ? v.b : v.b === X ? v.a : null; if (!S || !S.key) continue;
+          const si = slaveIdx(S.key); if (si < 0 || F.sPath[si]) continue;
+          const p = orient(v, X); F.sPath[si] = [[p[0][0], X.y]].concat(p); F.sWire = F.sWire || {}; F.sWire[si] = [hiWire(F, v)];
+        }
+        continue;
+      }
       let pts = orient(w, xbar), sb = X, chain = [w];
       if (!X.key) {                                        // a bridge: follow the wire out of it
         const w2 = F.wires.find(v => v !== w && (v.a === X || v.b === X) && ((v.a === X ? v.b : v.a) || {}).key);
@@ -825,19 +836,28 @@ function setupSoc(F) {
     [/^stall/, s => s[A.DSTALL], C_CTL], [/^irq\[/, s => [3, 4, 5, 6, 7, 8, 9, 10].reduce((a, k) => a + s[A.IRQH + k], 0), C_CTL],
     [/^meip/, s => s[A.IRQH + 2], C_CTL], [/^mtip/, s => s[A.IRQH] + s[A.IRQH + 1], C_CTL], [/^halt/, s => s[A.HALT], C_CTL],
     [/^src/, s => s[A.SW + 12], C_WR]];
+  const IRQS = s => [3, 4, 5, 6, 7, 8, 9, 10].reduce((a, k) => a + s[A.IRQH + k], 0);
+  if (F.combined) LAB.splice(0, 5, [/^meip/, s => s[A.IRQH + 2] + s[A.IRQH] + s[A.IRQH + 1], C_CTL]);   // the core view paints the cache wires
   for (const w of F.wires) {
     const r = LAB.find(([re]) => re.test(w.lab));
     if (r) { F.lab.push({w: hiWire(F, w), f: r[1], col: r[2]}); continue; }
     if (w.lab || w.col !== FIG_CTL) continue;
+    const flag = [w.a, w.b].find(e => e && !e.key && /^(irq|meip|mtip|wdt_rst)/.test(e.title));
+    if (flag && /^irq\[/.test(flag.title)) { F.lab.push({w: hiWire(F, w), f: IRQS, col: C_CTL}); continue; }
+    if (flag && flag.title === 'meip') { F.lab.push({w: hiWire(F, w), f: s => s[A.IRQH + 2], col: C_CTL}); continue; }
+    if (flag && flag.title === 'mtip') { F.lab.push({w: hiWire(F, w), f: s => s[A.IRQH] + s[A.IRQH + 1], col: C_CTL}); continue; }
+    if (flag && flag.title === 'wdt_rst') { F.lab.push({w: hiWire(F, w), f: s => s[A.IRQH + 11], col: C_CTL}); continue; }
     for (const end of [w.a, w.b]) if (end && IRQ_OF[end.key] !== undefined && end.key !== 'intc' && end.key !== 'timer') { F.irqW.push({w: hiWire(F, w), k: IRQ_OF[end.key]}); break; }
   }
-  F.boxes.filter(b => b.key).forEach(b => hiBox(F, b));
+  F.boxes.filter(b => b.key && !(F.combined && (b.key === 'ic' || b.key === 'dc'))).forEach(b => hiBox(F, b));
   F.xc = xbar ? xbar.x + xbar.w / 2 : 0;
+  F.horiz = xbar && xbar.w > xbar.h;
+  F.yc = xbar ? xbar.y + xbar.h / 2 : 0;
   F.dots = []; F.q = [];
 }
 function paintSoc(F, s, cyc) {
   for (const b of F.boxes) {
-    if (!b.hi) continue;
+    if (!b.hi || !b.key) continue;
     let f = 0, col = C_ON;
     const si = slaveIdx(b.key);
     switch (b.key) {
@@ -877,9 +897,9 @@ function animDots(F, now) {
     const q = F.q.shift(), mp = F.mPath[q.m], sp = F.sPath[slaveOf(q.a)];
     if (!mp || !sp) continue;
     const e = mp[mp.length - 1], s0 = sp[0];
-    const pts = mp.concat([[F.xc, e[1]], [F.xc, s0[1]]], sp);
+    const pts = F.horiz ? mp.concat([[e[0], F.yc], [s0[0], F.yc]], sp) : mp.concat([[F.xc, e[1]], [F.xc, s0[1]]], sp);
     let L = 0; const seg = []; for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(d); L += d; }
-    const c = el('circle', {r: q.len ? 6 : 4.5, fill: q.wr ? C_WR : C_RD, stroke: '#0e1311', 'stroke-width': 1.5}, F.over);
+    const c = el('circle', {r: q.len ? 6 : 4.5, fill: q.wr ? C_WR : C_RD, stroke: BG, 'stroke-width': 1.5}, F.over);
     F.dots.push({c, pts, seg, L, t0: now, dur: 500 + L * 0.7});
     if (F.dots.length > 80) F.dots.shift().c.remove();
   }
@@ -901,7 +921,7 @@ const CAUSE = ['', 'D-cache miss', 'FENCE.I redirect', 'EX redirect', 'divider b
 function setupCore(F) {
   F.u = {};
   for (const b of F.boxes) { const r = CKEYS.find(([re]) => re.test(b.title)); if (r && !F.u[r[1]]) { F.u[r[1]] = hiBox(F, b); } }
-  F.regs = F.boxes.filter(b => !b.title && b.h > F.vb.height * 0.4 && b.w < 30).sort((a, z) => a.x - z.x).slice(0, 4).map(b => hiBox(F, b));
+  F.regs = F.boxes.filter(b => !b.title && b.h > 200 && b.w <= 12).sort((a, z) => a.x - z.x).slice(0, 4).map(b => hiBox(F, b));
   const W = re => F.wires.filter(w => re.test(w.lab)).map(w => hiWire(F, w));
   F.w = {idr: W(/^id redirect/), memr: W(/^mem redirect/), exr: W(/^ex redirect/), fm: W(/^forward from mem/), fw: W(/^forward from wb/),
     rw: W(/^register write/), icm: W(/^i\$ miss/), dcm: W(/^d\$ miss/), pc: W(/^pc$/), instr: W(/^instr$/), ctrl: W(/^ctrl$/),
@@ -915,16 +935,18 @@ function setupCore(F) {
   const haz = F.u.haz;
   F.stallW = haz ? F.wires.filter(w => !w.lab && w.col === FIG_CTL && (w.a === haz || w.b === haz)).map(w => hiWire(F, w)) : [];
   // the instruction in each stage, under the stage names
-  const H = F.vb.height;
-  F.svg.setAttribute('viewBox', `0 0 ${F.vb.width} ${H + 58}`);
-  el('rect', {x: 0, y: H, width: F.vb.width, height: 58, fill: '#ffffff'}, F.svg.insertBefore(el('g'), F.under));
+  const H = F.vb.height, inline = F.combined;
+  if (!inline) {
+    F.svg.setAttribute('viewBox', `0 0 ${F.vb.width} ${H + 58}`);
+    el('rect', {x: 0, y: H, width: F.vb.width, height: 58, fill: '#ffffff'}, F.svg.insertBefore(el('g'), F.under));
+  }
   F.stg = ['IF', 'ID', 'EX', 'MEM', 'WB'].map(n => {
     const t = F.texts.filter(t => t.s === n).sort((a, z) => z.y - a.y)[0];
-    const x = t ? t.x : 0;
-    return {pc: el('text', {x, y: H + 18, 'text-anchor': 'middle', 'font-size': 11, fill: '#9fb0a6', 'font-family': 'IBM Plex Mono, monospace'}, F.over, ''),
-      ins: el('text', {x, y: H + 38, 'text-anchor': 'middle', 'font-size': 13, fill: '#e9efe9', 'font-weight': 600, 'font-family': 'IBM Plex Mono, monospace'}, F.over, '')};
+    const x = t ? t.x : 0, y0 = inline && t ? t.y : H;
+    return {pc: el('text', {x, y: y0 + 18, 'text-anchor': 'middle', 'font-size': 11, fill: MUTE, 'font-family': 'IBM Plex Mono, monospace'}, F.over, ''),
+      ins: el('text', {x, y: y0 + 35, 'text-anchor': 'middle', 'font-size': 13, fill: INK, 'font-weight': 600, 'font-family': 'IBM Plex Mono, monospace'}, F.over, '')};
   });
-  if (haz) F.cause = el('text', {x: haz.x + haz.w - 14, y: haz.y + 22, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: C_CTL, 'font-family': 'IBM Plex Sans, sans-serif'}, F.over, '');
+  if (haz && !F.combined) F.cause = el('text', {x: haz.x + haz.w - 14, y: haz.y + 22, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: C_CTL, 'font-family': 'IBM Plex Sans, sans-serif'}, F.over, '');
 }
 const OPC = i => i & 0x7f;
 const isLd = i => OPC(i) === 0x03, isSt = i => OPC(i) === 0x23;
@@ -980,27 +1002,27 @@ function paintCore(F, s, cyc) {
   const txt = (k, pcv, ins) => { F.stg[k].pc.textContent = pcv; F.stg[k].ins.textContent = ins; };
   txt(0, hex8(pcf), icv ? 'fetching' : (ics ? 'I-cache refill' : 'waiting'));
   st.forEach((x, k) => txt(k + 1, x.v ? hex8(x.pc) : '', x.v ? dis(x.ins | 0, x.pc) : 'bubble'));
-  F.stg.forEach((t, k) => t.ins.setAttribute('fill', (k === 0 ? 1 : st[k - 1].v) ? '#e9efe9' : '#6f8078'));
+  F.stg.forEach((t, k) => t.ins.setAttribute('fill', (k === 0 ? 1 : st[k - 1].v) ? INK : DIM));
   if (F.cause) F.cause.textContent = cause ? 'now: ' + CAUSE[cause] : '';
 }
 
 // ---------------- every state machine: the state each one holds now, and the states it passed through
 const TAPN = ['Test-Logic-Reset', 'Run-Test/Idle', 'Select-DR', 'Capture-DR', 'Shift-DR', 'Exit1-DR', 'Pause-DR', 'Exit2-DR', 'Update-DR', 'Select-IR', 'Capture-IR', 'Shift-IR', 'Exit1-IR', 'Pause-IR', 'Exit2-IR', 'Update-IR'];
 const FSMS = [
-  {f: 0, re: /^trap state/, g: 'core', st: [['RUN'], ['HANDLER']]},
-  {f: 1, re: /^pipeline control/, g: 'core', st: [[], ['D$ miss', 'g_stall'], ['FENCE.I redirect', 'FENCE.I'], ['EX redirect'], ['divider busy', 'MDU busy'], ['load-use', 'load‑use'], ['I$ miss']]},
+  {f: 0, re: /^trap state|^csr/, g: 'core', st: [['RUN'], ['HANDLER']]},
+  {f: 1, re: /^pipeline control|^hazard/, g: 'core', st: [[], ['D$ miss', 'g_stall'], ['FENCE.I redirect', 'FENCE.I'], ['EX redirect'], ['divider busy', 'MDU busy'], ['load-use', 'load‑use'], ['I$ miss']]},
   {f: 2, re: /^divider|^mdu/, g: 'core', st: [['IDLE'], ['DIV ×32', 'DIV'], ['DONE']], st1: [['IDLE'], ['MUL'], ['DIV'], ['DONE']]},
-  {f: 3, re: /^icache/, g: 'ic', st: [['IDLE'], ['AR (WRAP)', 'AR'], ['R ×4', 'R'], ['REREAD']]},
-  {f: 4, re: /^dcache/, g: 'dc', st: [['IDLE'], ['WB_RD'], ['WB_SEND', 'SEND'], ['WB_RESP', 'RESP'], ['FILL_AR'], ['FILL_R', 'R'], ['REREAD'], ['UNC_SEND'], ['UNC_R'], ['UNC_B', 'B'], ['FL_RD'], ['FL_CHK']]},
-  {f: 5, re: /^dma$/, g: 'dma', st: [['IDLE'], ['AR'], ['R'], ['AW + W', 'AW'], ['B']]},
-  {f: 6, re: /^debug/, g: 'dbg', st: []},
+  {f: 3, re: /^i-?cache/, g: 'ic', st: [['IDLE'], ['AR (WRAP)', 'AR'], ['R ×4', 'R'], ['REREAD']]},
+  {f: 4, re: /^d-?cache/, g: 'dc', st: [['IDLE'], ['WB_RD'], ['WB_SEND', 'SEND'], ['WB_RESP', 'RESP'], ['FILL_AR'], ['FILL_R', 'R'], ['REREAD'], ['UNC_SEND'], ['UNC_R'], ['UNC_B', 'B'], ['FL_RD'], ['FL_CHK']]},
+  {f: 5, re: /^dma$|^dma engine/, g: 'dma', st: [['IDLE'], ['AR'], ['R'], ['AW + W', 'AW'], ['B']]},
+  {f: 6, re: /^debug:|^jtag/, g: 'dbg', st: []},
   {f: 'x', re: /^axil_xbar/, g: 'xbar', st: [['IDLE (grant)', 'IDLE'], ['BUSY rd'], ['BUSY wr']]},
-  {f: 9, re: /^axil_reg_bridge/, g: 'xbar', st: [['IDLE'], ['R (beats)', 'R'], ['W (beats)', 'W'], ['B']]},
-  {f: 10, re: /^uart rx/, g: 'uart', st: [['IDLE'], ['START'], ['DATA'], ['STOP']]},
-  {f: 11, re: /^uart tx/, g: 'uart', st: [['IDLE'], ['SHIFT ×10', 'SHIFT']]},
-  {f: 12, re: /^spi$/, g: 'spi', st: [['IDLE'], ['ACTIVE (16 edges)', 'ACTIVE']]},
-  {f: 13, re: /^i2c$/, g: 'i2c', st: [['IDLE'], ['START'], ['BIT ×9', 'BIT'], ['STOP']]},
-  {f: 14, re: /^mac_accel/, g: 'acc', st: [['IDLE'], ['ISSUE'], ['DRAIN'], ['DONE']]},
+  {f: 9, re: /^axil_reg_bridge/, g: 'xbar', st: [['IDLE'], ['R (beats)', 'R'], ['W (beats)', 'W'], ['B']], st1: [['IDLE'], ['R'], ['B']]},
+  {f: 10, re: /^uart( rx)?$/, line: /^rx:/, g: 'uart', st: [['IDLE'], ['START'], ['DATA'], ['STOP']]},
+  {f: 11, re: /^uart( tx)?$/, line: /^tx:/, g: 'uart', st: [['IDLE'], ['SHIFT ×10', 'SHIFT']]},
+  {f: 12, re: /^spi( master)?$/, g: 'spi', st: [['IDLE'], ['ACTIVE (16 edges)', 'ACTIVE']]},
+  {f: 13, re: /^i2c$|^i²c/, g: 'i2c', st: [['IDLE'], ['START'], ['BIT ×9', 'BIT'], ['STOP']]},
+  {f: 14, re: /^mac_accel|^mac accel/, g: 'acc', st: [['IDLE'], ['ISSUE'], ['DRAIN'], ['DONE']]},
   {f: 15, re: /^intc$/, g: 'intc', st: [[], ['pending'], ['pending', 'enable', 'OR', 'encoder']]}];
 let fsmCache = null;
 function fsmNow() {           // F_N "now" words (+ active bridge), then F_N "seen" masks; see board.cpp track_fsms
@@ -1008,7 +1030,7 @@ function fsmNow() {           // F_N "now" words (+ active bridge), then F_N "se
   const NF = 16, p = M._sim_fsm_ptr() >> 2, H = M.HEAPU32;
   return {now: Array.from(H.subarray(p, p + NF + 1)), seen: Array.from(H.subarray(p + NF + 1, p + 2 * NF + 1))};
 }
-const SEP = /(\s*(?:→|⇄|>|\/|·)\s*)/;
+const SEP = /(\s*(?:→|⇄|>|\/|·|:)\s*)/;
 function setupFsm(F) {
   F.m = [];
   const tokIs = (s, x) => s === x || s.startsWith(x + ' (') || s.startsWith(x + ' ×') || s.startsWith(x + '(');
@@ -1016,10 +1038,13 @@ function setupFsm(F) {
     const d = ver === 'v1' && d0.st1 ? {...d0, st: d0.st1} : d0;
     const box = F.boxes.filter(b => d.re.test(b.title)).sort((a, z) => z.w * z.h - a.w * a.h)[0];
     if (!box) continue;
+    const own = !box.hi;                 // nobody else paints this block: the FSM outlines it
     hiBox(F, box);
     const toks = [];
     for (const t of F.texts) {
-      if (!inBox(box, t.x, t.y) || norm(t.s) === box.title || t.s === 'v2') continue;
+      if (!inBox(box, t.x, t.y) || norm(t.s) === box.title || t.s === 'v2' || t.fsm) continue;
+      if (d.line && !d.line.test(t.s)) continue;
+      t.fsm = 1;
       const parts = t.s.split(SEP);
       if (parts.length === 1 && !d.st.some(n => n.some(x => tokIs(t.s, x)))) continue;
       t.el.textContent = '';
@@ -1035,11 +1060,11 @@ function setupFsm(F) {
       tk.k = idx(tk);
       if (!tk.k.length) continue;
       const b0 = tk.sp.getBBox(), b = {x: b0.x, y: b0.y, w: b0.width, h: b0.height};   // in the text's own coordinates
-      tk.pill = el('rect', {x: b.x - 3, y: b.y - 1, width: b.w + 6, height: b.h + 2, rx: 3, fill: HL, opacity: 0, 'data-keep': 1});
+      tk.pill = el('rect', {x: b.x - 2, y: b.y + 0.5, width: b.w + 4, height: b.h - 1, rx: 2.5, fill: PAL.pill, opacity: 0, 'data-keep': 1});
       tk.text.parentNode.insertBefore(tk.pill, tk.text);
     }
-    const cap = el('text', {x: box.x + box.w - 8, y: box.y + box.h - 7, 'text-anchor': 'end', 'font-size': 10.5, fill: '#9fb0a6', 'font-family': 'IBM Plex Mono, monospace'}, F.over, '');
-    F.m.push({d, box, toks: toks.filter(t => t.pill), cap});
+    const cap = el('text', {x: box.x + box.w - 8, y: box.y + box.h - 7, 'text-anchor': 'end', 'font-size': 10.5, fill: MUTE, 'font-family': 'IBM Plex Mono, monospace'}, F.over, '');
+    F.m.push({d, box, own, toks: toks.filter(t => t.pill), cap});
   }
   const LABW = [[/^ar \(m1\)/, s => s[A.MAR + 1] + s[A.MR + 1], C_RD], [/^m0$/, s => s[A.MAR] + s[A.MR] + s[A.MAW] + s[A.MW], C_RD],
     [/^m2$/, s => s[A.MAR + 2] + s[A.MR + 2] + s[A.MAW + 2] + s[A.MW + 2], C_RD], [/^sba/, s => s[A.MAR + 3] + s[A.MAW + 3], C_RD],
@@ -1061,11 +1086,11 @@ function paintFsm(F, s, cyc) {
     else { now = z.now[d.f]; seen = z.seen[d.f]; }
     for (const tk of m.toks) {
       const cur = tk.k.includes(now), was = tk.k.some(k => (seen >> k) & 1);
-      tk.pill.setAttribute('opacity', cur ? 0.95 : was ? 0.35 : 0);
-      if (cur) { tk.sp.setAttribute('font-weight', 700); tk.sp.setAttribute('fill', '#1a1600'); }
+      tk.pill.setAttribute('fill', cur ? PAL.pill : PAL.seen); tk.pill.setAttribute('opacity', cur ? 1 : was ? 1 : 0);
+      if (cur) { tk.sp.setAttribute('font-weight', 700); tk.sp.setAttribute('fill', PAL.pillInk); }
       else { tk.sp.removeAttribute('font-weight'); tk.sp.removeAttribute('fill'); }
     }
-    setBox(m.box, now !== 0 && d.f !== 6 ? 1 : 0, d.f === 1 ? C_CTL : C_ON);
+    if (m.own) setBox(m.box, now !== 0 && d.f !== 6 ? 1 : 0, d.f === 1 ? C_CTL : C_ON);
     let cap = '';
     if (d.f === 9 && now) cap = 'serving ' + SLV[z.now[16]].n;
     else if (d.f === 6) cap = ver === 'v2' ? 'TAP: ' + TAPN[z.now[6] & 15] : '';
@@ -1096,55 +1121,44 @@ function hex([h, s, l]) {
   const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
   return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
 }
-const darkFill = c => { const v = rgbOf(c); if (!v) return c; const [h, s, l] = hsl(v); if (l > 0.97 && s < 0.2) return '#0e1311'; return l > 0.5 ? hex([h, s * 0.55, 0.075 + (1 - l) * 1.15]) : darkInk(c); };
-const darkInk = c => { const v = rgbOf(c); if (!v) return c; const [h, s, l] = hsl(v); return hex([h, Math.min(1, s * 1.05), l < 0.6 ? Math.min(0.9, 0.92 - l * 0.55) : 1.08 - l]); };
+const darkFill = c => { const v = rgbOf(c); if (!v) return c; const [h, s, l] = hsl(v); if (l > 0.97 && s < 0.2) return BG; return l > 0.5 ? hex([0, 0, 0.1 + (1 - l) * 0.9]) : darkInk(c); };
+const darkInk = c => { const v = rgbOf(c); if (!v) return c; const [h, s, l] = hsl(v); return hex([h, s * 0.5, l < 0.6 ? Math.min(0.86, 0.9 - l * 0.55) : 1.05 - l]); };
 function darken(F) {
   const skip = e => e.closest('[data-keep]') || (F.over && F.over.contains(e)) || (F.under && F.under.contains(e));
   for (const e of F.svg.querySelectorAll('*')) {
     if (skip(e)) continue;
     const t = e.tagName, f = e.getAttribute('fill'), st = e.getAttribute('stroke');
     const ink = t === 'text' || t === 'tspan' || !!e.closest('marker') || (t === 'circle' && f && f === st);
-    if (t === 'text' && !f) e.setAttribute('fill', '#e9efe9');                  // graphviz leaves text black by default
+    if (t === 'text' && !f) e.setAttribute('fill', INK);                  // graphviz leaves text black by default
     else if (f) e.setAttribute('fill', ink ? darkInk(f) : darkFill(f));
     if (st) e.setAttribute('stroke', darkInk(st));
   }
 }
 
 // ---------------- the view: all three figures in one scroll
-const ORDER = [['soc', 'soc_top', 'SoC'], ['core', 'core_pipeline', 'Core pipeline'], ['fsm', 'fsm_all', 'State machines']];
-const KEYTXT = 'Dots: real AXI handshakes, master to slave (blue read, pink write). Tint: busy since the last screen update. Orange: interrupt or stall lines active. Core: the clock cycle the chip is on now. State machines: bright = state now, dim = states passed through (every cycle counted).';
+const KEYTXT = 'Dots: real AXI handshakes, master to slave (blue read, sand write). Outline: block busy since the last screen update. Orange: interrupt, redirect or stall active. Core: the clock cycle the chip is on now. State names: filled = state now, dark = passed through since the last update (every cycle counted).';
 function mountAll() {
   const paper = $('lvPaper');
   paper.textContent = '';
-  LV.list = [];
-  for (const [tab, file, name] of ORDER) {
-    const sec = document.createElement('section'); sec.className = 'fig'; sec.id = 'fig_' + tab; sec.dataset.t = tab;
-    sec.setAttribute('aria-label', name); paper.appendChild(sec);
-    const key = ver + tab;
-    if (!LV.figs[key]) {
-      sec.innerHTML = FIGS[ver][file];
-      const svg = sec.querySelector('svg');
-      svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img');
-      svg.setAttribute('aria-label', `${name} figure of OnionSoC ${VERS[ver].label}, with live highlights`);
-      svg.style.width = Math.min(paper.clientWidth, svg.viewBox.baseVal.width) + 'px';
-      const F = indexFig(svg);
-      (tab === 'soc' ? setupSoc : tab === 'core' ? setupCore : setupFsm)(F);
-      darken(F);
-      F.tab = tab; F.sec = sec; LV.figs[key] = F;
-    } else { sec.appendChild(LV.figs[key].svg); LV.figs[key].sec = sec; }
-    LV.list.push(LV.figs[key]);
-  }
-  LV.cur = LV.list[0];
+  const sec = document.createElement('section'); sec.className = 'fig'; sec.id = 'fig_soc';
+  sec.setAttribute('aria-label', 'Whole chip'); paper.appendChild(sec);
+  if (!LV.figs[ver]) {
+    sec.innerHTML = FIGS[ver].soc_live;
+    const svg = sec.querySelector('svg');
+    svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', `The whole OnionSoC ${VERS[ver].label} chip, with live highlights`);
+    svg.style.width = Math.min(paper.clientWidth, svg.viewBox.baseVal.width) + 'px';
+    const F = indexFig(svg);
+    F.combined = true;
+    setupCore(F); setupSoc(F); setupFsm(F);       // core first: it owns the caches and the pipeline wires
+    darken(F);
+    F.sec = sec; LV.figs[ver] = F;
+  } else { sec.appendChild(LV.figs[ver].svg); LV.figs[ver].sec = sec; }
+  LV.list = [LV.figs[ver]];
   $('lvKey').textContent = KEYTXT;
   applyZoom();
   if (M) M._sim_hist_enable(1);
   paintLive(performance.now(), true);
-}
-function jumpTo(tab) { const sec = $('fig_' + tab); if (sec) $('lvPaper').scrollTo({top: sec.offsetTop - 4, behavior: reduceMotion.matches ? 'auto' : 'smooth'}); }
-function markTab() {
-  const top = $('lvPaper').scrollTop + 80; let cur = 'soc';
-  for (const F of LV.list || []) if (F.sec.offsetTop <= top) cur = F.tab;
-  document.querySelectorAll('#lvTabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === cur ? 'true' : 'false'));
 }
 function visible(F) { const p = $('lvPaper'), t = F.sec.offsetTop - p.scrollTop; return t < p.clientHeight && t + F.sec.offsetHeight > 0; }
 function applyZoom() {
@@ -1155,13 +1169,11 @@ function applyZoom() {
     F.svg.style.width = Math.round(vb.width * (LV.zoom === null ? fit : LV.zoom)) + 'px';
   }
   $('lvZ').textContent = LV.zoom === null ? 'Fit' : Math.round(LV.zoom * 100) + ' %';
-  markTab();
 }
-function openLive(tab) {
+function openLive() {
   LV.open = true; $('live').hidden = false; document.body.classList.add('lvopen');
   syncLiveCtl();
   mountAll();
-  if (tab) jumpTo(tab);
   $('lvClose').focus();
 }
 function closeLive() {
@@ -1179,7 +1191,7 @@ function paintLive(now, force) {
   const cyc = lw[A.CYC] || 1;
   for (const G of LV.list) {
     if (!force && !visible(G)) continue;
-    if (G.tab === 'soc') paintSoc(G, lw, cyc); else if (G.tab === 'core') paintCore(G, lw, cyc); else paintFsm(G, lw, cyc);
+    paintSoc(G, lw, cyc); paintCore(G, lw, cyc); paintFsm(G, lw, cyc);
   }
   if (M._sim_fsm_clear) M._sim_fsm_clear();
   // what the program is doing: the instruction retiring now, in its function
@@ -1199,9 +1211,9 @@ function pickAt(ev) {
   for (const b of F.boxes) {
     if (!b.title || !inBox(b, q.x, q.y)) continue;
     let g = null;
-    if (F.tab === 'fsm') { const d = FSMS.find(d => d.re.test(b.title)); g = d ? d.g : null; }
-    else if (F.tab === 'core') g = 'core';
-    else g = b.key in INSP_OF ? INSP_OF[b.key] : b.key;
+    if (b.key) g = b.key in INSP_OF ? INSP_OF[b.key] : b.key;
+    else if (CKEYS.some(([re]) => re.test(b.title))) g = 'core';
+    else { const d = FSMS.find(d => d.re.test(b.title)); g = d ? d.g : null; }
     if (g && BLOCK_INFO[g] && (!best || b.w * b.h < best.b.w * best.b.h)) best = {b, g};
   }
   return best;
@@ -1455,8 +1467,6 @@ $('chipBtn').addEventListener('click', () => openLive());
 $('chipBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLive(); } });
 $('lvClose').addEventListener('click', closeLive);
 $('live').addEventListener('keydown', e => { if (e.key === 'Escape') { if (LV.sel) closeInsp(); else closeLive(); } });
-$('lvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) jumpTo(b.dataset.t); });
-$('lvPaper').addEventListener('scroll', markTab, {passive: true});
 $('lvRun').addEventListener('click', () => { $('run').click(); syncLiveCtl(); });
 $('lvSpd').innerHTML = $('spd').innerHTML;
 $('lvSpd').addEventListener('change', e => { $('spd').value = e.target.value; $('spd').dispatchEvent(new Event('change')); });
