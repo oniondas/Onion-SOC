@@ -4,6 +4,7 @@
   vt.py mkbucket                       create bucket
   vt.py upload <key> <file>
   vt.py launch <name> <design> <period> <plan>   create a server running one LibreLane job
+                                       (TMPL=job_sta.sh.tmpl: pre-layout STA of several variants)
   vt.py status                         list instances + job rc/tail summaries
   vt.py get <key> <file>
   vt.py tail <name>
@@ -44,7 +45,7 @@ elif cmd == "get":
 elif cmd == "launch":
     name, design, period, plan = sys.argv[2:6]
     c = s3()
-    t = open(os.path.join(S, "job_ol.sh.tmpl")).read()
+    t = open(os.path.join(S, os.environ.get("TMPL", "job_ol.sh.tmpl"))).read()
     rep = {"__IN_URL__": url(c, "get_object", f"in/{design}.tgz"),
            "__PUT_FINAL__": url(c, "put_object", f"out/{name}/final.tgz"),
            "__PUT_LOGS__": url(c, "put_object", f"out/{name}/runlogs.tgz"),

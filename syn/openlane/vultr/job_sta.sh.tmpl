@@ -1,0 +1,37 @@
+#!/bin/bash
+# cloud-init user-data: quick timing of several core variants in one server.
+# The input tarball holds one directory per variant (config.json, core.sdc, src/core_rtl.v).
+# Each variant runs LibreLane up to the STA after global routing (synthesis, placement, CTS,
+# timing repair, global route; parasitics estimated from the global route; no detailed routing).
+# Same tool versions as the full layout runs; a fast way to compare variants, not sign-off.
+exec > /var/log/onionjob.log 2>&1
+set -x
+export DEBIAN_FRONTEND=noninteractive
+systemctl stop unattended-upgrades || true
+IN_URL='__IN_URL__'
+PUT_FINAL='__PUT_FINAL__'
+PUT_LOGS='__PUT_LOGS__'
+PUT_TAIL='__PUT_TAIL__'
+PUT_RC='__PUT_RC__'
+PERIOD=__PERIOD__
+( while true; do tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"; sleep 60; done ) &
+apt-get update -q && apt-get install -y -q docker.io python3-pip python3-venv curl
+python3 -m venv /opt/venv && /opt/venv/bin/pip install -q librelane==3.0.17
+H=8afc8346a57fe1ab7934ba5a6056ea8b43078e71
+/opt/venv/bin/ciel enable --pdk-family sky130 $H
+docker pull -q ghcr.io/librelane/librelane:3.0.17
+mkdir -p /opt/v && cd /opt && curl -sf -o in.tgz "$IN_URL" && tar xzf in.tgz -C /opt/v
+for d in /opt/v/*/; do
+  sed -i "s/\"CLOCK_PERIOD\": [0-9.]*/\"CLOCK_PERIOD\": $PERIOD/" $d/config.json
+  sed -i "s/^set period .*/set period $PERIOD/" $d/core.sdc
+done
+ls /opt/v | xargs -P 3 -I{} docker run --rm --name ol_{} --user 0:0 -v /root:/root -v /opt:/opt -e PDK_ROOT=/root/.ciel -w /opt/v/{} \
+  ghcr.io/librelane/librelane:3.0.17 python3 -m librelane --docker-no-tty --pdk sky130A --scl sky130_fd_sc_hd \
+  --run-tag run --to ${STOP_AT:-OpenROAD.STAMidPNR-3} config.json
+rc=$?
+tar czf /opt/final.tgz -C /opt/v --exclude='*.odb' --exclude='*.v' --exclude='*.nl.v' --exclude='*.json.gz' $(cd /opt/v && ls -d */runs/run/*sta* */runs/run/*yosys-synthesis* */runs/run/final */runs/run/*resizer* */runs/run/*cts* 2>/dev/null) 
+tar czf /opt/runlogs.tgz -C /opt/v --exclude='*.odb' --exclude='*.v' .
+curl -s -X PUT -T /opt/final.tgz "$PUT_FINAL"
+curl -s -X PUT -T /opt/runlogs.tgz "$PUT_LOGS"
+echo $rc > /tmp/rc; curl -s -X PUT -T /tmp/rc "$PUT_RC"
+tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"
