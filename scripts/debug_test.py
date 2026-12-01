@@ -39,7 +39,12 @@ from jtag_model import (Jtag, Debugger, IDCODE, IR_BYPASS, DMCONTROL, DMSTATUS, 
                         ABSTRACTCS, COMMAND, CSR_DCSR, CSR_DPC, SBCS, SBADDRESS0, SBDATA0)
 from iss import ISS  # noqa: E402
 
-SIM = os.path.join(ROOT, "tb/verilator/obj_dir/Vsoc_top")
+OBJ = os.environ.get("SIM_OBJ", "obj_dir")
+SIM = os.path.join(ROOT, "tb/verilator", OBJ, "Vsoc_top")
+# v2.1: with a coverage build (SIM_OBJ=obj_dir_cov) the JTAG scenario writes its own
+# coverage file, so the debug module and DTM are measured by the test that exercises
+# them (v2 ran this test only on the plain model: dm.sv showed 23 % line coverage).
+COV_ARGS = [f"+cov={ROOT}/build/syscov/jtag_debug.dat"] if "cov" in OBJ else []
 HEX = os.path.join(ROOT, "sw/dbgtest/build/dbgtest.hex")
 ELF = os.path.join(ROOT, "sw/dbgtest/build/dbgtest.elf")
 GPIO_OUT = 0x20001000
@@ -96,7 +101,7 @@ def main():
     subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/dbgtest")], check=True, capture_output=True)
     sym = symbols()
     port = 20000 + os.getpid() % 20000
-    sim = subprocess.Popen([SIM, f"+sram={HEX}", "+uart_div=4", f"+jtag_rbb={port}", "+max_cycles=400000000"],
+    sim = subprocess.Popen([SIM, f"+sram={HEX}", "+uart_div=4", f"+jtag_rbb={port}", "+max_cycles=400000000"] + COV_ARGS,
                            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                            encoding="latin-1")
     t0 = time.time()
