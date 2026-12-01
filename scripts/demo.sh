@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command demo of OnionSoC v1 in simulation (no FPGA needed).
+# One-command demo of OnionSoC in simulation (no FPGA needed).
 #
 #   scripts/demo.sh            build everything, run the demo firmware, write the waveform
 #   SCREENSHOT=1 scripts/demo.sh   also render GTKWave screenshots (needs gtkwave + Xvfb)
