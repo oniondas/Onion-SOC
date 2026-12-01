@@ -19,9 +19,13 @@
 // write-back, stores hit in one cycle and dirty lines are written only on
 // eviction or FENCE.I.
 //
-// Miss sequence (cacheable):  [victim dirty?] WB_RD→WB_SEND→WB_RESP ×4
-//                             → FILL_AR→FILL_R ×4 → REREAD → IDLE (hit)
-// Uncached (0x2xxx_xxxx): one AXI-Lite read or write, result in `unc_rdata`.
+// Miss sequence (cacheable, v2 = AXI4 bursts):
+//   [victim dirty?] WB_RD → WB_SEND (AW, len 4, + 4 W beats, one per cycle,
+//   the data RAM is read one word ahead) → WB_RESP (one B)
+//   → FILL_AR (len 4, INCR) → FILL_R (4 beats, one per cycle) → REREAD → IDLE
+// v1 did 4 separate single-beat transactions each way (≈ 3 cycles per word).
+// Uncached (0x2xxx_xxxx): one single-beat read or write (LEN = 0), result in
+// `unc_rdata`.
 // FENCE.I flush: scan all 256 lines, write back the dirty ones, clear dirty.
 // =============================================================================
 module dcache
@@ -41,17 +45,23 @@ module dcache
   output logic        m_awvalid,
   input  logic        m_awready,
   output logic [31:0] m_awaddr,
+  output logic [7:0]  m_awlen,
+  output logic [1:0]  m_awburst,
   output logic        m_wvalid,
   input  logic        m_wready,
   output logic [31:0] m_wdata,
   output logic [3:0]  m_wstrb,
+  output logic        m_wlast,
   input  logic        m_bvalid,
   output logic        m_bready,
   input  logic [1:0]  m_bresp,
   output logic        m_arvalid,
   input  logic        m_arready,
   output logic [31:0] m_araddr,
+  output logic [7:0]  m_arlen,
+  output logic [1:0]  m_arburst,
   input  logic        m_rvalid,
+  input  logic        m_rlast,
   output logic        m_rready,
   input  logic [31:0] m_rdata,
   input  logic [1:0]  m_rresp
@@ -88,10 +98,13 @@ module dcache
   logic [31:0] dram_wdata;
   logic        tram_we;
 
+  logic w_hs;
   always_comb begin
     unique case (state)
       S_IDLE:            ram_raddr = addr_next[11:2];
-      S_WB_RD, S_WB_SEND,
+      // burst write-back: read one word ahead when a W beat is accepted
+      S_WB_SEND:         ram_raddr = {line_idx, word_q + {1'b0, w_hs}};
+      S_WB_RD,
       S_WB_RESP:         ram_raddr = {line_idx, word_q};
       S_FL_RD, S_FL_CHK: ram_raddr = {line_idx, 2'b00};
       default:           ram_raddr = addr[11:2];   // REREAD and others: current MEM address
@@ -147,7 +160,7 @@ module dcache
     tram_we    = 1'b0;
     if (state == S_FILL_R && m_rvalid) begin
       dram_we = 1'b1;
-      tram_we = (word_q == 2'd3);
+      tram_we = m_rlast;
     end else if (store_hit) begin
       dram_we    = 1'b1;
       dram_be    = be;
@@ -162,13 +175,19 @@ module dcache
   assign unc_phase = (state == S_UNC_SEND) && we;
   assign m_awvalid = (wb_phase || unc_phase) && !aw_done;
   assign m_wvalid  = (wb_phase || unc_phase) && !w_done;
-  assign m_awaddr  = wb_phase ? {wb_tag, line_idx, word_q, 2'b00} : {addr[31:2], 2'b00};
+  assign m_awaddr  = wb_phase ? {wb_tag, line_idx, 4'b0000} : {addr[31:2], 2'b00};
+  assign m_awlen   = wb_phase ? 8'd3 : 8'd0;
+  assign m_awburst = 2'b01;                                   // INCR
   assign m_wdata   = wb_phase ? data_rd : wdata;
   assign m_wstrb   = wb_phase ? 4'hF : be;
+  assign m_wlast   = wb_phase ? (word_q == 2'd3) : 1'b1;
   assign m_bready  = (state == S_WB_RESP) || (state == S_UNC_B);
   assign m_arvalid = (state == S_FILL_AR) || ((state == S_UNC_SEND) && !we);
-  assign m_araddr  = (state == S_FILL_AR) ? {tag, line_idx, word_q, 2'b00} : {addr[31:2], 2'b00};
+  assign m_araddr  = (state == S_FILL_AR) ? {tag, line_idx, 4'b0000} : {addr[31:2], 2'b00};
+  assign m_arlen   = (state == S_FILL_AR) ? 8'd3 : 8'd0;
+  assign m_arburst = 2'b01;                                   // INCR
   assign m_rready  = (state == S_FILL_R) || (state == S_UNC_R);
+  assign w_hs      = m_wvalid && m_wready;
 
   logic aw_ok, w_ok;
   assign aw_ok = aw_done || (m_awvalid && m_awready);
@@ -220,33 +239,31 @@ module dcache
         // ---- victim write-back (one word per iteration)
         S_WB_RD: state <= S_WB_SEND;          // RAM output valid next cycle
         S_WB_SEND: begin
+          // AW once; W beats word 0..3, one per accepted handshake
           aw_done <= aw_ok;
-          w_done  <= w_ok;
-          if (aw_ok && w_ok) begin
+          if (w_hs) begin
+            word_q <= word_q + 2'd1;
+            if (word_q == 2'd3) w_done <= 1'b1;
+          end
+          if (aw_ok && (w_done || (w_hs && word_q == 2'd3))) begin
             aw_done <= 1'b0;
             w_done  <= 1'b0;
             state   <= S_WB_RESP;
           end
         end
         S_WB_RESP: if (m_bvalid) begin
-          word_q <= word_q + 2'd1;
-          if (word_q == 2'd3) begin
-            dirty_q[line_idx] <= 1'b0;
-            state <= flushing ? S_FL_CHK : S_FILL_AR;
-          end else begin
-            state <= S_WB_RD;
-          end
+          word_q <= 2'd0;
+          dirty_q[line_idx] <= 1'b0;
+          state <= flushing ? S_FL_CHK : S_FILL_AR;
         end
         // ---- refill
         S_FILL_AR: if (m_arready) state <= S_FILL_R;
         S_FILL_R: if (m_rvalid) begin
           word_q <= word_q + 2'd1;
-          if (word_q == 2'd3) begin
+          if (m_rlast) begin
             valid_q[line_idx] <= 1'b1;
             dirty_q[line_idx] <= 1'b0;
             state <= S_REREAD;
-          end else begin
-            state <= S_FILL_AR;
           end
         end
         S_REREAD: state <= S_IDLE;

@@ -12,4 +12,5 @@ tt, synthesis only). Post-route Fmax comes only from OpenLane runs and is listed
 | 1. compiler flags | 2.966 | 0.855 | 23.8 % | 237 461 | 4 413 | 50/50 |
 | 2. RAS + ID redirect | 2.996 | 0.889 | 6.2 % | 249 731 | 4 630 | 50/50 |
 | 3. pipelined MUL | 3.081 | 0.890 | 6.2 % | 245 757 | 4 566 | 50/50 |
-| 4. registered EX redirect | 3.034 | 0.879 | 6.2 % | (below) | | 50/50 |
+| 4. registered EX redirect | 3.034 | 0.879 | 6.2 % | (OpenLane) | | 50/50 |
+| 5. AXI4 bursts + CWF I-cache | 3.146 | 0.881 | 6.2 % | (core unchanged) | | 50/50 |

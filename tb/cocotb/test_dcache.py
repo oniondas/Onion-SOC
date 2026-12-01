@@ -112,6 +112,12 @@ async def lockstep(dut):
         if e is not None:
             assert g == e, f"op {i} load {ops[i]['addr']:#x}: rtl={g:#x} model={e:#x}"
     assert axi.log == model.bus, "AXI traffic differs from model"
+    # v2: cacheable lines move as one 4-beat INCR burst from word 0, uncached accesses as single beats
+    for kind, a, ln, bu in axi.bursts:
+        if DCacheModel.cacheable(a):
+            assert (ln, bu, a & 15) == (3, 1, 0), f"{kind} {a:#x}: expected a line burst"
+        else:
+            assert ln == 0, f"{kind} {a:#x}: uncached access must be single-beat"
     for a in range(0x1000_0000, 0x1001_0000, 4):
         assert mem.read(a) == ref_mem.read(a), f"memory differs at {a:#x} after flush"
     dut._log.info("hits=%d misses=%d writebacks=%d bus=%d", model.hits, model.misses,

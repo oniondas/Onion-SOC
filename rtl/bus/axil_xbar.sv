@@ -16,6 +16,11 @@
 // matches, an internal default slave answers with DECERR (resp = 2'b11) and
 // RDATA = 0, so a bad pointer can never hang the bus.
 //
+// v2: AXI4 burst subset passed through (ARLEN/ARBURST/RLAST, AWLEN/AWBURST/
+// WLAST); the grant is held until the R beat with RLAST (or B), so a burst is
+// never interleaved. The default slave answers every beat of a burst with
+// DECERR and RLAST on the last one.
+//
 // AXI rules respected: VALID never depends on READY (masters/slaves here), and
 // READY of the default slave is a pure function of its own state.
 // =============================================================================
@@ -31,38 +36,50 @@ module axil_xbar #(
   input  logic [NM-1:0]       m_awvalid,
   output logic [NM-1:0]       m_awready,
   input  logic [NM*32-1:0]    m_awaddr,
+  input  logic [NM*8-1:0]     m_awlen,
+  input  logic [NM*2-1:0]     m_awburst,
   input  logic [NM-1:0]       m_wvalid,
   output logic [NM-1:0]       m_wready,
   input  logic [NM*32-1:0]    m_wdata,
   input  logic [NM*4-1:0]     m_wstrb,
+  input  logic [NM-1:0]       m_wlast,
   output logic [NM-1:0]       m_bvalid,
   input  logic [NM-1:0]       m_bready,
   output logic [NM*2-1:0]     m_bresp,
   input  logic [NM-1:0]       m_arvalid,
   output logic [NM-1:0]       m_arready,
   input  logic [NM*32-1:0]    m_araddr,
+  input  logic [NM*8-1:0]     m_arlen,
+  input  logic [NM*2-1:0]     m_arburst,
   output logic [NM-1:0]       m_rvalid,
   input  logic [NM-1:0]       m_rready,
   output logic [NM*32-1:0]    m_rdata,
   output logic [NM*2-1:0]     m_rresp,
+  output logic [NM-1:0]       m_rlast,
   // ---------------- slaves (master ports of the xbar)
   output logic [NS-1:0]       s_awvalid,
   input  logic [NS-1:0]       s_awready,
   output logic [31:0]         s_awaddr,
+  output logic [7:0]          s_awlen,
+  output logic [1:0]          s_awburst,
   output logic [NS-1:0]       s_wvalid,
   input  logic [NS-1:0]       s_wready,
   output logic [31:0]         s_wdata,
   output logic [3:0]          s_wstrb,
+  output logic                s_wlast,
   input  logic [NS-1:0]       s_bvalid,
   output logic [NS-1:0]       s_bready,
   input  logic [NS*2-1:0]     s_bresp,
   output logic [NS-1:0]       s_arvalid,
   input  logic [NS-1:0]       s_arready,
   output logic [31:0]         s_araddr,
+  output logic [7:0]          s_arlen,
+  output logic [1:0]          s_arburst,
   input  logic [NS-1:0]       s_rvalid,
   output logic [NS-1:0]       s_rready,
   input  logic [NS*32-1:0]    s_rdata,
-  input  logic [NS*2-1:0]     s_rresp
+  input  logic [NS*2-1:0]     s_rresp,
+  input  logic [NS-1:0]       s_rlast
 );
   localparam int MW = (NM > 1) ? $clog2(NM) : 1;
   localparam int SW = $clog2(NS + 1);          // +1 for the default slave
@@ -115,6 +132,7 @@ module axil_xbar #(
 
   // ------------------------------------------------------------ default slave
   logic def_rv_q, def_bv_q, def_aw_q, def_w_q;
+  logic [7:0] def_len_q, def_cnt_q;
 
   // ------------------------------------------------------------ routing
   logic sel_def;
@@ -124,16 +142,21 @@ module axil_xbar #(
   assign s_araddr = m_araddr[cur_m*32 +: 32];
   assign s_wdata  = m_wdata [cur_m*32 +: 32];
   assign s_wstrb  = m_wstrb [cur_m*4  +: 4];
+  assign s_wlast  = m_wlast [cur_m];
+  assign s_awlen  = m_awlen [cur_m*8 +: 8];
+  assign s_awburst= m_awburst[cur_m*2 +: 2];
+  assign s_arlen  = m_arlen [cur_m*8 +: 8];
+  assign s_arburst= m_arburst[cur_m*2 +: 2];
 
   logic aw_hs, w_hs, ar_hs, r_hs, b_hs;
-  logic cur_awready, cur_wready, cur_arready, cur_rvalid, cur_bvalid;
+  logic cur_awready, cur_wready, cur_arready, cur_rvalid, cur_bvalid, cur_rlast;
   logic [31:0] cur_rdata;
   logic [1:0]  cur_rresp, cur_bresp;
 
   always_comb begin
     s_awvalid = '0; s_wvalid = '0; s_arvalid = '0; s_rready = '0; s_bready = '0;
     m_awready = '0; m_wready = '0; m_arready = '0; m_rvalid = '0; m_bvalid = '0;
-    m_rdata   = '0; m_rresp  = '0; m_bresp   = '0;
+    m_rdata   = '0; m_rresp  = '0; m_bresp   = '0; m_rlast = '0;
 
     if (sel_def) begin
       cur_awready = !def_aw_q && !def_bv_q;
@@ -143,6 +166,7 @@ module axil_xbar #(
       cur_bvalid  = def_bv_q;
       cur_rdata   = 32'd0;
       cur_rresp   = 2'b11;
+      cur_rlast   = (def_cnt_q == def_len_q);
       cur_bresp   = 2'b11;
     end else begin
       cur_awready = s_awready[cur_s];
@@ -151,6 +175,7 @@ module axil_xbar #(
       cur_rvalid  = s_rvalid[cur_s];
       cur_bvalid  = s_bvalid[cur_s];
       cur_rdata   = s_rdata[cur_s*32 +: 32];
+      cur_rlast   = s_rlast[cur_s];
       cur_rresp   = s_rresp[cur_s*2 +: 2];
       cur_bresp   = s_bresp[cur_s*2 +: 2];
     end
@@ -169,6 +194,7 @@ module axil_xbar #(
       m_rvalid[cur_m]  = !cur_wr && cur_rvalid;
       m_bvalid[cur_m]  = cur_wr  && cur_bvalid;
       m_rdata[cur_m*32 +: 32] = cur_rdata;
+      m_rlast[cur_m]          = !cur_wr && cur_rlast;
       m_rresp[cur_m*2 +: 2]   = cur_rresp;
       m_bresp[cur_m*2 +: 2]   = cur_bresp;
     end
@@ -188,6 +214,7 @@ module axil_xbar #(
       rr_q   <= '0;
       slv_q  <= '0;
       def_rv_q <= 1'b0; def_bv_q <= 1'b0; def_aw_q <= 1'b0; def_w_q <= 1'b0;
+      def_len_q <= 8'd0; def_cnt_q <= 8'd0;
     end else begin
       if (!busy_q && any_req) begin
         busy_q <= 1'b1;
@@ -198,15 +225,22 @@ module axil_xbar #(
       end
       // transaction ends on R or B handshake (may be the same cycle as grant
       // only if a slave answered combinationally, which none of ours do)
-      if (r_hs || b_hs) busy_q <= 1'b0;
+      if ((r_hs && cur_rlast) || b_hs) busy_q <= 1'b0;
 
       // default (error) slave: 1-cycle latency responses
       if (sel_def) begin
-        if (ar_hs) def_rv_q <= 1'b1;
-        if (r_hs)  def_rv_q <= 1'b0;
+        if (ar_hs) begin
+          def_rv_q  <= 1'b1;
+          def_len_q <= s_arlen;
+          def_cnt_q <= 8'd0;
+        end
+        if (r_hs) begin
+          if (cur_rlast) def_rv_q <= 1'b0;
+          else           def_cnt_q <= def_cnt_q + 8'd1;
+        end
         if (aw_hs) def_aw_q <= 1'b1;
-        if (w_hs)  def_w_q  <= 1'b1;
-        if ((aw_hs || def_aw_q) && (w_hs || def_w_q) && !def_bv_q) begin
+        if (w_hs && s_wlast) def_w_q <= 1'b1;   // swallow beats until WLAST
+        if ((aw_hs || def_aw_q) && ((w_hs && s_wlast) || def_w_q) && !def_bv_q) begin
           def_bv_q <= 1'b1;
           def_aw_q <= 1'b0;
           def_w_q  <= 1'b0;

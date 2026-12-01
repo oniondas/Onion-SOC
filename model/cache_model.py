@@ -2,7 +2,10 @@
 
 DCacheModel is write-back / write-allocate exactly like rtl/cache/dcache.sv,
 so it predicts not only data but the *bus traffic* the RTL must generate:
-every refill (4 word reads) and every dirty eviction (4 word writes). The
+every refill (4 word reads) and every dirty eviction (4 word writes).
+v2: the RTL moves each line as one AXI4 burst (D-cache: INCR from word 0;
+I-cache: WRAP from the missing word), so the per-beat address log is unchanged
+for the D-cache and the I-cache log is checked in wrap order. The
 cocotb tests compare data, hit/miss counts and the AXI transaction log.
 """
 LINE = 16
@@ -101,6 +104,7 @@ class ICacheModel:
         self.tag = [0] * self.n
         self.hits = self.misses = 0
         self.miss_log = []
+        self.miss_crit = []      # v2: word address that caused each miss (first beat of the WRAP burst)
 
     def fetch(self, a):
         tag, idx = a >> 12, (a >> 4) & (self.n - 1)
@@ -109,6 +113,7 @@ class ICacheModel:
         else:
             self.misses += 1
             self.miss_log.append(a & ~15)
+            self.miss_crit.append(a & ~3)
             self.valid[idx], self.tag[idx] = True, tag
         return self.mem.read(a)
 

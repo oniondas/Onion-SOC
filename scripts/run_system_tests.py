@@ -47,6 +47,16 @@ results["toggle test"] = "PASS" if p.returncode == 0 and "TOGGLE TEST PASSED" in
 ok_all &= results["toggle test"] == "PASS"
 
 binf = os.path.join(ROOT, "build/boot/demo_867.bin")
+if not os.path.exists(binf):
+    # demo image for the UART boot test: same source, UART divider for 115200 Bd at 100 MHz
+    os.makedirs(os.path.dirname(binf), exist_ok=True)
+    c = os.path.join(ROOT, "sw/common")
+    elf = binf[:-4] + ".elf"
+    subprocess.run(["riscv64-unknown-elf-gcc", "-march=rv32im_zicsr", "-mabi=ilp32", "-O2", "-ffreestanding",
+                    "-nostdlib", "-nostartfiles", f"-I{c}", "-DUART_DIV=867", f"-T{c}/link.ld",
+                    f"{c}/crt0.S", f"{c}/lib.c", os.path.join(ROOT, "sw/demo/main.c"), "-lgcc", "-o", elf],
+                   check=True, capture_output=True)
+    subprocess.run(["riscv64-unknown-elf-objcopy", "-O", "binary", elf, binf], check=True)
 if os.path.exists(binf):
     p = run("uart_boot", ["+gpio0=1", f"+uart_load={binf}", "+uart_div=867", "+max_cycles=120000000"])
     data = open(binf, "rb").read()

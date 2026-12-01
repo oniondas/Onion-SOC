@@ -67,13 +67,16 @@ async def lockstep_traffic(dut):
     refills = len(axi.log) // 4
     dut._log.info("fetches=%d hits=%d misses=%d refills(rtl)=%d", model.hits + model.misses,
                   model.hits, model.misses, refills)
-    rtl_lines = [axi.log[i][1] for i in range(0, len(axi.log), 4)]
-    for i, (r, m) in enumerate(zip(rtl_lines, model.miss_log)):
-        assert r == m, f"refill #{i}: rtl line {r:#x} model line {m:#x}"
-    assert refills == model.misses, "refill count differs from model"
+    # v2: one 4-beat WRAP burst per refill, starting at the missing (critical) word
+    assert len(axi.bursts) == model.misses, "refill count differs from model"
+    for i, ((kind, a, ln, bu), m) in enumerate(zip(axi.bursts, model.miss_crit)):
+        assert (kind, ln, bu) == ("R", 3, 2), f"refill #{i}: not a 4-beat WRAP burst"
+        assert a == m, f"refill #{i}: rtl first beat {a:#x} model critical word {m:#x}"
     for i in range(0, len(axi.log), 4):
-        base = axi.log[i][1]
-        assert [a for _, a in axi.log[i:i + 4]] == [base + 4 * k for k in range(4)], "line beats out of order"
+        first = axi.log[i][1]
+        base = first & ~15
+        exp = [base | ((first + 4 * k) & 15) for k in range(4)]
+        assert [a for _, a in axi.log[i:i + 4]] == exp, "line beats not in wrap order"
 
 
 @cocotb.test()
@@ -110,7 +113,7 @@ async def invalidate_mid_refill_and_fault(dut):
         await RisingEdge(dut.clk)
     await ReadOnly()
     assert int(dut.valid.value) == 1
-    assert len(axi.log) == 8, f"line must be fetched twice, got {len(axi.log)} reads"
+    assert len(axi.log) == 8 and len(axi.bursts) == 2, f"line must be fetched twice, got {len(axi.log)} beats"
     await RisingEdge(dut.clk)
     dut.addr_next.value = 0x2000_0000         # peripheral space: not executable
     await RisingEdge(dut.clk)

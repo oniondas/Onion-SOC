@@ -68,15 +68,22 @@ module soc_top #(
   logic [NM*32-1:0] m_awaddr, m_wdata, m_araddr, m_rdata;
   logic [NM*4-1:0]  m_wstrb;
   logic [NM*2-1:0]  m_bresp, m_rresp;
+  logic [NM*8-1:0]  m_awlen, m_arlen;
+  logic [NM*2-1:0]  m_awburst, m_arburst;
+  logic [NM-1:0]    m_wlast, m_rlast;
 
   icache u_icache (
     .clk, .rst,
     .addr_next (ic_addr_next), .addr_cur (ic_addr_cur),
     .valid (ic_valid), .instr (ic_instr), .fault (ic_fault), .invalidate (ic_inval),
     .m_arvalid (m_arvalid[1]), .m_arready (m_arready[1]), .m_araddr (m_araddr[63:32]),
+    .m_arlen   (m_arlen[15:8]), .m_arburst (m_arburst[3:2]),
     .m_rvalid  (m_rvalid[1]),  .m_rready  (m_rready[1]),  .m_rdata  (m_rdata[63:32]),
-    .m_rresp   (m_rresp[3:2])
+    .m_rresp   (m_rresp[3:2]), .m_rlast   (m_rlast[1])
   );
+  assign m_awlen[15:8]  = 8'd0;
+  assign m_awburst[3:2] = 2'b01;
+  assign m_wlast[1]     = 1'b1;
   assign m_awvalid[1] = 1'b0;
   assign m_awaddr[63:32] = 32'd0;
   assign m_wvalid[1]  = 1'b0;
@@ -90,12 +97,14 @@ module soc_top #(
     .addr (dc_addr), .wdata (dc_wdata), .flush (dc_flush),
     .rdata (dc_rdata), .stall (dc_stall),
     .m_awvalid (m_awvalid[0]), .m_awready (m_awready[0]), .m_awaddr (m_awaddr[31:0]),
+    .m_awlen   (m_awlen[7:0]),  .m_awburst (m_awburst[1:0]),
     .m_wvalid  (m_wvalid[0]),  .m_wready  (m_wready[0]),  .m_wdata  (m_wdata[31:0]),
-    .m_wstrb   (m_wstrb[3:0]),
+    .m_wstrb   (m_wstrb[3:0]), .m_wlast   (m_wlast[0]),
     .m_bvalid  (m_bvalid[0]),  .m_bready  (m_bready[0]),  .m_bresp  (m_bresp[1:0]),
     .m_arvalid (m_arvalid[0]), .m_arready (m_arready[0]), .m_araddr (m_araddr[31:0]),
+    .m_arlen   (m_arlen[7:0]),  .m_arburst (m_arburst[1:0]),
     .m_rvalid  (m_rvalid[0]),  .m_rready  (m_rready[0]),  .m_rdata  (m_rdata[31:0]),
-    .m_rresp   (m_rresp[1:0])
+    .m_rresp   (m_rresp[1:0]), .m_rlast   (m_rlast[0])
   );
 
   // ------------------------------------------------------------ interconnect
@@ -122,15 +131,19 @@ module soc_top #(
   logic [3:0]       s_wstrb;
   logic [NS*32-1:0] s_rdata;
   logic [NS*2-1:0]  s_bresp, s_rresp;
+  logic [7:0]       s_awlen, s_arlen;
+  logic [1:0]       s_awburst, s_arburst;
+  logic             s_wlast;
+  logic [NS-1:0]    s_rlast;
 
   axil_xbar #(.NM(NM), .NS(NS), .SLV_BASE(SLV_BASE), .SLV_MASK(SLV_MASK)) u_xbar (
     .clk, .rst,
-    .m_awvalid, .m_awready, .m_awaddr, .m_wvalid, .m_wready, .m_wdata, .m_wstrb,
-    .m_bvalid, .m_bready, .m_bresp, .m_arvalid, .m_arready, .m_araddr,
-    .m_rvalid, .m_rready, .m_rdata, .m_rresp,
-    .s_awvalid, .s_awready, .s_awaddr, .s_wvalid, .s_wready, .s_wdata, .s_wstrb,
-    .s_bvalid, .s_bready, .s_bresp, .s_arvalid, .s_arready, .s_araddr,
-    .s_rvalid, .s_rready, .s_rdata, .s_rresp
+    .m_awvalid, .m_awready, .m_awaddr, .m_awlen, .m_awburst, .m_wvalid, .m_wready, .m_wdata, .m_wstrb,
+    .m_wlast, .m_bvalid, .m_bready, .m_bresp, .m_arvalid, .m_arready, .m_araddr, .m_arlen, .m_arburst,
+    .m_rvalid, .m_rready, .m_rdata, .m_rresp, .m_rlast,
+    .s_awvalid, .s_awready, .s_awaddr, .s_awlen, .s_awburst, .s_wvalid, .s_wready, .s_wdata, .s_wstrb,
+    .s_wlast, .s_bvalid, .s_bready, .s_bresp, .s_arvalid, .s_arready, .s_araddr, .s_arlen, .s_arburst,
+    .s_rvalid, .s_rready, .s_rdata, .s_rresp, .s_rlast
   );
 
   // ------------------------------------------------------------ slaves
@@ -142,6 +155,8 @@ module soc_top #(
     axil_reg_bridge u_br (
       .clk, .rst,
       .s_awvalid (s_awvalid[s]), .s_awready (s_awready[s]), .s_awaddr (s_awaddr),
+      .s_awlen   (s_awlen),      .s_awburst (s_awburst),    .s_wlast  (s_wlast),
+      .s_arlen   (s_arlen),      .s_arburst (s_arburst),    .s_rlast  (s_rlast[s]),
       .s_wvalid  (s_wvalid[s]),  .s_wready  (s_wready[s]),  .s_wdata  (s_wdata),
       .s_wstrb   (s_wstrb),
       .s_bvalid  (s_bvalid[s]),  .s_bready  (s_bready[s]),  .s_bresp  (s_bresp[s*2 +: 2]),
