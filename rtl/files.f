@@ -23,6 +23,7 @@ rtl/periph/gpio.sv
 rtl/periph/timer.sv
 rtl/periph/spi.sv
 rtl/periph/i2c.sv
+rtl/periph/pwm.sv
 rtl/periph/intc.sv
 rtl/periph/simctrl.sv
 rtl/accel/mac_accel.sv
