@@ -1,0 +1,156 @@
+# Read-only RTL probes for the web board's block diagram and inspector.
+#
+# Each line: group label module instance-path variable [versions]   (only the label may contain spaces)
+#   group          block in the diagram that shows it (inspector panel)
+#   module         SystemVerilog module that declares the variable (for public_flat_rd)
+#   instance-path  path below soc_top ("-" = soc_top itself)
+#   versions       v1, v2 or both (default)
+#
+# web/sim/gen_probes.py turns this list into a Verilator config (public_flat_rd:
+# read access only, no RTL edits) and a C++ table the page reads by name.
+# Groups starting with "_" are used for per-cycle activity counting, not listed.
+
+# ---- core pipeline
+core   pc_f (IF)          core    u_core          pc_f
+core   if_id  (d_q)       core    u_core          d_q
+core   id_ex  (e_q)       core    u_core          e_q
+core   ex_mem (m_q)       core    u_core          m_q
+core   mem_wb (w_q)       core    u_core          w_q
+core   g_stall            core    u_core          g_stall
+core   ld_use             core    u_core          ld_use
+core   mdu_stall          core    u_core          mdu_stall
+core   mispredict         core    u_core          mispredict
+core   take_trap          core    u_core          take_trap
+core   redir_q            core    u_core          redir_q          v2
+core   sleep_q (WFI)      core    u_core          sleep_q          v2
+core   halted_q (debug)   core    u_core          halted_q         v2
+csr    mstatus.MIE        csr     u_core.u_csr    mie_bit
+csr    mstatus.MPIE       csr     u_core.u_csr    mpie_bit
+csr    mie                csr     u_core.u_csr    mie_q
+csr    mtvec              csr     u_core.u_csr    mtvec_q
+csr    mepc               csr     u_core.u_csr    mepc_q
+csr    mcause             csr     u_core.u_csr    mcause_q
+csr    mtval              csr     u_core.u_csr    mtval_q
+csr    mscratch           csr     u_core.u_csr    mscratch_q
+csr    mcycle             csr     u_core.u_csr    mcycle_q
+csr    minstret           csr     u_core.u_csr    minstret_q
+rf     x                  regfile u_core.u_rf     mem
+
+# ---- caches
+ic     state              icache  u_icache        state
+ic     valid lines        icache  u_icache        valid_q
+ic     fill line addr     icache  u_icache        line_q
+ic     ic_valid           soc_top -               ic_valid
+ic     ic_addr_cur        soc_top -               ic_addr_cur
+dc     state              dcache  u_dcache        state
+dc     valid lines        dcache  u_dcache        valid_q
+dc     dirty lines        dcache  u_dcache        dirty_q
+dc     dc_req             soc_top -               dc_req
+dc     dc_stall           soc_top -               dc_stall
+dc     dc_we              soc_top -               dc_we
+dc     dc_addr            soc_top -               dc_addr
+
+# ---- interconnect (AXI master and slave sides of the crossbar)
+_bus   m_arvalid          soc_top -               m_arvalid
+_bus   m_arready          soc_top -               m_arready
+_bus   m_araddr           soc_top -               m_araddr
+_bus   m_arlen            soc_top -               m_arlen          v2
+_bus   m_rvalid           soc_top -               m_rvalid
+_bus   m_rready           soc_top -               m_rready
+_bus   m_awvalid          soc_top -               m_awvalid
+_bus   m_awready          soc_top -               m_awready
+_bus   m_awaddr           soc_top -               m_awaddr
+_bus   m_awlen            soc_top -               m_awlen          v2
+_bus   m_wvalid           soc_top -               m_wvalid
+_bus   m_wready           soc_top -               m_wready
+_bus   s_rvalid           soc_top -               s_rvalid
+_bus   s_rready           soc_top -               s_rready
+_bus   s_wvalid           soc_top -               s_wvalid
+_bus   s_wready           soc_top -               s_wready
+
+# ---- interrupt lines
+_irq   irq_mtip           soc_top -               irq_mtip
+_irq   irq_msip           soc_top -               irq_msip
+_irq   irq_meip           soc_top -               irq_meip
+_irq   irq_uart           soc_top -               irq_uart
+_irq   irq_gpio           soc_top -               irq_gpio
+_irq   irq_spi            soc_top -               irq_spi
+_irq   irq_acc            soc_top -               irq_acc
+_irq   irq_i2c            soc_top -               irq_i2c          v2
+_irq   irq_pwm            soc_top -               irq_pwm          v2
+_irq   irq_wdt            soc_top -               irq_wdt          v2
+_irq   irq_dma            soc_top -               irq_dma          v2
+_irq   rst                soc_top -               rst
+
+# ---- peripherals
+uart   ctrl               uart    u_uart          ctrl_q
+uart   div                uart    u_uart          div_q
+uart   tx fifo level      uart    u_uart          txf_cnt
+uart   rx fifo level      uart    u_uart          rxf_cnt
+uart   tx_busy            uart    u_uart          tx_busy
+uart   tx shift           uart    u_uart          tx_sh
+uart   rx state           uart    u_uart          rst_q
+uart   overrun            uart    u_uart          overrun_q
+gpio   out                gpio    u_gpio          out_q
+gpio   oe                 gpio    u_gpio          oe_q
+gpio   in (synced)        gpio    u_gpio          in_s
+gpio   irq enable         gpio    u_gpio          ie_q
+gpio   irq pending        gpio    u_gpio          ip_q
+timer  mtime              timer   u_timer         mtime_q
+timer  mtimecmp           timer   u_timer         cmp_q
+timer  prescaler          timer   u_timer         pre_q
+timer  msip               timer   u_timer         msip_q
+spi    ctrl               spi     u_spi           ctrl_q
+spi    div                spi     u_spi           div_q
+spi    busy               spi     u_spi           busy_q
+spi    cs                 spi     u_spi           cs_q
+spi    tx shift           spi     u_spi           tx_sh
+spi    rx data            spi     u_spi           rx_q
+spi    edge count         spi     u_spi           edge_q
+intc   pending            intc    u_intc          pend_q
+intc   enable             intc    u_intc          en_q
+acc    mode (1 = FIR)     mac_accel  u_acc        mode_q
+acc    busy               mac_accel  u_acc        busy_q
+acc    done               mac_accel  u_acc        done_q
+acc    length             mac_accel  u_acc        len_q
+acc    taps               mac_accel  u_acc        taps_q
+acc    shift              mac_accel  u_acc        shift_q
+acc    output index n     mac_accel  u_acc        n_q
+acc    element offset k   mac_accel  u_acc        k_q
+acc    result             mac_accel  u_acc        result_q
+acc    cycles (last op)   mac_accel  u_acc        cycles_q
+i2c    state              i2c     u_i2c           state            v2
+i2c    prescaler          i2c     u_i2c           pre_q            v2
+i2c    busy               i2c     u_i2c           busy_q           v2
+i2c    bus busy           i2c     u_i2c           bbusy_q          v2
+i2c    tx byte            i2c     u_i2c           tx_q             v2
+i2c    rx byte            i2c     u_i2c           rx_q             v2
+i2c    bit                i2c     u_i2c           bit_q            v2
+i2c    rx ACK             i2c     u_i2c           rxack_q          v2
+i2c    arbitration lost   i2c     u_i2c           al_q             v2
+pwm    ctrl               pwm     u_pwm           ctrl_q           v2
+pwm    prescaler          pwm     u_pwm           presc_q          v2
+pwm    counter            pwm     u_pwm           cnt_q            v2
+pwm    top                pwm     u_pwm           top_sh           v2
+pwm    compare            pwm     u_pwm           cmp_sh           v2
+pwm    channel ctrl       pwm     u_pwm           chctrl_q         v2
+pwm    dead time          pwm     u_pwm           dt_q             v2
+wdt    ctrl               wdt     u_wdt           ctrl_q           v2
+wdt    counter            wdt     u_wdt           cnt_q            v2
+wdt    load               wdt     u_wdt           load_q           v2
+wdt    window             wdt     u_wdt           window_q         v2
+wdt    warn               wdt     u_wdt           warn_q           v2
+wdt    last cause         wdt     u_wdt           cause_q          v2
+dma    engine state       dma     u_dma           state            v2
+dma    busy               dma     u_dma           busy_q           v2
+dma    done               dma     u_dma           done_q           v2
+dma    error              dma     u_dma           err_q            v2
+dma    ctrl               dma     u_dma           ctrl_q           v2
+dma    src                dma     u_dma           src_q            v2
+dma    dst                dma     u_dma           dst_q            v2
+dma    count              dma     u_dma           cnt_q            v2
+dma    block elements     dma     u_dma           n_q              v2
+dbg    dmactive           dm      u_dm            dmactive         v2
+dbg    haltreq            dm      u_dm            haltreq_q        v2
+dbg    data0              dm      u_dm            data0            v2
+dbg    sbaddr             dm      u_dm            sbaddr           v2

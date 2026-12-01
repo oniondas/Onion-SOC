@@ -158,7 +158,11 @@ static void cmd_dot(uint32_t n) {
 }
 static void cmd_info(void) {
     uint32_t misa; __asm__ volatile("csrr %0, misa" : "=r"(misa));
+#if ONION_VER == 1
+    printf("OnionSoC v1: RV32IM 5-stage, misa=%08x, board clock %u MHz\n", misa, F_CPU / 1000000u);
+#else
     printf("OnionSoC v2: RV32IM Zba Zbb 5-stage, misa=%08x, board clock %u MHz\n", misa, F_CPU / 1000000u);
+#endif
     printf("mcycle=%u minstret=%u, UART RX interrupts so far: %u\n", read_mcycle(), read_minstret(), rx_irqs);
     printf("chip time since reset: "); print_time(mtime_lo()); printf("\n");
 }

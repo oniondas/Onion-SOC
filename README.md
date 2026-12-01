@@ -9,7 +9,9 @@ every block was built as Python model → RTL → cocotb test against the model.
 **Try it in the browser:** [OnionSoC virtual dev board](https://oniondas.github.io/Onion-SOC/board/)
 runs the real RTL (Verilator → WebAssembly) cycle by cycle: LEDs, 7-segment display, switches,
 a UART shell, a real-time FIR on the accelerator into an SPI DAC, a PWM RGB LED, an I²C EEPROM
-and the watchdog. The page is built from the v2 RTL by `web/build.sh`.
+and the watchdog. Pick the v1.0 or v2.1 chip, and watch a block diagram driven by the RTL's own
+signals: pipeline stage contents and stalls, cache hits, every AXI handshake on the crossbar,
+interrupt lines; click a block for its live registers. Built by `web/build.sh`.
 
 **One-command demo** (Verilator, `riscv64-unknown-elf-gcc`, Python 3):
 
