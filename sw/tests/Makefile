@@ -10,7 +10,7 @@ UI := simple add addi and andi auipc beq bge bgeu blt bltu bne fence_i jal jalr 
 UM := div divu mul mulh mulhsu mulhu rem remu
 ZBA := sh1add sh2add sh3add
 ZBB := andn clz cpop ctz max maxu min minu orc_b orn rev8 rol ror rori sext_b sext_h xnor zext_h
-ON := csr_all
+ON := csr_all late_branch
 OUT := build
 HEX := $(addprefix $(OUT)/rv32ui-,$(addsuffix .hex,$(UI))) $(addprefix $(OUT)/rv32um-,$(addsuffix .hex,$(UM))) \
        $(addprefix $(OUT)/rv32uzba-,$(addsuffix .hex,$(ZBA))) $(addprefix $(OUT)/rv32uzbb-,$(addsuffix .hex,$(ZBB))) \
