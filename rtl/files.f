@@ -4,6 +4,7 @@ rtl/core/decoder.sv
 rtl/core/alu.sv
 rtl/core/regfile.sv
 rtl/core/mul.sv
+rtl/core/bmu.sv
 rtl/core/mdu.sv
 rtl/core/bpred.sv
 rtl/core/csr.sv

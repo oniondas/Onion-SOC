@@ -1,9 +1,12 @@
 """Decoder: every opcode/funct3/funct7 combination is classified legal/illegal
-exactly as the ISS (model/iss.py) does; immediates checked on random instrs."""
+exactly as the ISS (model/iss.py) does; immediates checked on random instrs.
+v2: funct7 values of Zba/Zbb added to the sweep, and every Zb encoding must
+decode to the BMU op the model's decode_zb() names."""
 import random
 import cocotb
 from cocotb.triggers import Timer
 from iss import ISS, Trap
+from rv32 import decode_zb, BMU_OPS
 
 
 def iss_legal(insn):
@@ -23,8 +26,9 @@ async def legality_sweep(dut):
     checked = 0
     for opc in range(128):
         for f3 in range(8):
-            for f7 in (0, 1, 0x20, 0x21, 0x7F):
-                insn = (f7 << 25) | (rng.getrandbits(10) << 15) | (f3 << 12) | (rng.getrandbits(5) << 7) | opc
+            for f7 in (0, 1, 0x20, 0x21, 0x7F, 0x05, 0x30, 0x10, 0x04, 0x14, 0x34):
+              for rs2 in (rng.getrandbits(5), 0, 1, 2, 4, 5, 7, 24):
+                insn = (f7 << 25) | (rs2 << 20) | (rng.getrandbits(5) << 15) | (f3 << 12) | (rng.getrandbits(5) << 7) | opc
                 if opc == 0x73 and f3 == 0:
                     insn = rng.choice([0x73, 0x00100073, 0x30200073, 0x10500073, insn])
                 if opc == 0x73 and f3 not in (0, 4):
@@ -34,6 +38,10 @@ async def legality_sweep(dut):
                 illegal = int(dut.illegal.value)
                 exp = not iss_legal(insn)
                 assert illegal == exp, f"insn {insn:#010x}: rtl illegal={illegal} model={exp}"
+                zb = decode_zb(insn)
+                assert int(dut.is_bmu.value) == int(zb is not None), f"insn {insn:#010x}: BMU select"
+                if zb is not None:
+                    assert BMU_OPS[int(dut.bmu_op.value)] == zb, f"insn {insn:#010x}: bmu op"
                 checked += 1
     dut._log.info("checked %d encodings", checked)
 

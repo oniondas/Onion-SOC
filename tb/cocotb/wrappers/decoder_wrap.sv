@@ -6,7 +6,9 @@ module decoder_wrap import onion_pkg::*; (
   output logic        rf_we,
   output logic        is_load,
   output logic        is_store,
-  output logic        is_mdu
+  output logic        is_mdu,
+  output logic        is_bmu,
+  output logic [4:0]  bmu_op
 );
   ctrl_t c;
   decoder u (.instr, .ctrl(c));
@@ -16,4 +18,6 @@ module decoder_wrap import onion_pkg::*; (
   assign is_load  = c.is_load;
   assign is_store = c.is_store;
   assign is_mdu   = c.is_mdu;
+  assign is_bmu   = (c.wb_sel == WB_BMU);
+  assign bmu_op   = c.bmu_op;
 endmodule

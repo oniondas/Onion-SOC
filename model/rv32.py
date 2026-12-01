@@ -66,6 +66,78 @@ def alu(op: str, a: int, b: int) -> int:
     raise ValueError(op)
 
 
+# --------------------------------------------------------------------------
+# v2: Zba + Zbb bit-manipulation (RV32). Op names match rtl/core/onion_pkg.sv
+# bmu_op_e. Written from the ratified B spec (v1.0.0) pseudo-code.
+# --------------------------------------------------------------------------
+BMU_OPS = ["ANDN", "ORN", "XNOR", "CLZ", "CTZ", "CPOP", "MAX", "MAXU", "MIN", "MINU",
+           "SEXTB", "SEXTH", "ZEXTH", "ROL", "ROR", "ORCB", "REV8", "SH1ADD", "SH2ADD", "SH3ADD"]
+
+
+def bmu(op: str, a: int, b: int) -> int:
+    a, b = u32(a), u32(b)
+    sh = b & 31
+    if op == "ANDN":
+        return a & ~b & MASK32
+    if op == "ORN":
+        return (a | ~b) & MASK32
+    if op == "XNOR":
+        return ~(a ^ b) & MASK32
+    if op == "CLZ":
+        return 32 - a.bit_length()
+    if op == "CTZ":
+        return 32 if a == 0 else (a & -a).bit_length() - 1
+    if op == "CPOP":
+        return bin(a).count("1")
+    if op == "MAX":
+        return a if s32(a) >= s32(b) else b
+    if op == "MAXU":
+        return max(a, b)
+    if op == "MIN":
+        return a if s32(a) < s32(b) else b
+    if op == "MINU":
+        return min(a, b)
+    if op == "SEXTB":
+        return sext(a & 0xFF, 8)
+    if op == "SEXTH":
+        return sext(a & 0xFFFF, 16)
+    if op == "ZEXTH":
+        return a & 0xFFFF
+    if op == "ROL":
+        return u32((a << sh) | (a >> ((32 - sh) & 31))) if sh else a
+    if op == "ROR":
+        return u32((a >> sh) | (a << ((32 - sh) & 31))) if sh else a
+    if op == "ORCB":
+        return sum((0xFF << 8 * i) for i in range(4) if (a >> 8 * i) & 0xFF)
+    if op == "REV8":
+        return int.from_bytes(a.to_bytes(4, "little"), "big")
+    if op in ("SH1ADD", "SH2ADD", "SH3ADD"):
+        return u32((a << int(op[2])) + b)
+    raise ValueError(op)
+
+
+def decode_zb(insn: int):
+    """Return the BMU op name for a Zba/Zbb encoding (RV32), or None.
+    b-operand comes from rs2 (OP) or the shamt field (RORI)."""
+    op, f3, f7 = insn & 0x7F, (insn >> 12) & 7, insn >> 25
+    rs2 = (insn >> 20) & 31
+    if op == 0x33:
+        return {(0x20, 7): "ANDN", (0x20, 6): "ORN", (0x20, 4): "XNOR",
+                (0x05, 4): "MIN", (0x05, 5): "MINU", (0x05, 6): "MAX", (0x05, 7): "MAXU",
+                (0x30, 1): "ROL", (0x30, 5): "ROR",
+                (0x10, 2): "SH1ADD", (0x10, 4): "SH2ADD", (0x10, 6): "SH3ADD"}.get((f7, f3)) or \
+               ("ZEXTH" if (f7, f3, rs2) == (0x04, 4, 0) else None)
+    if op == 0x13:
+        imm = insn >> 20
+        if f3 == 1:
+            return {0x600: "CLZ", 0x601: "CTZ", 0x602: "CPOP", 0x604: "SEXTB", 0x605: "SEXTH"}.get(imm)
+        if f3 == 5:
+            if f7 == 0x30:
+                return "ROR"                      # RORI (shamt = rs2 field)
+            return {0x287: "ORCB", 0x698: "REV8"}.get(imm)
+    return None
+
+
 def branch_taken(funct3: int, a: int, b: int) -> bool:
     return {
         0b000: a == b,

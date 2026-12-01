@@ -13,6 +13,7 @@ TESTS = [
     ("test_alu", "alu", "", ""),
     ("test_mdu", "mdu", "", ""),
     ("test_mul", "mul", "", ""),
+    ("test_bmu", "bmu", "", ""),
     ("test_regfile", "regfile", "", ""),
     ("test_decoder", "decoder_wrap", "wrappers/decoder_wrap.sv", ""),
     ("test_bpred", "bpred", "", ""),

@@ -48,10 +48,19 @@ package onion_pkg;
     MDU_REMU   = 3'd7
   } mdu_op_e;
 
+  // v2: Zba + Zbb (RV32) operations, executed by bmu.sv
+  typedef enum logic [4:0] {
+    BMU_ANDN = 5'd0,  BMU_ORN  = 5'd1,  BMU_XNOR  = 5'd2,  BMU_CLZ   = 5'd3,
+    BMU_CTZ  = 5'd4,  BMU_CPOP = 5'd5,  BMU_MAX   = 5'd6,  BMU_MAXU  = 5'd7,
+    BMU_MIN  = 5'd8,  BMU_MINU = 5'd9,  BMU_SEXTB = 5'd10, BMU_SEXTH = 5'd11,
+    BMU_ZEXTH= 5'd12, BMU_ROL  = 5'd13, BMU_ROR   = 5'd14, BMU_ORCB  = 5'd15,
+    BMU_REV8 = 5'd16, BMU_SH1ADD = 5'd17, BMU_SH2ADD = 5'd18, BMU_SH3ADD = 5'd19
+  } bmu_op_e;
+
   typedef enum logic [1:0] { SRCA_RS1 = 2'd0, SRCA_PC = 2'd1, SRCA_ZERO = 2'd2 } srca_e;
   typedef enum logic [0:0] { SRCB_RS2 = 1'b0, SRCB_IMM = 1'b1 } srcb_e;
   typedef enum logic [2:0] { WB_ALU = 3'd0, WB_PC4 = 3'd1, WB_CSR = 3'd2,
-                             WB_MDU = 3'd3, WB_MEM = 3'd4 } wbsel_e;
+                             WB_MDU = 3'd3, WB_MEM = 3'd4, WB_BMU = 3'd5 } wbsel_e;
 
   // CSR operation (funct3[1:0])
   typedef enum logic [1:0] { CSR_NONE = 2'd0, CSR_RW = 2'd1, CSR_RS = 2'd2, CSR_RC = 2'd3 } csr_op_e;
@@ -78,6 +87,7 @@ package onion_pkg;
     logic [2:0]  funct3;
     logic        is_mdu;
     mdu_op_e     mdu_op;
+    bmu_op_e     bmu_op;       // v2: valid when wb_sel == WB_BMU
     csr_op_e     csr_op;       // CSR_NONE when not a CSR instruction
     logic        csr_imm;      // use zimm (rs1 field) instead of rs1 value
     logic        csr_wr;       // instruction actually writes the CSR

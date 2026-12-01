@@ -1,5 +1,7 @@
 // =============================================================================
-// decoder.sv — RV32IM + Zicsr + machine-mode system instruction decoder
+// decoder.sv — RV32IM + Zba + Zbb + Zicsr + machine-mode system decoder
+// (v2 adds Zba/Zbb: they are decoded first, as a separate table, and leave
+//  wb_sel = WB_BMU; every other encoding goes through the v1 tables)
 // -----------------------------------------------------------------------------
 // Pure combinational. Produces one onion_pkg::ctrl_t bundle per instruction. Any encoding
 // not listed in the ISA tables raises `illegal`, which the EX stage turns into
@@ -25,6 +27,53 @@ module decoder
   assign imm_b = {{19{instr[31]}}, instr[31], instr[7], instr[30:25], instr[11:8], 1'b0};
   assign imm_u = {instr[31:12], 12'b0};
   assign imm_j = {{11{instr[31]}}, instr[31], instr[19:12], instr[20], instr[30:21], 1'b0};
+
+  // ---- v2: Zba / Zbb table
+  logic                zb_hit, zb_unary;
+  onion_pkg::bmu_op_e  zb_op;
+  logic [4:0]          rs2f;
+  assign rs2f = instr[24:20];
+  always_comb begin
+    zb_hit   = 1'b1;
+    zb_unary = 1'b0;
+    zb_op    = onion_pkg::BMU_ANDN;
+    if (opcode == onion_pkg::OPC_OP) begin
+      unique casez ({f7, f3})
+        {7'b0100000, 3'b111}: zb_op = onion_pkg::BMU_ANDN;
+        {7'b0100000, 3'b110}: zb_op = onion_pkg::BMU_ORN;
+        {7'b0100000, 3'b100}: zb_op = onion_pkg::BMU_XNOR;
+        {7'b0000101, 3'b100}: zb_op = onion_pkg::BMU_MIN;
+        {7'b0000101, 3'b101}: zb_op = onion_pkg::BMU_MINU;
+        {7'b0000101, 3'b110}: zb_op = onion_pkg::BMU_MAX;
+        {7'b0000101, 3'b111}: zb_op = onion_pkg::BMU_MAXU;
+        {7'b0110000, 3'b001}: zb_op = onion_pkg::BMU_ROL;
+        {7'b0110000, 3'b101}: zb_op = onion_pkg::BMU_ROR;
+        {7'b0010000, 3'b010}: zb_op = onion_pkg::BMU_SH1ADD;
+        {7'b0010000, 3'b100}: zb_op = onion_pkg::BMU_SH2ADD;
+        {7'b0010000, 3'b110}: zb_op = onion_pkg::BMU_SH3ADD;
+        {7'b0000100, 3'b100}: begin zb_op = onion_pkg::BMU_ZEXTH; zb_unary = 1'b1; zb_hit = (rs2f == 5'd0); end
+        default: zb_hit = 1'b0;
+      endcase
+    end else if (opcode == onion_pkg::OPC_OPIMM && f3 == 3'b001) begin
+      zb_unary = 1'b1;
+      unique case (instr[31:20])
+        12'h600: zb_op = onion_pkg::BMU_CLZ;
+        12'h601: zb_op = onion_pkg::BMU_CTZ;
+        12'h602: zb_op = onion_pkg::BMU_CPOP;
+        12'h604: zb_op = onion_pkg::BMU_SEXTB;
+        12'h605: zb_op = onion_pkg::BMU_SEXTH;
+        default: zb_hit = 1'b0;
+      endcase
+    end else if (opcode == onion_pkg::OPC_OPIMM && f3 == 3'b101) begin
+      zb_unary = 1'b1;
+      if (f7 == 7'b0110000)            zb_op = onion_pkg::BMU_ROR;   // RORI
+      else if (instr[31:20] == 12'h287) zb_op = onion_pkg::BMU_ORCB;
+      else if (instr[31:20] == 12'h698) zb_op = onion_pkg::BMU_REV8;
+      else                              zb_hit = 1'b0;
+    end else begin
+      zb_hit = 1'b0;
+    end
+  end
 
   always_comb begin
     ctrl              = '0;
@@ -169,6 +218,28 @@ module decoder
       default: ctrl.illegal = 1'b1;
     endcase
 
+    // ---- v2: Zba / Zbb (RV32). Encodings from the ratified B spec v1.0.0.
+    if (zb_hit) begin
+      ctrl          = '0;
+      ctrl.alu_op   = onion_pkg::ALU_ADD;
+      ctrl.mdu_op   = onion_pkg::mdu_op_e'(f3);
+      ctrl.csr_op   = onion_pkg::CSR_NONE;
+      ctrl.rd       = instr[11:7];
+      ctrl.rs1      = instr[19:15];
+      ctrl.rs2      = instr[24:20];
+      ctrl.funct3   = f3;
+      ctrl.csr_addr = instr[31:20];
+      ctrl.mem_size = f3[1:0];
+      ctrl.mem_unsigned = f3[2];
+      ctrl.rf_we    = 1'b1;
+      ctrl.use_rs1  = 1'b1;
+      ctrl.use_rs2  = (opcode == onion_pkg::OPC_OP) && !zb_unary;
+      ctrl.src_a    = onion_pkg::SRCA_RS1;
+      ctrl.src_b    = (opcode == onion_pkg::OPC_OP) ? onion_pkg::SRCB_RS2 : onion_pkg::SRCB_IMM;
+      ctrl.imm      = imm_i;                     // RORI: shamt = imm[4:0]
+      ctrl.wb_sel   = onion_pkg::WB_BMU;
+      ctrl.bmu_op   = zb_op;
+    end
     // Writes to x0 are discarded; clearing rf_we here simplifies forwarding.
     if (ctrl.rd == 5'd0) ctrl.rf_we = 1'b0;
     // An illegal instruction must have no side effects.

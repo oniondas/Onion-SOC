@@ -10,7 +10,7 @@ CC      := riscv64-unknown-elf-gcc
 # sweep in docs/report/compiler_flags.md. Override with `make OPT=-O2` to reproduce the v1 build.
 OPT_V2  := -O3 -funroll-all-loops -fschedule-insns -fsched-pressure
 OPT     ?= $(OPT_V2)
-MARCH   ?= rv32im_zicsr
+MARCH   ?= rv32im_zba_zbb_zicsr
 CFLAGS  := -march=$(MARCH) -mabi=ilp32 $(OPT) -ffreestanding -nostdlib -nostartfiles \
            -I. -I$(CM) -I$(COMMON) -DITERATIONS=$(ITER) -DUART_DIV=$(UART_DIV) \
            -DCOMPILER_FLAGS='"$(OPT) -march=$(MARCH)"' -T$(COMMON)/link.ld

@@ -5,7 +5,7 @@ COMMON  := ../../common
 RUNS    ?= 500
 UART_DIV?= 4
 CC      := riscv64-unknown-elf-gcc
-MARCH   ?= rv32im_zicsr
+MARCH   ?= rv32im_zba_zbb_zicsr
 # Two published builds (ROADMAP_v2 §5):
 #   strict : -O2 -fno-inline          (the Dhrystone rules: no inlining across the benchmark's procedures)
 #   inline : -O3 -funroll-all-loops   (vendor style: inlining allowed; labelled as such wherever quoted)

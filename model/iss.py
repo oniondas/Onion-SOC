@@ -14,7 +14,7 @@ for lock-step comparison must not depend on peripheral timing.
 """
 import sys
 import argparse
-from rv32 import u32, s32, sext, alu, mdu, branch_taken, MASK32
+from rv32 import u32, s32, sext, alu, mdu, branch_taken, MASK32, bmu, decode_zb
 
 ROM_BASE, ROM_SIZE = 0x0000_0000, 4 * 1024
 RAM_BASE, RAM_SIZE = 0x1000_0000, 64 * 1024
@@ -35,7 +35,8 @@ class Trap(Exception):
 
 
 class ISS:
-    def __init__(self):
+    def __init__(self, zb=True):
+        self.zb = zb                 # v2: Zba + Zbb implemented (False = v1 RV32IM behaviour)
         self.x = [0] * 32
         self.pc = ROM_BASE
         self.rom = bytearray(ROM_SIZE)
@@ -238,6 +239,9 @@ class ISS:
             addr = u32(a + imm_s)
             self.write(addr, 1 << f3, b)
             return 0, 0, npc
+        zb = decode_zb(insn) if self.zb else None       # v2: Zba/Zbb
+        if zb is not None:
+            return rd, bmu(zb, a, rs2 if op == 0x13 else b), npc
         if op == 0x13:                                   # OP-IMM
             if f3 == 1:
                 if f7 != 0:

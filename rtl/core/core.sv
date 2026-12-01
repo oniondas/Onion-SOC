@@ -305,10 +305,14 @@ module core
 
   alu u_alu (.op(e_q.c.alu_op), .a(op_a), .b(op_b), .y(alu_y));
 
+  // ---- v2: Zba/Zbb unit (result joins the EX result mux only)
+  logic [31:0] bmu_y;
+  logic        eq, lt, ltu;
+  bmu u_bmu (.op(e_q.c.bmu_op), .a(fwd_a), .b(op_b), .lt(lt), .ltu(ltu), .y(bmu_y));
+
   // ---- branch / jump resolution
   logic        br_cond, act_taken, is_ctrl;
   logic [31:0] br_target, act_target;
-  logic        eq, lt, ltu;
 
   assign eq  = (fwd_a == fwd_b);
   assign lt  = ($signed(fwd_a) < $signed(fwd_b));
@@ -475,6 +479,7 @@ module core
       onion_pkg::WB_PC4:  ex_result = pc_plus4;
       onion_pkg::WB_CSR:  ex_result = csr_rdata;
       onion_pkg::WB_MDU:  ex_result = mdu_res;
+      onion_pkg::WB_BMU:  ex_result = bmu_y;
       default: ex_result = alu_y;
     endcase
     unique case (e_q.c.mem_size)
