@@ -53,15 +53,14 @@ the same RTL in both columns:
 | Flops | 4 487 | 4 487 | 4 604 | 4 413 |
 | ICGs | 86 | 0 | 0 | 0 |
 
-Gating saves 12 % area compared with the ungated build of the same RTL, because about
-3 700 enable muxes disappear and 86 ICGs (17.5 µm² each) take their place. The gated
+Gating saves 12 % area compared with the ungated build of the same RTL. The cell count
+drops by 4 290, which is the per-flop enable muxing, and 86 ICGs (17.5 µm² each) take its place. The gated
 core is 11 % smaller than v1, even though it has a RAS, a pipelined multiplier, Zba/Zbb
 and a burst-capable cache interface on top.
 
 There is no performance cost: CoreMark and Dhrystone cycle counts are identical with and
 without gating. CoreMark is 3.218/MHz at 40 iterations, "Correct operation validated".
-All tests pass: 71/71 riscv-tests, all 17 cocotb suites, the demo, UART boot and the
-lockstep ISS run.
+All tests pass: 71/71 riscv-tests, all 17 cocotb suites, the demo and UART boot.
 
 **Clock-pin energy, activity-weighted (`scripts/cg_power.py`, CoreMark 30 iterations):**
 
