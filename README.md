@@ -2,14 +2,16 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/figures/layout/core_layout_full.jpg" alt="OnionSoC core after place-and-route on Sky130"></td>
+    <td width="50%"><img src="docs/figures/layout/core_layout_full.jpg" alt="OnionSoC v1 core after place-and-route on Sky130"></td>
     <td width="50%"><img src="docs/figures/layout/core_layout_zoom.jpg" alt="Close-up of the routed standard cells and metal layers"></td>
   </tr>
   <tr>
-    <td align="center">Core after place-and-route, Sky130 HD, 941 × 952 µm</td>
-    <td align="center">Close-up of the routed cells and metal</td>
+    <td align="center">v1 core after place-and-route, Sky130 HD, 941 × 952 µm</td>
+    <td align="center">v1 core, close-up of the routed cells and metal</td>
   </tr>
 </table>
+
+<p align="center"><sub>The v2 core is still in place-and-route; these images will be replaced when that run finishes.</sub></p>
 
 A RISC-V system-on-chip designed from scratch in SystemVerilog: a five-stage RV32IM + Zba/Zbb
 core with branch prediction, caches and clock gating, a self-written AXI4 interconnect, DMA,
@@ -58,8 +60,8 @@ place-and-route, so its Fmax row stays empty until that run finishes.
 Nothing has run on an FPGA or on silicon yet. Results are cycle-accurate RTL simulation,
 synthesis, and post-route static timing.
 
-The layout at the top is the v1 core, routed with OpenLane 2: 84.8 MHz at the typical corner,
-DRC 0, LVS clean, antenna 0.
+The layout at the top of this page is the v1 core, routed with OpenLane 2: 84.8 MHz at the
+typical corner, DRC 0, LVS clean, antenna 0. The v2 core layout is not finished yet.
 
 ## Virtual dev board
 
