@@ -34,9 +34,9 @@ module alu(a, b, y, op);
   wire _22_;
   wire lt_s;
   wire lt_u;
-  wire [31:0] \rev32$func$../../rtl/core/alu.sv:38$44.v ;
-  wire [31:0] \rev32$func$../../rtl/core/alu.sv:41$43.$result ;
-  wire [31:0] \rev32$func$../../rtl/core/alu.sv:41$45.v ;
+  wire [31:0] \rev32$func$../../rtl/core/alu.sv:38$61.v ;
+  wire [31:0] \rev32$func$../../rtl/core/alu.sv:41$60.$result ;
+  wire [31:0] \rev32$func$../../rtl/core/alu.sv:41$62.v ;
   wire sh_fill;
   wire [31:0] sh_in;
   wire [31:0] sh_rev_out;
@@ -60,7 +60,7 @@ module alu(a, b, y, op);
   assign sh_in = _08_ ? { a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15], a[16], a[17], a[18], a[19], a[20], a[21], a[22], a[23], a[24], a[25], a[26], a[27], a[28], a[29], a[30], a[31] } : a;
   assign sh_fill = _09_ & a[31];
   assign _09_ = op == 4'h7;
-  assign { _10_[32], \rev32$func$../../rtl/core/alu.sv:41$43.$result [0], \rev32$func$../../rtl/core/alu.sv:41$43.$result [1], \rev32$func$../../rtl/core/alu.sv:41$43.$result [2], \rev32$func$../../rtl/core/alu.sv:41$43.$result [3], \rev32$func$../../rtl/core/alu.sv:41$43.$result [4], \rev32$func$../../rtl/core/alu.sv:41$43.$result [5], \rev32$func$../../rtl/core/alu.sv:41$43.$result [6], \rev32$func$../../rtl/core/alu.sv:41$43.$result [7], \rev32$func$../../rtl/core/alu.sv:41$43.$result [8], \rev32$func$../../rtl/core/alu.sv:41$43.$result [9], \rev32$func$../../rtl/core/alu.sv:41$43.$result [10], \rev32$func$../../rtl/core/alu.sv:41$43.$result [11], \rev32$func$../../rtl/core/alu.sv:41$43.$result [12], \rev32$func$../../rtl/core/alu.sv:41$43.$result [13], \rev32$func$../../rtl/core/alu.sv:41$43.$result [14], \rev32$func$../../rtl/core/alu.sv:41$43.$result [15], \rev32$func$../../rtl/core/alu.sv:41$43.$result [16], \rev32$func$../../rtl/core/alu.sv:41$43.$result [17], \rev32$func$../../rtl/core/alu.sv:41$43.$result [18], \rev32$func$../../rtl/core/alu.sv:41$43.$result [19], \rev32$func$../../rtl/core/alu.sv:41$43.$result [20], \rev32$func$../../rtl/core/alu.sv:41$43.$result [21], \rev32$func$../../rtl/core/alu.sv:41$43.$result [22], \rev32$func$../../rtl/core/alu.sv:41$43.$result [23], \rev32$func$../../rtl/core/alu.sv:41$43.$result [24], \rev32$func$../../rtl/core/alu.sv:41$43.$result [25], \rev32$func$../../rtl/core/alu.sv:41$43.$result [26], \rev32$func$../../rtl/core/alu.sv:41$43.$result [27], \rev32$func$../../rtl/core/alu.sv:41$43.$result [28], \rev32$func$../../rtl/core/alu.sv:41$43.$result [29], \rev32$func$../../rtl/core/alu.sv:41$43.$result [30], \rev32$func$../../rtl/core/alu.sv:41$43.$result [31] } = $signed({ sh_fill, sh_in }) >>> b[4:0];
+  assign { _10_[32], \rev32$func$../../rtl/core/alu.sv:41$60.$result [0], \rev32$func$../../rtl/core/alu.sv:41$60.$result [1], \rev32$func$../../rtl/core/alu.sv:41$60.$result [2], \rev32$func$../../rtl/core/alu.sv:41$60.$result [3], \rev32$func$../../rtl/core/alu.sv:41$60.$result [4], \rev32$func$../../rtl/core/alu.sv:41$60.$result [5], \rev32$func$../../rtl/core/alu.sv:41$60.$result [6], \rev32$func$../../rtl/core/alu.sv:41$60.$result [7], \rev32$func$../../rtl/core/alu.sv:41$60.$result [8], \rev32$func$../../rtl/core/alu.sv:41$60.$result [9], \rev32$func$../../rtl/core/alu.sv:41$60.$result [10], \rev32$func$../../rtl/core/alu.sv:41$60.$result [11], \rev32$func$../../rtl/core/alu.sv:41$60.$result [12], \rev32$func$../../rtl/core/alu.sv:41$60.$result [13], \rev32$func$../../rtl/core/alu.sv:41$60.$result [14], \rev32$func$../../rtl/core/alu.sv:41$60.$result [15], \rev32$func$../../rtl/core/alu.sv:41$60.$result [16], \rev32$func$../../rtl/core/alu.sv:41$60.$result [17], \rev32$func$../../rtl/core/alu.sv:41$60.$result [18], \rev32$func$../../rtl/core/alu.sv:41$60.$result [19], \rev32$func$../../rtl/core/alu.sv:41$60.$result [20], \rev32$func$../../rtl/core/alu.sv:41$60.$result [21], \rev32$func$../../rtl/core/alu.sv:41$60.$result [22], \rev32$func$../../rtl/core/alu.sv:41$60.$result [23], \rev32$func$../../rtl/core/alu.sv:41$60.$result [24], \rev32$func$../../rtl/core/alu.sv:41$60.$result [25], \rev32$func$../../rtl/core/alu.sv:41$60.$result [26], \rev32$func$../../rtl/core/alu.sv:41$60.$result [27], \rev32$func$../../rtl/core/alu.sv:41$60.$result [28], \rev32$func$../../rtl/core/alu.sv:41$60.$result [29], \rev32$func$../../rtl/core/alu.sv:41$60.$result [30], \rev32$func$../../rtl/core/alu.sv:41$60.$result [31] } = $signed({ sh_fill, sh_in }) >>> b[4:0];
   assign _11_ = a ^ b;
   assign _12_ = a | b;
   assign _13_ = a & b;
@@ -89,7 +89,7 @@ module alu(a, b, y, op);
         _43_ = a;
     endcase
   endfunction
-  assign y = _43_(sum[31:0], { \rev32$func$../../rtl/core/alu.sv:41$43.$result , 31'h00000000, lt_s, 31'h00000000, lt_u, _11_, \rev32$func$../../rtl/core/alu.sv:41$43.$result [0], \rev32$func$../../rtl/core/alu.sv:41$43.$result [1], \rev32$func$../../rtl/core/alu.sv:41$43.$result [2], \rev32$func$../../rtl/core/alu.sv:41$43.$result [3], \rev32$func$../../rtl/core/alu.sv:41$43.$result [4], \rev32$func$../../rtl/core/alu.sv:41$43.$result [5], \rev32$func$../../rtl/core/alu.sv:41$43.$result [6], \rev32$func$../../rtl/core/alu.sv:41$43.$result [7], \rev32$func$../../rtl/core/alu.sv:41$43.$result [8], \rev32$func$../../rtl/core/alu.sv:41$43.$result [9], \rev32$func$../../rtl/core/alu.sv:41$43.$result [10], \rev32$func$../../rtl/core/alu.sv:41$43.$result [11], \rev32$func$../../rtl/core/alu.sv:41$43.$result [12], \rev32$func$../../rtl/core/alu.sv:41$43.$result [13], \rev32$func$../../rtl/core/alu.sv:41$43.$result [14], \rev32$func$../../rtl/core/alu.sv:41$43.$result [15], \rev32$func$../../rtl/core/alu.sv:41$43.$result [16], \rev32$func$../../rtl/core/alu.sv:41$43.$result [17], \rev32$func$../../rtl/core/alu.sv:41$43.$result [18], \rev32$func$../../rtl/core/alu.sv:41$43.$result [19], \rev32$func$../../rtl/core/alu.sv:41$43.$result [20], \rev32$func$../../rtl/core/alu.sv:41$43.$result [21], \rev32$func$../../rtl/core/alu.sv:41$43.$result [22], \rev32$func$../../rtl/core/alu.sv:41$43.$result [23], \rev32$func$../../rtl/core/alu.sv:41$43.$result [24], \rev32$func$../../rtl/core/alu.sv:41$43.$result [25], \rev32$func$../../rtl/core/alu.sv:41$43.$result [26], \rev32$func$../../rtl/core/alu.sv:41$43.$result [27], \rev32$func$../../rtl/core/alu.sv:41$43.$result [28], \rev32$func$../../rtl/core/alu.sv:41$43.$result [29], \rev32$func$../../rtl/core/alu.sv:41$43.$result [30], \rev32$func$../../rtl/core/alu.sv:41$43.$result [31], _12_, _13_, b }, { _22_, _21_, _20_, _19_, _18_, _16_, _15_, _14_ });
+  assign y = _43_(sum[31:0], { \rev32$func$../../rtl/core/alu.sv:41$60.$result , 31'h00000000, lt_s, 31'h00000000, lt_u, _11_, \rev32$func$../../rtl/core/alu.sv:41$60.$result [0], \rev32$func$../../rtl/core/alu.sv:41$60.$result [1], \rev32$func$../../rtl/core/alu.sv:41$60.$result [2], \rev32$func$../../rtl/core/alu.sv:41$60.$result [3], \rev32$func$../../rtl/core/alu.sv:41$60.$result [4], \rev32$func$../../rtl/core/alu.sv:41$60.$result [5], \rev32$func$../../rtl/core/alu.sv:41$60.$result [6], \rev32$func$../../rtl/core/alu.sv:41$60.$result [7], \rev32$func$../../rtl/core/alu.sv:41$60.$result [8], \rev32$func$../../rtl/core/alu.sv:41$60.$result [9], \rev32$func$../../rtl/core/alu.sv:41$60.$result [10], \rev32$func$../../rtl/core/alu.sv:41$60.$result [11], \rev32$func$../../rtl/core/alu.sv:41$60.$result [12], \rev32$func$../../rtl/core/alu.sv:41$60.$result [13], \rev32$func$../../rtl/core/alu.sv:41$60.$result [14], \rev32$func$../../rtl/core/alu.sv:41$60.$result [15], \rev32$func$../../rtl/core/alu.sv:41$60.$result [16], \rev32$func$../../rtl/core/alu.sv:41$60.$result [17], \rev32$func$../../rtl/core/alu.sv:41$60.$result [18], \rev32$func$../../rtl/core/alu.sv:41$60.$result [19], \rev32$func$../../rtl/core/alu.sv:41$60.$result [20], \rev32$func$../../rtl/core/alu.sv:41$60.$result [21], \rev32$func$../../rtl/core/alu.sv:41$60.$result [22], \rev32$func$../../rtl/core/alu.sv:41$60.$result [23], \rev32$func$../../rtl/core/alu.sv:41$60.$result [24], \rev32$func$../../rtl/core/alu.sv:41$60.$result [25], \rev32$func$../../rtl/core/alu.sv:41$60.$result [26], \rev32$func$../../rtl/core/alu.sv:41$60.$result [27], \rev32$func$../../rtl/core/alu.sv:41$60.$result [28], \rev32$func$../../rtl/core/alu.sv:41$60.$result [29], \rev32$func$../../rtl/core/alu.sv:41$60.$result [30], \rev32$func$../../rtl/core/alu.sv:41$60.$result [31], _12_, _13_, b }, { _22_, _21_, _20_, _19_, _18_, _16_, _15_, _14_ });
   assign _14_ = op == 4'ha;
   assign _15_ = op == 4'h9;
   assign _16_ = op == 4'h8;
@@ -100,15 +100,307 @@ module alu(a, b, y, op);
   assign _20_ = op == 4'h4;
   assign _21_ = op == 4'h3;
   assign _22_ = op == 4'h2;
-  assign _10_[31:0] = { \rev32$func$../../rtl/core/alu.sv:41$43.$result [0], \rev32$func$../../rtl/core/alu.sv:41$43.$result [1], \rev32$func$../../rtl/core/alu.sv:41$43.$result [2], \rev32$func$../../rtl/core/alu.sv:41$43.$result [3], \rev32$func$../../rtl/core/alu.sv:41$43.$result [4], \rev32$func$../../rtl/core/alu.sv:41$43.$result [5], \rev32$func$../../rtl/core/alu.sv:41$43.$result [6], \rev32$func$../../rtl/core/alu.sv:41$43.$result [7], \rev32$func$../../rtl/core/alu.sv:41$43.$result [8], \rev32$func$../../rtl/core/alu.sv:41$43.$result [9], \rev32$func$../../rtl/core/alu.sv:41$43.$result [10], \rev32$func$../../rtl/core/alu.sv:41$43.$result [11], \rev32$func$../../rtl/core/alu.sv:41$43.$result [12], \rev32$func$../../rtl/core/alu.sv:41$43.$result [13], \rev32$func$../../rtl/core/alu.sv:41$43.$result [14], \rev32$func$../../rtl/core/alu.sv:41$43.$result [15], \rev32$func$../../rtl/core/alu.sv:41$43.$result [16], \rev32$func$../../rtl/core/alu.sv:41$43.$result [17], \rev32$func$../../rtl/core/alu.sv:41$43.$result [18], \rev32$func$../../rtl/core/alu.sv:41$43.$result [19], \rev32$func$../../rtl/core/alu.sv:41$43.$result [20], \rev32$func$../../rtl/core/alu.sv:41$43.$result [21], \rev32$func$../../rtl/core/alu.sv:41$43.$result [22], \rev32$func$../../rtl/core/alu.sv:41$43.$result [23], \rev32$func$../../rtl/core/alu.sv:41$43.$result [24], \rev32$func$../../rtl/core/alu.sv:41$43.$result [25], \rev32$func$../../rtl/core/alu.sv:41$43.$result [26], \rev32$func$../../rtl/core/alu.sv:41$43.$result [27], \rev32$func$../../rtl/core/alu.sv:41$43.$result [28], \rev32$func$../../rtl/core/alu.sv:41$43.$result [29], \rev32$func$../../rtl/core/alu.sv:41$43.$result [30], \rev32$func$../../rtl/core/alu.sv:41$43.$result [31] };
-  assign \rev32$func$../../rtl/core/alu.sv:41$45.v  = 32'hxxxxxxxx;
-  assign \rev32$func$../../rtl/core/alu.sv:38$44.v  = 32'hxxxxxxxx;
+  assign _10_[31:0] = { \rev32$func$../../rtl/core/alu.sv:41$60.$result [0], \rev32$func$../../rtl/core/alu.sv:41$60.$result [1], \rev32$func$../../rtl/core/alu.sv:41$60.$result [2], \rev32$func$../../rtl/core/alu.sv:41$60.$result [3], \rev32$func$../../rtl/core/alu.sv:41$60.$result [4], \rev32$func$../../rtl/core/alu.sv:41$60.$result [5], \rev32$func$../../rtl/core/alu.sv:41$60.$result [6], \rev32$func$../../rtl/core/alu.sv:41$60.$result [7], \rev32$func$../../rtl/core/alu.sv:41$60.$result [8], \rev32$func$../../rtl/core/alu.sv:41$60.$result [9], \rev32$func$../../rtl/core/alu.sv:41$60.$result [10], \rev32$func$../../rtl/core/alu.sv:41$60.$result [11], \rev32$func$../../rtl/core/alu.sv:41$60.$result [12], \rev32$func$../../rtl/core/alu.sv:41$60.$result [13], \rev32$func$../../rtl/core/alu.sv:41$60.$result [14], \rev32$func$../../rtl/core/alu.sv:41$60.$result [15], \rev32$func$../../rtl/core/alu.sv:41$60.$result [16], \rev32$func$../../rtl/core/alu.sv:41$60.$result [17], \rev32$func$../../rtl/core/alu.sv:41$60.$result [18], \rev32$func$../../rtl/core/alu.sv:41$60.$result [19], \rev32$func$../../rtl/core/alu.sv:41$60.$result [20], \rev32$func$../../rtl/core/alu.sv:41$60.$result [21], \rev32$func$../../rtl/core/alu.sv:41$60.$result [22], \rev32$func$../../rtl/core/alu.sv:41$60.$result [23], \rev32$func$../../rtl/core/alu.sv:41$60.$result [24], \rev32$func$../../rtl/core/alu.sv:41$60.$result [25], \rev32$func$../../rtl/core/alu.sv:41$60.$result [26], \rev32$func$../../rtl/core/alu.sv:41$60.$result [27], \rev32$func$../../rtl/core/alu.sv:41$60.$result [28], \rev32$func$../../rtl/core/alu.sv:41$60.$result [29], \rev32$func$../../rtl/core/alu.sv:41$60.$result [30], \rev32$func$../../rtl/core/alu.sv:41$60.$result [31] };
+  assign \rev32$func$../../rtl/core/alu.sv:41$62.v  = 32'hxxxxxxxx;
+  assign \rev32$func$../../rtl/core/alu.sv:38$61.v  = 32'hxxxxxxxx;
   assign shamt = b[4:0];
-  assign shr = { \rev32$func$../../rtl/core/alu.sv:41$43.$result [0], \rev32$func$../../rtl/core/alu.sv:41$43.$result [1], \rev32$func$../../rtl/core/alu.sv:41$43.$result [2], \rev32$func$../../rtl/core/alu.sv:41$43.$result [3], \rev32$func$../../rtl/core/alu.sv:41$43.$result [4], \rev32$func$../../rtl/core/alu.sv:41$43.$result [5], \rev32$func$../../rtl/core/alu.sv:41$43.$result [6], \rev32$func$../../rtl/core/alu.sv:41$43.$result [7], \rev32$func$../../rtl/core/alu.sv:41$43.$result [8], \rev32$func$../../rtl/core/alu.sv:41$43.$result [9], \rev32$func$../../rtl/core/alu.sv:41$43.$result [10], \rev32$func$../../rtl/core/alu.sv:41$43.$result [11], \rev32$func$../../rtl/core/alu.sv:41$43.$result [12], \rev32$func$../../rtl/core/alu.sv:41$43.$result [13], \rev32$func$../../rtl/core/alu.sv:41$43.$result [14], \rev32$func$../../rtl/core/alu.sv:41$43.$result [15], \rev32$func$../../rtl/core/alu.sv:41$43.$result [16], \rev32$func$../../rtl/core/alu.sv:41$43.$result [17], \rev32$func$../../rtl/core/alu.sv:41$43.$result [18], \rev32$func$../../rtl/core/alu.sv:41$43.$result [19], \rev32$func$../../rtl/core/alu.sv:41$43.$result [20], \rev32$func$../../rtl/core/alu.sv:41$43.$result [21], \rev32$func$../../rtl/core/alu.sv:41$43.$result [22], \rev32$func$../../rtl/core/alu.sv:41$43.$result [23], \rev32$func$../../rtl/core/alu.sv:41$43.$result [24], \rev32$func$../../rtl/core/alu.sv:41$43.$result [25], \rev32$func$../../rtl/core/alu.sv:41$43.$result [26], \rev32$func$../../rtl/core/alu.sv:41$43.$result [27], \rev32$func$../../rtl/core/alu.sv:41$43.$result [28], \rev32$func$../../rtl/core/alu.sv:41$43.$result [29], \rev32$func$../../rtl/core/alu.sv:41$43.$result [30], \rev32$func$../../rtl/core/alu.sv:41$43.$result [31] };
-  assign sh_rev_out = \rev32$func$../../rtl/core/alu.sv:41$43.$result ;
+  assign shr = { \rev32$func$../../rtl/core/alu.sv:41$60.$result [0], \rev32$func$../../rtl/core/alu.sv:41$60.$result [1], \rev32$func$../../rtl/core/alu.sv:41$60.$result [2], \rev32$func$../../rtl/core/alu.sv:41$60.$result [3], \rev32$func$../../rtl/core/alu.sv:41$60.$result [4], \rev32$func$../../rtl/core/alu.sv:41$60.$result [5], \rev32$func$../../rtl/core/alu.sv:41$60.$result [6], \rev32$func$../../rtl/core/alu.sv:41$60.$result [7], \rev32$func$../../rtl/core/alu.sv:41$60.$result [8], \rev32$func$../../rtl/core/alu.sv:41$60.$result [9], \rev32$func$../../rtl/core/alu.sv:41$60.$result [10], \rev32$func$../../rtl/core/alu.sv:41$60.$result [11], \rev32$func$../../rtl/core/alu.sv:41$60.$result [12], \rev32$func$../../rtl/core/alu.sv:41$60.$result [13], \rev32$func$../../rtl/core/alu.sv:41$60.$result [14], \rev32$func$../../rtl/core/alu.sv:41$60.$result [15], \rev32$func$../../rtl/core/alu.sv:41$60.$result [16], \rev32$func$../../rtl/core/alu.sv:41$60.$result [17], \rev32$func$../../rtl/core/alu.sv:41$60.$result [18], \rev32$func$../../rtl/core/alu.sv:41$60.$result [19], \rev32$func$../../rtl/core/alu.sv:41$60.$result [20], \rev32$func$../../rtl/core/alu.sv:41$60.$result [21], \rev32$func$../../rtl/core/alu.sv:41$60.$result [22], \rev32$func$../../rtl/core/alu.sv:41$60.$result [23], \rev32$func$../../rtl/core/alu.sv:41$60.$result [24], \rev32$func$../../rtl/core/alu.sv:41$60.$result [25], \rev32$func$../../rtl/core/alu.sv:41$60.$result [26], \rev32$func$../../rtl/core/alu.sv:41$60.$result [27], \rev32$func$../../rtl/core/alu.sv:41$60.$result [28], \rev32$func$../../rtl/core/alu.sv:41$60.$result [29], \rev32$func$../../rtl/core/alu.sv:41$60.$result [30], \rev32$func$../../rtl/core/alu.sv:41$60.$result [31] };
+  assign sh_rev_out = \rev32$func$../../rtl/core/alu.sv:41$60.$result ;
 endmodule
 
-module bpred(clk, rst, pc, pred_taken, pred_target, upd_valid, upd_pc, upd_is_cond, upd_is_uncond, upd_taken, upd_target, upd_invalidate);
+module bmu(a, b, lt, ltu, y, op);
+  input [31:0] a;
+  wire [31:0] a;
+  input [31:0] b;
+  wire [31:0] b;
+  input lt;
+  wire lt;
+  input ltu;
+  wire ltu;
+  output [31:0] y;
+  wire [31:0] y;
+  input [4:0] op;
+  wire [4:0] op;
+  wire [5:0] _000_;
+  wire [5:0] _001_;
+  wire [5:0] _002_;
+  wire [5:0] _003_;
+  wire [5:0] _004_;
+  wire [5:0] _005_;
+  wire [5:0] _006_;
+  wire [5:0] _007_;
+  wire [5:0] _008_;
+  wire [5:0] _009_;
+  wire [5:0] _010_;
+  wire [5:0] _011_;
+  wire [5:0] _012_;
+  wire [5:0] _013_;
+  wire [5:0] _014_;
+  wire [5:0] _015_;
+  wire [5:0] _016_;
+  wire [5:0] _017_;
+  wire [5:0] _018_;
+  wire [5:0] _019_;
+  wire [5:0] _020_;
+  wire [5:0] _021_;
+  wire [5:0] _022_;
+  wire [5:0] _023_;
+  wire [5:0] _024_;
+  wire [5:0] _025_;
+  wire [5:0] _026_;
+  wire [5:0] _027_;
+  wire [5:0] _028_;
+  wire [5:0] _029_;
+  wire [5:0] _030_;
+  wire [31:0] _031_;
+  wire _032_;
+  wire [4:0] _033_;
+  wire [31:0] _034_;
+  wire [31:0] _035_;
+  wire [31:0] _036_;
+  wire [31:0] _037_;
+  wire [31:0] _038_;
+  wire [31:0] _039_;
+  wire [31:0] _040_;
+  wire [31:0] _041_;
+  wire [31:0] _042_;
+  wire [31:0] _043_;
+  wire _044_;
+  wire _045_;
+  wire _046_;
+  wire _047_;
+  wire [31:0] _048_;
+  wire [5:0] _049_;
+  wire [5:0] _050_;
+  wire [5:0] _051_;
+  wire [5:0] _052_;
+  wire [5:0] _053_;
+  wire [5:0] _054_;
+  wire [5:0] _055_;
+  wire [5:0] _056_;
+  wire [5:0] _057_;
+  wire [5:0] _058_;
+  wire [5:0] _059_;
+  wire [5:0] _060_;
+  wire [5:0] _061_;
+  wire [5:0] _062_;
+  wire [5:0] _063_;
+  wire [5:0] _064_;
+  wire [5:0] _065_;
+  wire [5:0] _066_;
+  wire [5:0] _067_;
+  wire [5:0] _068_;
+  wire [5:0] _069_;
+  wire [5:0] _070_;
+  wire [5:0] _071_;
+  wire [5:0] _072_;
+  wire [5:0] _073_;
+  wire [5:0] _074_;
+  wire [5:0] _075_;
+  wire [5:0] _076_;
+  wire [5:0] _077_;
+  wire [5:0] _078_;
+  wire [5:0] _079_;
+  wire _080_;
+  wire _081_;
+  wire [1:0] _082_;
+  wire _083_;
+  wire _084_;
+  wire _085_;
+  wire _086_;
+  wire _087_;
+  wire _088_;
+  wire _089_;
+  wire _090_;
+  wire _091_;
+  wire [1:0] _092_;
+  wire _093_;
+  wire _094_;
+  wire _095_;
+  wire _096_;
+  wire _097_;
+  wire _098_;
+  wire [5:0] \clz32$func$../../rtl/core/bmu.sv:55$128.$result ;
+  wire [31:0] \clz32$func$../../rtl/core/bmu.sv:55$131.v ;
+  wire [5:0] cnt_p;
+  wire [5:0] cnt_z;
+  wire [63:0] funnel;
+  wire is_ctz;
+  wire [5:0] \popcnt$func$../../rtl/core/bmu.sv:56$129.$result ;
+  wire [31:0] \popcnt$func$../../rtl/core/bmu.sv:56$132.v ;
+  wire [31:0] \rev32$func$../../rtl/core/bmu.sv:55$130.v ;
+  wire [4:0] s;
+  wire [31:0] sha;
+  wire [4:0] sr;
+  assign _000_ = 6'h00 + { 5'h00, a[0] };
+  assign _001_ = _000_ + { 5'h00, a[1] };
+  assign _002_ = _001_ + { 5'h00, a[2] };
+  assign _003_ = _002_ + { 5'h00, a[3] };
+  assign _004_ = _003_ + { 5'h00, a[4] };
+  assign _005_ = _004_ + { 5'h00, a[5] };
+  assign _006_ = _005_ + { 5'h00, a[6] };
+  assign _007_ = _006_ + { 5'h00, a[7] };
+  assign _008_ = _007_ + { 5'h00, a[8] };
+  assign _009_ = _008_ + { 5'h00, a[9] };
+  assign _010_ = _009_ + { 5'h00, a[10] };
+  assign _011_ = _010_ + { 5'h00, a[11] };
+  assign _012_ = _011_ + { 5'h00, a[12] };
+  assign _013_ = _012_ + { 5'h00, a[13] };
+  assign _014_ = _013_ + { 5'h00, a[14] };
+  assign _015_ = _014_ + { 5'h00, a[15] };
+  assign _016_ = _015_ + { 5'h00, a[16] };
+  assign _017_ = _016_ + { 5'h00, a[17] };
+  assign _018_ = _017_ + { 5'h00, a[18] };
+  assign _019_ = _018_ + { 5'h00, a[19] };
+  assign _020_ = _019_ + { 5'h00, a[20] };
+  assign _021_ = _020_ + { 5'h00, a[21] };
+  assign _022_ = _021_ + { 5'h00, a[22] };
+  assign _023_ = _022_ + { 5'h00, a[23] };
+  assign _024_ = _023_ + { 5'h00, a[24] };
+  assign _025_ = _024_ + { 5'h00, a[25] };
+  assign _026_ = _025_ + { 5'h00, a[26] };
+  assign _027_ = _026_ + { 5'h00, a[27] };
+  assign _028_ = _027_ + { 5'h00, a[28] };
+  assign _029_ = _028_ + { 5'h00, a[29] };
+  assign _030_ = _029_ + { 5'h00, a[30] };
+  assign \popcnt$func$../../rtl/core/bmu.sv:56$129.$result  = _030_ + { 5'h00, a[31] };
+  assign is_ctz = op == 5'h04;
+  assign _031_ = is_ctz ? { a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12], a[13], a[14], a[15], a[16], a[17], a[18], a[19], a[20], a[21], a[22], a[23], a[24], a[25], a[26], a[27], a[28], a[29], a[30], a[31] } : a;
+  assign _032_ = op == 5'h0d;
+  assign _033_ = 5'h00 - b[4:0];
+  assign sr = _032_ ? _033_ : b[4:0];
+  assign funnel = { a, a } >> sr;
+  assign _034_ = a & _035_;
+  assign _035_ = ~ b;
+  assign _036_ = ~ b;
+  assign _037_ = a | _036_;
+  assign _038_ = ~ _039_;
+  assign _039_ = a ^ b;
+  assign _040_ = lt ? b : a;
+  assign _041_ = ltu ? b : a;
+  assign _042_ = lt ? a : b;
+  assign _043_ = ltu ? a : b;
+  assign _044_ = | a[7:0];
+  assign _045_ = | a[15:8];
+  assign _046_ = | a[23:16];
+  assign _047_ = | a[31:24];
+  assign _048_ = sha + b;
+  assign \clz32$func$../../rtl/core/bmu.sv:55$128.$result  = _031_[31] ? 6'h00 : _072_;
+  assign _072_ = _031_[30] ? 6'h01 : _071_;
+  assign _071_ = _031_[29] ? 6'h02 : _069_;
+  assign _069_ = _031_[28] ? 6'h03 : _068_;
+  assign _068_ = _031_[27] ? 6'h04 : _067_;
+  assign _067_ = _031_[26] ? 6'h05 : _066_;
+  assign _066_ = _031_[25] ? 6'h06 : _065_;
+  assign _065_ = _031_[24] ? 6'h07 : _064_;
+  assign _064_ = _031_[23] ? 6'h08 : _063_;
+  assign _063_ = _031_[22] ? 6'h09 : _062_;
+  assign _062_ = _031_[21] ? 6'h0a : _061_;
+  assign _061_ = _031_[20] ? 6'h0b : _060_;
+  assign _060_ = _031_[19] ? 6'h0c : _058_;
+  assign _058_ = _031_[18] ? 6'h0d : _057_;
+  assign _057_ = _031_[17] ? 6'h0e : _056_;
+  assign _056_ = _031_[16] ? 6'h0f : _055_;
+  assign _055_ = _031_[15] ? 6'h10 : _054_;
+  assign _054_ = _031_[14] ? 6'h11 : _053_;
+  assign _053_ = _031_[13] ? 6'h12 : _052_;
+  assign _052_ = _031_[12] ? 6'h13 : _051_;
+  assign _051_ = _031_[11] ? 6'h14 : _050_;
+  assign _050_ = _031_[10] ? 6'h15 : _049_;
+  assign _049_ = _031_[9] ? 6'h16 : _079_;
+  assign _079_ = _031_[8] ? 6'h17 : _078_;
+  assign _078_ = _031_[7] ? 6'h18 : _077_;
+  assign _077_ = _031_[6] ? 6'h19 : _076_;
+  assign _076_ = _031_[5] ? 6'h1a : _075_;
+  assign _075_ = _031_[4] ? 6'h1b : _074_;
+  assign _074_ = _031_[3] ? 6'h1c : _073_;
+  assign _073_ = _031_[2] ? 6'h1d : _070_;
+  assign _070_ = _031_[1] ? 6'h1e : _059_;
+  assign _059_ = _031_[0] ? 6'h1f : 6'h20;
+  function [31:0] _184_;
+    input [31:0] a;
+    input [479:0] b;
+    input [14:0] s;
+    casez (s) // synopsys parallel_case
+      15'b??????????????1:
+        _184_ = b[31:0];
+      15'b?????????????1?:
+        _184_ = b[63:32];
+      15'b????????????1??:
+        _184_ = b[95:64];
+      15'b???????????1???:
+        _184_ = b[127:96];
+      15'b??????????1????:
+        _184_ = b[159:128];
+      15'b?????????1?????:
+        _184_ = b[191:160];
+      15'b????????1??????:
+        _184_ = b[223:192];
+      15'b???????1???????:
+        _184_ = b[255:224];
+      15'b??????1????????:
+        _184_ = b[287:256];
+      15'b?????1?????????:
+        _184_ = b[319:288];
+      15'b????1??????????:
+        _184_ = b[351:320];
+      15'b???1???????????:
+        _184_ = b[383:352];
+      15'b??1????????????:
+        _184_ = b[415:384];
+      15'b?1?????????????:
+        _184_ = b[447:416];
+      15'b1??????????????:
+        _184_ = b[479:448];
+      default:
+        _184_ = a;
+    endcase
+  endfunction
+  assign y = _184_(_048_, { _034_, _037_, _038_, 26'h0000000, \clz32$func$../../rtl/core/bmu.sv:55$128.$result , 26'h0000000, \popcnt$func$../../rtl/core/bmu.sv:56$129.$result , _040_, _041_, _042_, _043_, a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7], a[7:0], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15], a[15:0], 16'h0000, a[15:0], funnel[31:0], _047_, _047_, _047_, _047_, _047_, _047_, _047_, _047_, _046_, _046_, _046_, _046_, _046_, _046_, _046_, _046_, _045_, _045_, _045_, _045_, _045_, _045_, _045_, _045_, _044_, _044_, _044_, _044_, _044_, _044_, _044_, _044_, a[7:0], a[15:8], a[23:16], a[31:24] }, { _096_, _095_, _094_, _093_, _091_, _090_, _089_, _088_, _087_, _086_, _085_, _084_, _083_, _081_, _080_ });
+  assign _080_ = op == 5'h10;
+  assign _081_ = op == 5'h0f;
+  assign _083_ = | _082_;
+  assign _082_[0] = op == 5'h0d;
+  assign _082_[1] = op == 5'h0e;
+  assign _084_ = op == 5'h0c;
+  assign _085_ = op == 5'h0b;
+  assign _086_ = op == 5'h0a;
+  assign _087_ = op == 5'h09;
+  assign _088_ = op == 5'h08;
+  assign _089_ = op == 5'h07;
+  assign _090_ = op == 5'h06;
+  assign _091_ = op == 5'h05;
+  assign _093_ = | _092_;
+  assign _092_[0] = op == 5'h03;
+  assign _092_[1] = op == 5'h04;
+  assign _094_ = op == 5'h02;
+  assign _095_ = op == 5'h01;
+  assign _096_ = ! op;
+  function [31:0] _204_;
+    input [31:0] a;
+    input [63:0] b;
+    input [1:0] s;
+    casez (s) // synopsys parallel_case
+      2'b?1:
+        _204_ = b[31:0];
+      2'b1?:
+        _204_ = b[63:32];
+      default:
+        _204_ = a;
+    endcase
+  endfunction
+  assign sha = _204_({ a[28:0], 3'h0 }, { a[30:0], 1'h0, a[29:0], 2'h0 }, { _098_, _097_ });
+  assign _097_ = op == 5'h12;
+  assign _098_ = op == 5'h11;
+  assign \popcnt$func$../../rtl/core/bmu.sv:56$132.v  = 32'hxxxxxxxx;
+  assign \clz32$func$../../rtl/core/bmu.sv:55$131.v  = 32'hxxxxxxxx;
+  assign \rev32$func$../../rtl/core/bmu.sv:55$130.v  = 32'hxxxxxxxx;
+  assign s = b[4:0];
+  assign cnt_p = \popcnt$func$../../rtl/core/bmu.sv:56$129.$result ;
+  assign cnt_z = \clz32$func$../../rtl/core/bmu.sv:55$128.$result ;
+endmodule
+
+module bpred(clk, rst, pc, pred_taken, pred_target, upd_valid, upd_pc, upd_is_cond, upd_is_uncond, upd_taken, upd_target, upd_invalidate, upd_is_call, upd_is_ret, upd_link, ex_call, ex_ret, ex_link, ras_top_o);
   input clk;
   wire clk;
   input rst;
@@ -133,269 +425,524 @@ module bpred(clk, rst, pc, pred_taken, pred_target, upd_valid, upd_pc, upd_is_co
   wire [31:0] upd_target;
   input upd_invalidate;
   wire upd_invalidate;
-  wire _000_;
-  wire [24:0] _001_;
+  input upd_is_call;
+  wire upd_is_call;
+  input upd_is_ret;
+  wire upd_is_ret;
+  input [31:0] upd_link;
+  wire [31:0] upd_link;
+  input ex_call;
+  wire ex_call;
+  input ex_ret;
+  wire ex_ret;
+  input [31:0] ex_link;
+  wire [31:0] ex_link;
+  output [31:0] ras_top_o;
+  wire [31:0] ras_top_o;
+  wire [29:0] _000_;
+  wire [29:0] _001_;
   wire _002_;
   wire _003_;
   wire _004_;
   wire [1:0] _005_;
-  wire [1:0] _006_;
+  wire _006_;
   wire _007_;
   wire _008_;
   wire _009_;
   wire _010_;
-  wire _011_;
-  wire [1:0] _012_;
+  wire [1:0] _011_;
+  wire _012_;
   wire _013_;
   wire _014_;
   wire _015_;
-  wire _016_;
-  wire [31:0] _017_;
+  wire [31:0] _016_;
+  wire _017_;
   wire _018_;
-  wire _019_;
+  wire signed [5:0] _019_;
   wire signed [5:0] _020_;
-  wire signed [5:0] _021_;
+  wire [31:0] _021_;
   wire [31:0] _022_;
   wire [31:0] _023_;
   wire [31:0] _024_;
   wire [31:0] _025_;
-  wire [31:0] _026_;
+  wire signed [5:0] _026_;
   wire signed [5:0] _027_;
-  wire signed [5:0] _028_;
+  wire [31:0] _028_;
   wire [31:0] _029_;
   wire [31:0] _030_;
   wire [31:0] _031_;
-  wire [31:0] _032_;
-  wire [31:0] _033_;
-  wire [7:0] _034_;
-  wire [1:0] _035_;
-  wire [1:0] _036_;
-  wire [4:0] _037_;
-  wire [24:0] _038_;
-  wire [24:0] _039_;
-  wire [4:0] _040_;
-  wire [29:0] _041_;
-  wire [29:0] _042_;
-  wire [4:0] _043_;
-  wire _044_;
+  wire _032_;
+  wire [24:0] _033_;
+  wire _034_;
+  wire _035_;
+  wire _036_;
+  wire [1:0] _037_;
+  wire _038_;
+  wire [29:0] _039_;
+  wire [31:0] _040_;
+  wire [7:0] _041_;
+  wire [1:0] _042_;
+  wire [1:0] _043_;
+  wire [4:0] _044_;
   wire _045_;
-  wire [31:0] _046_;
-  wire [1:0] _047_;
-  wire [31:0] _048_;
-  wire [31:0] _049_;
-  wire [31:0] _050_;
-  wire [31:0] _051_;
-  wire [31:0] _052_;
-  wire [31:0] _053_;
-  wire [31:0] _054_;
-  wire [31:0] _055_;
+  wire _046_;
+  wire [4:0] _047_;
+  wire [24:0] _048_;
+  wire [24:0] _049_;
+  wire [4:0] _050_;
+  wire [29:0] _051_;
+  wire [29:0] _052_;
+  wire [4:0] _053_;
+  wire _054_;
+  wire _055_;
   wire [1:0] _056_;
+  wire [29:0] _057_;
+  wire [29:0] _058_;
+  wire [1:0] _059_;
+  wire [31:0] _060_;
+  wire [1:0] _061_;
+  wire [29:0] _062_;
+  wire [31:0] _063_;
+  wire [31:0] _064_;
+  wire [31:0] _065_;
+  wire [31:0] _066_;
+  wire [31:0] _067_;
+  wire [31:0] _068_;
+  wire [31:0] _069_;
+  wire [31:0] _070_;
+  wire [1:0] _071_;
+  wire [1:0] _072_;
+  wire [1:0] _073_;
+  wire [29:0] _074_;
   reg [31:0] btb_vld;
   wire [1:0] ctr;
   wire [1:0] ctr_next;
   wire [7:0] l_bi;
   wire l_hit;
   wire [4:0] l_ti;
+  wire [29:0] ras_top;
+  reg [1:0] tos;
+  wire [1:0] tos_m1;
+  wire [1:0] tos_p1;
   wire [7:0] u_bi;
   wire [4:0] u_ti;
   reg [1:0] bht [255:0];
   always @(posedge clk) begin
-    if (_036_[0])
-      bht[_034_][0:0] <= _035_[0];
-    if (_036_[1])
-      bht[_034_][1:1] <= _035_[1];
+    if (_043_[0])
+      bht[_041_][0:0] <= _042_[0];
+    if (_043_[1])
+      bht[_041_][1:1] <= _042_[1];
   end
   assign ctr = bht[upd_pc[9:2]];
-  assign _005_ = bht[pc[9:2]];
+  assign _037_ = bht[pc[9:2]];
+  reg [0:0] btb_ret [31:0];
+  always @(posedge clk) begin
+    if (_046_)
+      btb_ret[_044_] <= _045_;
+  end
+  assign _038_ = btb_ret[pc[6:2]];
   reg [24:0] btb_tag [31:0];
   always @(posedge clk) begin
-    if (_039_[0])
-      btb_tag[_037_][0:0] <= _038_[0];
-    if (_039_[1])
-      btb_tag[_037_][1:1] <= _038_[1];
-    if (_039_[2])
-      btb_tag[_037_][2:2] <= _038_[2];
-    if (_039_[3])
-      btb_tag[_037_][3:3] <= _038_[3];
-    if (_039_[4])
-      btb_tag[_037_][4:4] <= _038_[4];
-    if (_039_[5])
-      btb_tag[_037_][5:5] <= _038_[5];
-    if (_039_[6])
-      btb_tag[_037_][6:6] <= _038_[6];
-    if (_039_[7])
-      btb_tag[_037_][7:7] <= _038_[7];
-    if (_039_[8])
-      btb_tag[_037_][8:8] <= _038_[8];
-    if (_039_[9])
-      btb_tag[_037_][9:9] <= _038_[9];
-    if (_039_[10])
-      btb_tag[_037_][10:10] <= _038_[10];
-    if (_039_[11])
-      btb_tag[_037_][11:11] <= _038_[11];
-    if (_039_[12])
-      btb_tag[_037_][12:12] <= _038_[12];
-    if (_039_[13])
-      btb_tag[_037_][13:13] <= _038_[13];
-    if (_039_[14])
-      btb_tag[_037_][14:14] <= _038_[14];
-    if (_039_[15])
-      btb_tag[_037_][15:15] <= _038_[15];
-    if (_039_[16])
-      btb_tag[_037_][16:16] <= _038_[16];
-    if (_039_[17])
-      btb_tag[_037_][17:17] <= _038_[17];
-    if (_039_[18])
-      btb_tag[_037_][18:18] <= _038_[18];
-    if (_039_[19])
-      btb_tag[_037_][19:19] <= _038_[19];
-    if (_039_[20])
-      btb_tag[_037_][20:20] <= _038_[20];
-    if (_039_[21])
-      btb_tag[_037_][21:21] <= _038_[21];
-    if (_039_[22])
-      btb_tag[_037_][22:22] <= _038_[22];
-    if (_039_[23])
-      btb_tag[_037_][23:23] <= _038_[23];
-    if (_039_[24])
-      btb_tag[_037_][24:24] <= _038_[24];
+    if (_049_[0])
+      btb_tag[_047_][0:0] <= _048_[0];
+    if (_049_[1])
+      btb_tag[_047_][1:1] <= _048_[1];
+    if (_049_[2])
+      btb_tag[_047_][2:2] <= _048_[2];
+    if (_049_[3])
+      btb_tag[_047_][3:3] <= _048_[3];
+    if (_049_[4])
+      btb_tag[_047_][4:4] <= _048_[4];
+    if (_049_[5])
+      btb_tag[_047_][5:5] <= _048_[5];
+    if (_049_[6])
+      btb_tag[_047_][6:6] <= _048_[6];
+    if (_049_[7])
+      btb_tag[_047_][7:7] <= _048_[7];
+    if (_049_[8])
+      btb_tag[_047_][8:8] <= _048_[8];
+    if (_049_[9])
+      btb_tag[_047_][9:9] <= _048_[9];
+    if (_049_[10])
+      btb_tag[_047_][10:10] <= _048_[10];
+    if (_049_[11])
+      btb_tag[_047_][11:11] <= _048_[11];
+    if (_049_[12])
+      btb_tag[_047_][12:12] <= _048_[12];
+    if (_049_[13])
+      btb_tag[_047_][13:13] <= _048_[13];
+    if (_049_[14])
+      btb_tag[_047_][14:14] <= _048_[14];
+    if (_049_[15])
+      btb_tag[_047_][15:15] <= _048_[15];
+    if (_049_[16])
+      btb_tag[_047_][16:16] <= _048_[16];
+    if (_049_[17])
+      btb_tag[_047_][17:17] <= _048_[17];
+    if (_049_[18])
+      btb_tag[_047_][18:18] <= _048_[18];
+    if (_049_[19])
+      btb_tag[_047_][19:19] <= _048_[19];
+    if (_049_[20])
+      btb_tag[_047_][20:20] <= _048_[20];
+    if (_049_[21])
+      btb_tag[_047_][21:21] <= _048_[21];
+    if (_049_[22])
+      btb_tag[_047_][22:22] <= _048_[22];
+    if (_049_[23])
+      btb_tag[_047_][23:23] <= _048_[23];
+    if (_049_[24])
+      btb_tag[_047_][24:24] <= _048_[24];
   end
-  assign _001_ = btb_tag[pc[6:2]];
+  assign _033_ = btb_tag[pc[6:2]];
   reg [29:0] btb_tgt [31:0];
   always @(posedge clk) begin
-    if (_042_[0])
-      btb_tgt[_040_][0:0] <= _041_[0];
-    if (_042_[1])
-      btb_tgt[_040_][1:1] <= _041_[1];
-    if (_042_[2])
-      btb_tgt[_040_][2:2] <= _041_[2];
-    if (_042_[3])
-      btb_tgt[_040_][3:3] <= _041_[3];
-    if (_042_[4])
-      btb_tgt[_040_][4:4] <= _041_[4];
-    if (_042_[5])
-      btb_tgt[_040_][5:5] <= _041_[5];
-    if (_042_[6])
-      btb_tgt[_040_][6:6] <= _041_[6];
-    if (_042_[7])
-      btb_tgt[_040_][7:7] <= _041_[7];
-    if (_042_[8])
-      btb_tgt[_040_][8:8] <= _041_[8];
-    if (_042_[9])
-      btb_tgt[_040_][9:9] <= _041_[9];
-    if (_042_[10])
-      btb_tgt[_040_][10:10] <= _041_[10];
-    if (_042_[11])
-      btb_tgt[_040_][11:11] <= _041_[11];
-    if (_042_[12])
-      btb_tgt[_040_][12:12] <= _041_[12];
-    if (_042_[13])
-      btb_tgt[_040_][13:13] <= _041_[13];
-    if (_042_[14])
-      btb_tgt[_040_][14:14] <= _041_[14];
-    if (_042_[15])
-      btb_tgt[_040_][15:15] <= _041_[15];
-    if (_042_[16])
-      btb_tgt[_040_][16:16] <= _041_[16];
-    if (_042_[17])
-      btb_tgt[_040_][17:17] <= _041_[17];
-    if (_042_[18])
-      btb_tgt[_040_][18:18] <= _041_[18];
-    if (_042_[19])
-      btb_tgt[_040_][19:19] <= _041_[19];
-    if (_042_[20])
-      btb_tgt[_040_][20:20] <= _041_[20];
-    if (_042_[21])
-      btb_tgt[_040_][21:21] <= _041_[21];
-    if (_042_[22])
-      btb_tgt[_040_][22:22] <= _041_[22];
-    if (_042_[23])
-      btb_tgt[_040_][23:23] <= _041_[23];
-    if (_042_[24])
-      btb_tgt[_040_][24:24] <= _041_[24];
-    if (_042_[25])
-      btb_tgt[_040_][25:25] <= _041_[25];
-    if (_042_[26])
-      btb_tgt[_040_][26:26] <= _041_[26];
-    if (_042_[27])
-      btb_tgt[_040_][27:27] <= _041_[27];
-    if (_042_[28])
-      btb_tgt[_040_][28:28] <= _041_[28];
-    if (_042_[29])
-      btb_tgt[_040_][29:29] <= _041_[29];
+    if (_052_[0])
+      btb_tgt[_050_][0:0] <= _051_[0];
+    if (_052_[1])
+      btb_tgt[_050_][1:1] <= _051_[1];
+    if (_052_[2])
+      btb_tgt[_050_][2:2] <= _051_[2];
+    if (_052_[3])
+      btb_tgt[_050_][3:3] <= _051_[3];
+    if (_052_[4])
+      btb_tgt[_050_][4:4] <= _051_[4];
+    if (_052_[5])
+      btb_tgt[_050_][5:5] <= _051_[5];
+    if (_052_[6])
+      btb_tgt[_050_][6:6] <= _051_[6];
+    if (_052_[7])
+      btb_tgt[_050_][7:7] <= _051_[7];
+    if (_052_[8])
+      btb_tgt[_050_][8:8] <= _051_[8];
+    if (_052_[9])
+      btb_tgt[_050_][9:9] <= _051_[9];
+    if (_052_[10])
+      btb_tgt[_050_][10:10] <= _051_[10];
+    if (_052_[11])
+      btb_tgt[_050_][11:11] <= _051_[11];
+    if (_052_[12])
+      btb_tgt[_050_][12:12] <= _051_[12];
+    if (_052_[13])
+      btb_tgt[_050_][13:13] <= _051_[13];
+    if (_052_[14])
+      btb_tgt[_050_][14:14] <= _051_[14];
+    if (_052_[15])
+      btb_tgt[_050_][15:15] <= _051_[15];
+    if (_052_[16])
+      btb_tgt[_050_][16:16] <= _051_[16];
+    if (_052_[17])
+      btb_tgt[_050_][17:17] <= _051_[17];
+    if (_052_[18])
+      btb_tgt[_050_][18:18] <= _051_[18];
+    if (_052_[19])
+      btb_tgt[_050_][19:19] <= _051_[19];
+    if (_052_[20])
+      btb_tgt[_050_][20:20] <= _051_[20];
+    if (_052_[21])
+      btb_tgt[_050_][21:21] <= _051_[21];
+    if (_052_[22])
+      btb_tgt[_050_][22:22] <= _051_[22];
+    if (_052_[23])
+      btb_tgt[_050_][23:23] <= _051_[23];
+    if (_052_[24])
+      btb_tgt[_050_][24:24] <= _051_[24];
+    if (_052_[25])
+      btb_tgt[_050_][25:25] <= _051_[25];
+    if (_052_[26])
+      btb_tgt[_050_][26:26] <= _051_[26];
+    if (_052_[27])
+      btb_tgt[_050_][27:27] <= _051_[27];
+    if (_052_[28])
+      btb_tgt[_050_][28:28] <= _051_[28];
+    if (_052_[29])
+      btb_tgt[_050_][29:29] <= _051_[29];
   end
-  assign pred_target[31:2] = btb_tgt[pc[6:2]];
+  assign _039_ = btb_tgt[pc[6:2]];
   reg [0:0] btb_unc [31:0];
   always @(posedge clk) begin
-    if (_045_)
-      btb_unc[_043_] <= _044_;
+    if (_055_)
+      btb_unc[_053_] <= _054_;
   end
-  assign _004_ = btb_unc[pc[6:2]];
-  assign _000_ = _001_ == pc[31:7];
-  assign l_hit = _002_ && _000_;
-  wire [31:0] _115_ = btb_vld;
-  assign _002_ = _115_[pc[6:2] +: 1];
-  assign pred_taken = l_hit && _003_;
-  assign _003_ = _004_ || _005_[1];
-  assign _006_ = ctr + 2'h1;
-  assign _007_ = upd_taken && _008_;
-  assign _008_ = ctr != 2'h3;
-  assign _009_ = _010_ && _011_;
-  assign _010_ = ! upd_taken;
-  assign _011_ = | ctr;
-  assign _012_ = ctr - 2'h1;
-  assign _013_ = upd_valid && upd_is_cond;
-  assign _014_ = upd_valid && upd_taken;
-  assign _015_ = _014_ && _016_;
-  assign _016_ = upd_is_cond || upd_is_uncond;
-  assign _017_ = btb_vld & _022_;
-  assign _018_ = upd_taken && _019_;
-  assign _019_ = upd_is_cond || upd_is_uncond;
+  assign _036_ = btb_unc[pc[6:2]];
+  reg [29:0] ras [3:0];
+  always @(posedge clk) begin
+    if (_058_[0])
+      ras[_056_][0:0] <= _057_[0];
+    if (_058_[1])
+      ras[_056_][1:1] <= _057_[1];
+    if (_058_[2])
+      ras[_056_][2:2] <= _057_[2];
+    if (_058_[3])
+      ras[_056_][3:3] <= _057_[3];
+    if (_058_[4])
+      ras[_056_][4:4] <= _057_[4];
+    if (_058_[5])
+      ras[_056_][5:5] <= _057_[5];
+    if (_058_[6])
+      ras[_056_][6:6] <= _057_[6];
+    if (_058_[7])
+      ras[_056_][7:7] <= _057_[7];
+    if (_058_[8])
+      ras[_056_][8:8] <= _057_[8];
+    if (_058_[9])
+      ras[_056_][9:9] <= _057_[9];
+    if (_058_[10])
+      ras[_056_][10:10] <= _057_[10];
+    if (_058_[11])
+      ras[_056_][11:11] <= _057_[11];
+    if (_058_[12])
+      ras[_056_][12:12] <= _057_[12];
+    if (_058_[13])
+      ras[_056_][13:13] <= _057_[13];
+    if (_058_[14])
+      ras[_056_][14:14] <= _057_[14];
+    if (_058_[15])
+      ras[_056_][15:15] <= _057_[15];
+    if (_058_[16])
+      ras[_056_][16:16] <= _057_[16];
+    if (_058_[17])
+      ras[_056_][17:17] <= _057_[17];
+    if (_058_[18])
+      ras[_056_][18:18] <= _057_[18];
+    if (_058_[19])
+      ras[_056_][19:19] <= _057_[19];
+    if (_058_[20])
+      ras[_056_][20:20] <= _057_[20];
+    if (_058_[21])
+      ras[_056_][21:21] <= _057_[21];
+    if (_058_[22])
+      ras[_056_][22:22] <= _057_[22];
+    if (_058_[23])
+      ras[_056_][23:23] <= _057_[23];
+    if (_058_[24])
+      ras[_056_][24:24] <= _057_[24];
+    if (_058_[25])
+      ras[_056_][25:25] <= _057_[25];
+    if (_058_[26])
+      ras[_056_][26:26] <= _057_[26];
+    if (_058_[27])
+      ras[_056_][27:27] <= _057_[27];
+    if (_058_[28])
+      ras[_056_][28:28] <= _057_[28];
+    if (_058_[29])
+      ras[_056_][29:29] <= _057_[29];
+  end
+  reg [29:0] _152_;
+  reg [29:0] _153_;
+  reg [29:0] _154_;
+  always @(posedge clk) begin
+    _152_ <= ras[_059_];
+    _153_ <= 30'h00000000;
+    _154_ <= 30'hxxxxxxxx;
+    if (_058_[0] && _059_ == _056_) begin
+      _153_[0:0] <= 1'h1;
+      _154_[0:0] <= _057_[0];
+    end
+    if (_058_[1] && _059_ == _056_) begin
+      _153_[1:1] <= 1'h1;
+      _154_[1:1] <= _057_[1];
+    end
+    if (_058_[2] && _059_ == _056_) begin
+      _153_[2:2] <= 1'h1;
+      _154_[2:2] <= _057_[2];
+    end
+    if (_058_[3] && _059_ == _056_) begin
+      _153_[3:3] <= 1'h1;
+      _154_[3:3] <= _057_[3];
+    end
+    if (_058_[4] && _059_ == _056_) begin
+      _153_[4:4] <= 1'h1;
+      _154_[4:4] <= _057_[4];
+    end
+    if (_058_[5] && _059_ == _056_) begin
+      _153_[5:5] <= 1'h1;
+      _154_[5:5] <= _057_[5];
+    end
+    if (_058_[6] && _059_ == _056_) begin
+      _153_[6:6] <= 1'h1;
+      _154_[6:6] <= _057_[6];
+    end
+    if (_058_[7] && _059_ == _056_) begin
+      _153_[7:7] <= 1'h1;
+      _154_[7:7] <= _057_[7];
+    end
+    if (_058_[8] && _059_ == _056_) begin
+      _153_[8:8] <= 1'h1;
+      _154_[8:8] <= _057_[8];
+    end
+    if (_058_[9] && _059_ == _056_) begin
+      _153_[9:9] <= 1'h1;
+      _154_[9:9] <= _057_[9];
+    end
+    if (_058_[10] && _059_ == _056_) begin
+      _153_[10:10] <= 1'h1;
+      _154_[10:10] <= _057_[10];
+    end
+    if (_058_[11] && _059_ == _056_) begin
+      _153_[11:11] <= 1'h1;
+      _154_[11:11] <= _057_[11];
+    end
+    if (_058_[12] && _059_ == _056_) begin
+      _153_[12:12] <= 1'h1;
+      _154_[12:12] <= _057_[12];
+    end
+    if (_058_[13] && _059_ == _056_) begin
+      _153_[13:13] <= 1'h1;
+      _154_[13:13] <= _057_[13];
+    end
+    if (_058_[14] && _059_ == _056_) begin
+      _153_[14:14] <= 1'h1;
+      _154_[14:14] <= _057_[14];
+    end
+    if (_058_[15] && _059_ == _056_) begin
+      _153_[15:15] <= 1'h1;
+      _154_[15:15] <= _057_[15];
+    end
+    if (_058_[16] && _059_ == _056_) begin
+      _153_[16:16] <= 1'h1;
+      _154_[16:16] <= _057_[16];
+    end
+    if (_058_[17] && _059_ == _056_) begin
+      _153_[17:17] <= 1'h1;
+      _154_[17:17] <= _057_[17];
+    end
+    if (_058_[18] && _059_ == _056_) begin
+      _153_[18:18] <= 1'h1;
+      _154_[18:18] <= _057_[18];
+    end
+    if (_058_[19] && _059_ == _056_) begin
+      _153_[19:19] <= 1'h1;
+      _154_[19:19] <= _057_[19];
+    end
+    if (_058_[20] && _059_ == _056_) begin
+      _153_[20:20] <= 1'h1;
+      _154_[20:20] <= _057_[20];
+    end
+    if (_058_[21] && _059_ == _056_) begin
+      _153_[21:21] <= 1'h1;
+      _154_[21:21] <= _057_[21];
+    end
+    if (_058_[22] && _059_ == _056_) begin
+      _153_[22:22] <= 1'h1;
+      _154_[22:22] <= _057_[22];
+    end
+    if (_058_[23] && _059_ == _056_) begin
+      _153_[23:23] <= 1'h1;
+      _154_[23:23] <= _057_[23];
+    end
+    if (_058_[24] && _059_ == _056_) begin
+      _153_[24:24] <= 1'h1;
+      _154_[24:24] <= _057_[24];
+    end
+    if (_058_[25] && _059_ == _056_) begin
+      _153_[25:25] <= 1'h1;
+      _154_[25:25] <= _057_[25];
+    end
+    if (_058_[26] && _059_ == _056_) begin
+      _153_[26:26] <= 1'h1;
+      _154_[26:26] <= _057_[26];
+    end
+    if (_058_[27] && _059_ == _056_) begin
+      _153_[27:27] <= 1'h1;
+      _154_[27:27] <= _057_[27];
+    end
+    if (_058_[28] && _059_ == _056_) begin
+      _153_[28:28] <= 1'h1;
+      _154_[28:28] <= _057_[28];
+    end
+    if (_058_[29] && _059_ == _056_) begin
+      _153_[29:29] <= 1'h1;
+      _154_[29:29] <= _057_[29];
+    end
+  end
+  assign _000_ = ras[tos_m1];
+  assign _001_ = (_153_ & _154_) | (~_153_ & _152_);
+  assign tos_p1 = tos + 1'h1;
+  assign _002_ = upd_valid && upd_is_call;
+  assign _003_ = upd_valid && upd_is_ret;
+  assign _004_ = upd_valid && upd_is_call;
+  assign _005_ = ctr + 2'h1;
+  assign _006_ = upd_taken && _007_;
+  assign _007_ = ctr != 2'h3;
+  assign _008_ = _009_ && _010_;
+  assign _009_ = ! upd_taken;
+  assign _010_ = | ctr;
+  assign _011_ = ctr - 2'h1;
+  assign _012_ = upd_valid && upd_is_cond;
+  assign _013_ = upd_valid && upd_taken;
+  assign _014_ = _013_ && _015_;
+  assign _015_ = upd_is_cond || upd_is_uncond;
+  assign _016_ = btb_vld & _021_;
+  assign _017_ = upd_taken && _018_;
+  assign _018_ = upd_is_cond || upd_is_uncond;
+  assign _019_ = - $signed({ 1'h0, upd_pc[6:2] });
   assign _020_ = - $signed({ 1'h0, upd_pc[6:2] });
-  assign _021_ = - $signed({ 1'h0, upd_pc[6:2] });
-  assign _022_ = ~ _024_;
-  assign _023_ = _017_ | _025_;
+  assign _021_ = ~ _023_;
+  assign _022_ = _016_ | _024_;
+  assign _023_ = $signed(_019_) < 0 ? 1'h1 << - _019_ : 1'h1 >> _019_;
   assign _024_ = $signed(_020_) < 0 ? 1'h1 << - _020_ : 1'h1 >> _020_;
-  assign _025_ = $signed(_021_) < 0 ? 1'h1 << - _021_ : 1'h1 >> _021_;
-  assign _026_ = btb_vld & _029_;
+  assign _025_ = btb_vld & _028_;
+  assign _026_ = - $signed({ 1'h0, upd_pc[6:2] });
   assign _027_ = - $signed({ 1'h0, upd_pc[6:2] });
-  assign _028_ = - $signed({ 1'h0, upd_pc[6:2] });
-  assign _029_ = ~ _031_;
-  assign _030_ = _026_ | _032_;
-  assign _031_ = $signed(_027_) < 0 ? 1'h1 << - _027_ : 1'h1 >> _027_;
-  assign _032_ = $signed(_028_) < 0 ? 1'h0 << - _028_ : 1'h0 >> _028_;
+  assign _028_ = ~ _030_;
+  assign _029_ = _025_ | _031_;
+  assign _030_ = $signed(_026_) < 0 ? 1'h1 << - _026_ : 1'h1 >> _026_;
+  assign _031_ = $signed(_027_) < 0 ? 1'h0 << - _027_ : 1'h0 >> _027_;
+  assign _032_ = _033_ == pc[31:7];
+  assign l_hit = _034_ && _032_;
+  wire [31:0] _155_ = btb_vld;
+  assign _034_ = _155_[pc[6:2] +: 1];
+  assign pred_taken = l_hit && _035_;
+  assign _035_ = _036_ || _037_[1];
+  assign pred_target = _038_ ? { ras_top, 2'h0 } : { _039_, 2'h0 };
+  assign tos_m1 = tos - 1'h1;
   always @(posedge clk)
-    btb_vld <= _033_;
-  assign _050_ = upd_invalidate ? _030_ : btb_vld;
-  assign _051_ = _018_ ? 32'hxxxxxxxx : _050_;
-  assign _052_ = upd_valid ? _051_ : 32'hxxxxxxxx;
-  assign _049_ = rst ? 32'hxxxxxxxx : _052_;
-  assign _053_ = _018_ ? _023_ : _049_;
-  assign _054_ = upd_valid ? _053_ : 32'hxxxxxxxx;
-  assign _048_ = rst ? 32'hxxxxxxxx : _054_;
-  assign _055_ = upd_valid ? _048_ : btb_vld;
-  assign _046_ = rst ? 32'hxxxxxxxx : _055_;
-  assign _033_ = rst ? 32'd0 : _046_;
-  assign _045_ = _015_ ? 1'h1 : 1'h0;
-  assign _044_ = _015_ ? upd_is_uncond : 1'hx;
-  assign _043_ = _015_ ? upd_pc[6:2] : 5'hxx;
-  assign _042_ = _015_ ? 30'h3fffffff : 30'h00000000;
-  assign _041_ = _015_ ? upd_target[31:2] : 30'hxxxxxxxx;
-  assign _040_ = _015_ ? upd_pc[6:2] : 5'hxx;
-  assign _039_ = _015_ ? 25'h1ffffff : 25'h0000000;
-  assign _038_ = _015_ ? upd_pc[31:7] : 25'hxxxxxxx;
-  assign _037_ = _015_ ? upd_pc[6:2] : 5'hxx;
-  assign _036_ = _013_ ? 2'h3 : 2'h0;
-  assign _035_ = _013_ ? ctr_next : 2'hx;
-  assign _034_ = _013_ ? upd_pc[9:2] : 8'hxx;
-  assign _056_ = _009_ ? _012_ : ctr;
-  assign _047_ = _007_ ? 2'hx : _056_;
-  assign ctr_next = _007_ ? _006_ : _047_;
+    btb_vld <= _040_;
+  always @(posedge clk)
+    tos <= _059_;
+  assign _065_ = upd_invalidate ? _029_ : btb_vld;
+  assign _066_ = _017_ ? 32'hxxxxxxxx : _065_;
+  assign _067_ = upd_valid ? _066_ : 32'hxxxxxxxx;
+  assign _064_ = rst ? 32'hxxxxxxxx : _067_;
+  assign _068_ = _017_ ? _022_ : _064_;
+  assign _069_ = upd_valid ? _068_ : 32'hxxxxxxxx;
+  assign _063_ = rst ? 32'hxxxxxxxx : _069_;
+  assign _070_ = upd_valid ? _063_ : btb_vld;
+  assign _060_ = rst ? 32'hxxxxxxxx : _070_;
+  assign _040_ = rst ? 32'd0 : _060_;
+  assign _046_ = _014_ ? 1'h1 : 1'h0;
+  assign _045_ = _014_ ? upd_is_ret : 1'hx;
+  assign _044_ = _014_ ? upd_pc[6:2] : 5'hxx;
+  assign _055_ = _014_ ? 1'h1 : 1'h0;
+  assign _054_ = _014_ ? upd_is_uncond : 1'hx;
+  assign _053_ = _014_ ? upd_pc[6:2] : 5'hxx;
+  assign _052_ = _014_ ? 30'h3fffffff : 30'h00000000;
+  assign _051_ = _014_ ? upd_target[31:2] : 30'hxxxxxxxx;
+  assign _050_ = _014_ ? upd_pc[6:2] : 5'hxx;
+  assign _049_ = _014_ ? 25'h1ffffff : 25'h0000000;
+  assign _048_ = _014_ ? upd_pc[31:7] : 25'hxxxxxxx;
+  assign _047_ = _014_ ? upd_pc[6:2] : 5'hxx;
+  assign _043_ = _012_ ? 2'h3 : 2'h0;
+  assign _042_ = _012_ ? ctr_next : 2'hx;
+  assign _041_ = _012_ ? upd_pc[9:2] : 8'hxx;
+  assign _071_ = _008_ ? _011_ : ctr;
+  assign _061_ = _006_ ? 2'hx : _071_;
+  assign ctr_next = _006_ ? _005_ : _061_;
+  assign _058_ = _004_ ? 30'h3fffffff : 30'h00000000;
+  assign _057_ = _004_ ? upd_link[31:2] : 30'hxxxxxxxx;
+  assign _056_ = _004_ ? tos_p1 : 2'hx;
+  assign _072_ = _003_ ? tos_m1 : tos;
+  assign _073_ = _002_ ? tos_p1 : _072_;
+  assign _059_ = rst ? 2'h0 : _073_;
+  assign _074_ = ex_ret ? _000_ : _001_;
+  assign _062_ = ex_call ? 30'hxxxxxxxx : _074_;
+  assign ras_top = ex_call ? ex_link[31:2] : _062_;
   assign u_ti = upd_pc[6:2];
   assign u_bi = upd_pc[9:2];
   assign l_ti = pc[6:2];
   assign l_bi = pc[9:2];
-  assign pred_target[1:0] = 2'h0;
+  assign ras_top_o = { ras_top, 2'h0 };
 endmodule
 
 module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, ic_invalidate, dc_addr_next, dc_req, dc_we, dc_be, dc_addr, dc_wdata, dc_flush, dc_rdata, dc_stall, irq_msip, irq_mtip, irq_meip, mtime
@@ -450,10 +997,10 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire _005_;
   wire _006_;
   wire _007_;
-  wire [31:0] _008_;
+  wire _008_;
   wire _009_;
   wire _010_;
-  wire _011_;
+  wire [31:0] _011_;
   wire _012_;
   wire _013_;
   wire _014_;
@@ -478,12 +1025,12 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire _033_;
   wire _034_;
   wire _035_;
-  wire _036_;
+  wire [31:0] _036_;
   wire _037_;
   wire _038_;
   wire _039_;
   wire _040_;
-  wire [31:0] _041_;
+  wire _041_;
   wire _042_;
   wire _043_;
   wire _044_;
@@ -503,13 +1050,13 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire _058_;
   wire _059_;
   wire _060_;
-  wire [4:0] _061_;
+  wire _061_;
   wire _062_;
   wire _063_;
   wire _064_;
   wire _065_;
   wire _066_;
-  wire _067_;
+  wire [31:0] _067_;
   wire _068_;
   wire _069_;
   wire _070_;
@@ -520,19 +1067,19 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire _075_;
   wire _076_;
   wire _077_;
-  wire [31:0] _078_;
+  wire _078_;
   wire _079_;
   wire _080_;
-  wire [31:0] _081_;
+  wire _081_;
   wire _082_;
-  wire [4:0] _083_;
-  wire [31:0] _084_;
+  wire _083_;
+  wire _084_;
   wire _085_;
   wire _086_;
-  wire [3:0] _087_;
-  wire [3:0] _088_;
+  wire _087_;
+  wire _088_;
   wire _089_;
-  wire _090_;
+  wire [4:0] _090_;
   wire _091_;
   wire _092_;
   wire _093_;
@@ -540,165 +1087,165 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire _095_;
   wire _096_;
   wire _097_;
-  wire [31:0] _098_;
-  wire [31:0] _099_;
+  wire _098_;
+  wire _099_;
   wire _100_;
   wire _101_;
   wire _102_;
-  wire [98:0] _103_;
-  wire [258:0] _104_;
-  wire [176:0] _105_;
-  wire [31:0] _106_;
-  wire [102:0] _107_;
-  wire [31:0] _108_;
-  wire [31:0] _109_;
-  wire _110_;
-  wire [31:0] _111_;
-  wire _112_;
-  wire [4:0] _113_;
-  wire [31:0] _114_;
-  wire [31:0] _115_;
-  wire [31:0] _116_;
-  wire [31:0] _117_;
+  wire _103_;
+  wire _104_;
+  wire _105_;
+  wire _106_;
+  wire [31:0] _107_;
+  wire _108_;
+  wire _109_;
+  wire [31:0] _110_;
+  wire _111_;
+  wire [4:0] _112_;
+  wire [31:0] _113_;
+  wire _114_;
+  wire _115_;
+  wire _116_;
+  wire _117_;
   wire _118_;
-  wire [4:0] _119_;
-  wire [31:0] _120_;
-  wire [31:0] _121_;
+  wire _119_;
+  wire _120_;
+  wire _121_;
   wire _122_;
-  wire [4:0] _123_;
-  wire [31:0] _124_;
-  wire [31:0] _125_;
+  wire [3:0] _123_;
+  wire [3:0] _124_;
+  wire _125_;
   wire _126_;
-  wire [4:0] _127_;
-  wire [31:0] _128_;
-  wire [31:0] _129_;
+  wire _127_;
+  wire _128_;
+  wire _129_;
   wire _130_;
-  wire [4:0] _131_;
-  wire [31:0] _132_;
+  wire _131_;
+  wire _132_;
   wire [31:0] _133_;
   wire [31:0] _134_;
   wire [31:0] _135_;
-  wire [31:0] _136_;
-  wire [31:0] _137_;
+  wire _136_;
+  wire _137_;
   wire [31:0] _138_;
   wire [31:0] _139_;
   wire _140_;
-  wire _141_;
-  wire [3:0] _142_;
-  wire [3:0] _143_;
+  wire [31:0] _141_;
+  wire _142_;
+  wire _143_;
   wire _144_;
-  wire _145_;
-  wire [31:0] _146_;
-  wire [31:0] _147_;
+  wire [98:0] _145_;
+  wire [263:0] _146_;
+  wire [178:0] _147_;
   wire [31:0] _148_;
   wire [31:0] _149_;
   wire _150_;
-  wire _151_;
-  wire [1:0] _152_;
-  wire [1:0] _153_;
+  wire [102:0] _151_;
+  wire [31:0] _152_;
+  wire [31:0] _153_;
   wire _154_;
-  wire _155_;
+  wire [31:0] _155_;
   wire _156_;
-  wire _157_;
+  wire [4:0] _157_;
   wire [31:0] _158_;
   wire [31:0] _159_;
-  wire [4:0] _160_;
-  wire [4:0] _161_;
+  wire [31:0] _160_;
+  wire [31:0] _161_;
   wire _162_;
-  wire _163_;
+  wire [4:0] _163_;
   wire [31:0] _164_;
   wire [31:0] _165_;
-  wire [31:0] _166_;
-  wire [31:0] _167_;
-  wire _168_;
-  wire _169_;
-  wire [31:0] _170_;
-  wire [31:0] _171_;
-  wire _172_;
-  wire _173_;
+  wire _166_;
+  wire [4:0] _167_;
+  wire [31:0] _168_;
+  wire [31:0] _169_;
+  wire _170_;
+  wire [4:0] _171_;
+  wire [31:0] _172_;
+  wire [31:0] _173_;
   wire _174_;
-  wire _175_;
-  wire [95:0] _176_;
-  wire [95:0] _177_;
+  wire [4:0] _175_;
+  wire [31:0] _176_;
+  wire [31:0] _177_;
   wire [31:0] _178_;
-  wire [31:0] _179_;
-  wire [31:0] _180_;
-  wire [31:0] _181_;
-  wire [31:0] _182_;
-  wire [31:0] _183_;
-  wire [31:0] _184_;
-  wire [31:0] _185_;
-  wire _186_;
-  wire _187_;
-  wire _188_;
+  wire [4:0] _179_;
+  wire [4:0] _180_;
+  wire [4:0] _181_;
+  wire _182_;
+  wire _183_;
+  wire _184_;
+  wire [4:0] _185_;
+  wire [4:0] _186_;
+  wire [31:0] _187_;
+  wire [31:0] _188_;
   wire _189_;
   wire _190_;
-  wire _191_;
-  wire _192_;
+  wire [31:0] _191_;
+  wire [4:0] _192_;
   wire _193_;
   wire _194_;
-  wire [31:0] _195_;
-  wire [31:0] _196_;
-  wire [31:0] _197_;
-  wire [31:0] _198_;
-  wire [31:0] _199_;
-  wire [31:0] _200_;
-  wire [4:0] _201_;
-  wire [4:0] _202_;
-  wire [4:0] _203_;
-  wire [4:0] _204_;
-  wire [4:0] _205_;
-  wire _206_;
-  wire _207_;
-  wire _208_;
-  wire _209_;
+  wire _195_;
+  wire _196_;
+  wire _197_;
+  wire _198_;
+  wire _199_;
+  wire _200_;
+  wire _201_;
+  wire _202_;
+  wire [31:0] _203_;
+  wire [31:0] _204_;
+  wire [31:0] _205_;
+  wire [31:0] _206_;
+  wire [31:0] _207_;
+  wire [31:0] _208_;
+  wire [31:0] _209_;
   wire _210_;
-  wire [31:0] _211_;
-  wire [31:0] _212_;
-  wire [31:0] _213_;
-  wire [31:0] _214_;
-  wire [4:0] _215_;
-  wire [4:0] _216_;
-  wire [4:0] _217_;
-  wire [4:0] _218_;
+  wire _211_;
+  wire _212_;
+  wire _213_;
+  wire _214_;
+  wire _215_;
+  wire _216_;
+  wire _217_;
+  wire _218_;
   wire _219_;
-  wire _220_;
-  wire _221_;
-  wire _222_;
+  wire [31:0] _220_;
+  wire [31:0] _221_;
+  wire [31:0] _222_;
   wire [31:0] _223_;
   wire [31:0] _224_;
   wire [31:0] _225_;
-  wire [4:0] _226_;
-  wire [4:0] _227_;
-  wire [4:0] _228_;
-  wire _229_;
+  wire [31:0] _226_;
+  wire [31:0] _227_;
+  wire [31:0] _228_;
+  wire [31:0] _229_;
   wire _230_;
   wire _231_;
-  wire [4:0] _232_;
-  wire [4:0] _233_;
-  wire [31:0] _234_;
-  wire [31:0] _235_;
-  wire _236_;
-  wire _237_;
+  wire _232_;
+  wire _233_;
+  wire _234_;
+  wire _235_;
+  wire [31:0] _236_;
+  wire [31:0] _237_;
   wire [31:0] _238_;
-  wire [4:0] _239_;
-  wire _240_;
-  wire _241_;
-  wire _242_;
-  wire _243_;
-  wire _244_;
-  wire _245_;
-  wire _246_;
-  wire _247_;
-  wire _248_;
-  wire _249_;
+  wire [31:0] _239_;
+  wire [31:0] _240_;
+  wire [31:0] _241_;
+  wire [31:0] _242_;
+  wire [31:0] _243_;
+  wire [31:0] _244_;
+  wire [31:0] _245_;
+  wire [31:0] _246_;
+  wire [31:0] _247_;
+  wire [31:0] _248_;
+  wire [31:0] _249_;
   wire [31:0] _250_;
   wire [31:0] _251_;
   wire [31:0] _252_;
   wire [31:0] _253_;
   wire [31:0] _254_;
   wire [31:0] _255_;
-  wire _256_;
+  wire [31:0] _256_;
   wire _257_;
   wire _258_;
   wire _259_;
@@ -706,29 +1253,101 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire _261_;
   wire _262_;
   wire _263_;
-  wire [31:0] _264_;
-  wire [31:0] _265_;
-  wire [31:0] _266_;
+  wire _264_;
+  wire [3:0] _265_;
+  wire [3:0] _266_;
   wire [31:0] _267_;
   wire [31:0] _268_;
   wire [31:0] _269_;
   wire [31:0] _270_;
-  wire [31:0] _271_;
+  wire _271_;
   wire _272_;
-  wire _273_;
-  wire _274_;
+  wire [1:0] _273_;
+  wire [1:0] _274_;
   wire _275_;
-  wire [31:0] _276_;
-  wire [31:0] _277_;
-  wire [31:0] _278_;
+  wire _276_;
+  wire _277_;
+  wire _278_;
+  wire [31:0] _279_;
+  wire [31:0] _280_;
+  wire [4:0] _281_;
+  wire [4:0] _282_;
+  wire _283_;
+  wire _284_;
+  wire [31:0] _285_;
+  wire [31:0] _286_;
+  wire [31:0] _287_;
+  wire [31:0] _288_;
+  wire _289_;
+  wire _290_;
+  wire [31:0] _291_;
+  wire [31:0] _292_;
+  wire _293_;
+  wire _294_;
+  wire _295_;
+  wire _296_;
+  wire [100:0] _297_;
+  wire [100:0] _298_;
+  wire [31:0] _299_;
+  wire [31:0] _300_;
+  wire [31:0] _301_;
+  wire [31:0] _302_;
+  wire [31:0] _303_;
+  wire [31:0] _304_;
+  wire [31:0] _305_;
+  wire [31:0] _306_;
+  wire _307_;
+  wire _308_;
+  wire _309_;
+  wire _310_;
+  wire _311_;
+  wire _312_;
+  wire _313_;
+  wire _314_;
+  wire _315_;
+  wire _316_;
+  wire [31:0] _317_;
+  wire [31:0] _318_;
+  wire [31:0] _319_;
+  wire [31:0] _320_;
+  wire [31:0] _321_;
+  wire [31:0] _322_;
+  wire [4:0] _323_;
+  wire [4:0] _324_;
+  wire [4:0] _325_;
+  wire [4:0] _326_;
+  wire [4:0] _327_;
+  wire _328_;
+  wire _329_;
+  wire _330_;
+  wire _331_;
+  wire _332_;
+  wire [31:0] _333_;
+  wire [31:0] _334_;
+  wire [31:0] _335_;
+  wire [31:0] _336_;
+  wire [4:0] _337_;
+  wire [4:0] _338_;
+  wire [4:0] _339_;
+  wire [4:0] _340_;
+  wire _341_;
+  wire _342_;
+  wire _343_;
+  wire _344_;
+  wire [31:0] _345_;
+  wire [31:0] _346_;
+  wire [31:0] _347_;
   wire act_taken;
   wire [31:0] act_target;
   wire [31:0] alu_y;
+  wire [31:0] bmu_y;
   wire bp_taken;
   wire [31:0] bp_target;
+  wire bpu_call;
   wire bpu_cond;
   wire bpu_inval;
   wire [31:0] bpu_pc;
+  wire bpu_ret;
   wire bpu_taken;
   wire [31:0] bpu_target;
   wire bpu_uncond;
@@ -737,18 +1356,23 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire [31:0] br_target;
   wire csr_illegal;
   wire [31:0] csr_rdata;
-  wire [95:0] d_ctrl;
+  wire [100:0] d_ctrl;
   reg [98:0] d_q;
-  reg [258:0] e_q;
+  reg [263:0] e_q;
   wire eq;
   wire ex_act_u;
   wire ex_advance;
   wire ex_commit;
   wire ex_commit_u;
+  wire ex_is_call;
+  wire ex_is_mul;
+  wire ex_is_ret;
+  wire ex_rd_link;
   wire ex_redirect;
   wire [31:0] ex_redirect_pc;
   wire ex_redirect_u;
   wire [31:0] ex_result;
+  wire ex_rs1_link;
   wire exc;
   wire [4:0] exc_cause;
   wire [31:0] exc_tval;
@@ -757,6 +1381,13 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire [31:0] fwd_b;
   wire g_stall;
   wire [31:0] ic_next;
+  wire id_is_ret;
+  wire id_rd_link;
+  wire id_redirect;
+  wire [31:0] id_redirect_pc;
+  wire id_redirect_u;
+  wire id_rs1_link;
+  wire id_try;
   wire [4:0] irq_cause;
   wire irq_pending;
   wire is_ctrl;
@@ -768,7 +1399,8 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire ltu;
   wire [31:0] m_data;
   wire m_fwd_ok;
-  reg [176:0] m_q;
+  reg [178:0] m_q;
+  wire mdu_busy;
   wire mdu_done;
   wire mdu_req;
   wire [31:0] mdu_res;
@@ -783,11 +1415,16 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire mispredict_u;
   wire mret_take;
   wire mret_u;
+  wire mul_hi;
+  wire [63:0] mul_p;
   wire [31:0] op_a;
   wire [31:0] op_b;
   reg [31:0] pc_f;
   wire [31:0] pc_next;
   wire [31:0] pc_plus4;
+  wire [31:0] ras_top;
+  reg [31:0] redir_pc_q;
+  reg redir_q;
   wire [31:0] rf_rd1;
   wire [31:0] rf_rd2;
   wire [3:0] st_be;
@@ -796,493 +1433,598 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
   wire take_trap_u;
   wire [31:0] trap_vector;
   reg [102:0] w_q;
+  assign _000_ = e_q[263] && bpu_call;
+  assign _001_ = e_q[263] && bpu_ret;
   assign fetch_ok = ic_valid || ic_fault;
-  assign _000_ = ! fetch_ok;
-  assign _001_ = mdu_stall_u || ld_use;
-  assign _002_ = _001_ || _000_;
+  assign _002_ = mdu_busy || ld_use;
   assign _003_ = pc_f + 32'd4;
   assign _004_ = dc_stall && _005_;
   assign _005_ = ! rst;
   assign pc_next = _004_ ? pc_f : ic_next;
-  assign _006_ = mem_redirect || ex_redirect;
-  assign _007_ = mdu_stall || ld_use;
-  assign _008_ = ic_fault ? 32'd19 : ic_instr;
-  assign _009_ = bp_taken && _010_;
-  assign _010_ = ! ic_fault;
-  assign _011_ = w_q[102] && w_q[37];
-  assign _012_ = d_q[98] && e_q[258];
-  assign _013_ = _012_ && e_q[136];
-  assign _014_ = _013_ && _015_;
-  assign ld_use = _014_ && _018_;
-  assign _015_ = | e_q[153:149];
-  assign _016_ = d_ctrl[50:46] == e_q[153:149];
-  assign _017_ = d_ctrl[40] && _016_;
-  assign _018_ = _017_ || _020_;
-  assign _019_ = d_ctrl[45:41] == e_q[153:149];
-  assign _020_ = d_ctrl[39] && _019_;
-  assign _021_ = m_q[176] && m_q[111];
-  assign m_fwd_ok = _021_ && _022_;
-  assign _022_ = ! m_q[73];
-  assign _023_ = m_q[110:106] == e_q[148:144];
-  assign _024_ = m_fwd_ok && _023_;
-  assign _025_ = w_q[36:32] == e_q[148:144];
-  assign _026_ = w_q[102] && w_q[37];
-  assign _027_ = _026_ && _025_;
-  assign _028_ = ! e_q[148:144];
-  assign _029_ = m_q[110:106] == e_q[143:139];
-  assign _030_ = m_fwd_ok && _029_;
-  assign _031_ = w_q[36:32] == e_q[143:139];
-  assign _032_ = w_q[102] && w_q[37];
-  assign _033_ = _032_ && _031_;
-  assign _034_ = ! e_q[143:139];
-  assign op_b = e_q[187] ? e_q[186:155] : fwd_b;
+  assign _006_ = ex_redirect && _007_;
+  assign _007_ = ! mem_redirect;
+  assign _008_ = mem_redirect || ex_redirect;
+  assign _009_ = _008_ || redir_q;
+  assign _010_ = mdu_stall || ld_use;
+  assign _011_ = ic_fault ? 32'd19 : ic_instr;
+  assign _012_ = bp_taken && _013_;
+  assign _013_ = ! ic_fault;
+  assign _014_ = w_q[102] && w_q[37];
+  assign _015_ = d_q[98] && e_q[263];
+  assign _016_ = _015_ && _018_;
+  assign _017_ = _016_ && _019_;
+  assign ld_use = _017_ && _022_;
+  assign _018_ = e_q[141] || ex_is_mul;
+  assign _019_ = | e_q[158:154];
+  assign _020_ = d_ctrl[55:51] == e_q[158:154];
+  assign _021_ = d_ctrl[45] && _020_;
+  assign _022_ = _021_ || _024_;
+  assign _023_ = d_ctrl[50:46] == e_q[158:154];
+  assign _024_ = d_ctrl[44] && _023_;
+  assign _025_ = d_ctrl[60:56] == 5'h01;
+  assign _026_ = d_ctrl[60:56] == 5'h05;
+  assign id_rd_link = _025_ || _026_;
+  assign _027_ = d_ctrl[55:51] == 5'h01;
+  assign _028_ = d_ctrl[55:51] == 5'h05;
+  assign id_rs1_link = _027_ || _028_;
+  assign _029_ = d_ctrl[36] && id_rs1_link;
+  assign id_is_ret = _029_ && _030_;
+  assign _030_ = ! id_rd_link;
+  assign _031_ = d_q[98] && _033_;
+  assign _032_ = _031_ && _034_;
+  assign id_try = _032_ && _035_;
+  assign _033_ = ! d_q[33];
+  assign _034_ = ! d_q[0];
+  assign _035_ = d_ctrl[37] || id_is_ret;
+  assign _036_ = d_q[97:66] + d_ctrl[93:62];
+  assign id_redirect_pc = d_ctrl[37] ? _036_ : ras_top;
+  assign _037_ = id_try && _040_;
+  assign _038_ = _037_ && _041_;
+  assign _039_ = _038_ && _042_;
+  assign id_redirect_u = _039_ && _043_;
+  assign _040_ = ! mem_redirect_u;
+  assign _041_ = ! redir_q;
+  assign _042_ = ! mdu_busy;
+  assign _043_ = ! ld_use;
+  assign id_redirect = id_redirect_u && _044_;
+  assign _044_ = ! dc_stall;
+  assign _045_ = m_q[178] && m_q[113];
+  assign _046_ = _045_ && _047_;
+  assign m_fwd_ok = _046_ && _048_;
+  assign _047_ = ! m_q[75];
+  assign _048_ = ! m_q[1];
+  assign _049_ = m_q[112:108] == e_q[153:149];
+  assign _050_ = m_fwd_ok && _049_;
+  assign _051_ = w_q[36:32] == e_q[153:149];
+  assign _052_ = w_q[102] && w_q[37];
+  assign _053_ = _052_ && _051_;
+  assign _054_ = ! e_q[153:149];
+  assign _055_ = m_q[112:108] == e_q[148:144];
+  assign _056_ = m_fwd_ok && _055_;
+  assign _057_ = w_q[36:32] == e_q[148:144];
+  assign _058_ = w_q[102] && w_q[37];
+  assign _059_ = _058_ && _057_;
+  assign _060_ = ! e_q[148:144];
+  assign op_b = e_q[192] ? e_q[191:160] : fwd_b;
   assign eq = fwd_a == fwd_b;
   assign lt = $signed(fwd_a) < $signed(fwd_b);
   assign ltu = fwd_a < fwd_b;
-  assign _035_ = ! eq;
-  assign _036_ = ! lt;
-  assign _037_ = ! ltu;
-  assign pc_plus4 = e_q[257:226] + 32'd4;
-  assign br_target = e_q[257:226] + e_q[186:155];
-  assign _038_ = e_q[131] || e_q[130];
-  assign is_ctrl = _038_ || e_q[129];
-  assign _039_ = e_q[131] && br_cond;
-  assign _040_ = e_q[130] || e_q[129];
-  assign act_taken = _040_ || _039_;
-  assign _041_ = fwd_a + e_q[186:155];
-  assign act_target = e_q[129] ? { _041_[31:1], 1'h0 } : br_target;
-  assign mdu_req = e_q[258] && e_q[125];
-  assign _042_ = mdu_req && _044_;
-  assign _043_ = _042_ && _045_;
-  assign mdu_stall_u = _043_ && _046_;
-  assign _044_ = ! mdu_done;
-  assign _045_ = ! take_trap_u;
-  assign _046_ = ! mem_redirect_u;
-  assign mdu_stall = mdu_stall_u && _047_;
-  assign _047_ = ! dc_stall;
-  assign _048_ = mdu_req && _051_;
-  assign _049_ = _048_ && _052_;
-  assign _050_ = _049_ && _053_;
-  assign _051_ = ! dc_stall;
-  assign _052_ = ! take_trap;
-  assign _053_ = ! mem_redirect;
-  assign _054_ = _055_ && _056_;
-  assign _055_ = ! dc_stall;
-  assign _056_ = take_trap || mem_redirect;
-  assign _057_ = | alu_y[1:0];
-  assign misalign_ls = _110_ && _058_;
-  assign _058_ = e_q[136] || e_q[135];
-  assign misalign_tgt = act_taken && _059_;
-  assign _059_ = | act_target[1:0];
-  assign _060_ = e_q[101] || csr_illegal;
-  assign _061_ = e_q[135] ? 5'h06 : 5'h04;
-  assign ex_act_u = e_q[258] && _062_;
-  assign _062_ = ! mem_redirect_u;
-  assign take_trap_u = ex_act_u && _063_;
-  assign _063_ = exc || irq_pending;
-  assign _064_ = ex_act_u && _065_;
-  assign mret_u = _064_ && e_q[103];
-  assign _065_ = ! take_trap_u;
-  assign ex_commit_u = ex_act_u && _066_;
-  assign _066_ = ! take_trap_u;
-  assign take_trap = take_trap_u && _067_;
-  assign _067_ = ! dc_stall;
-  assign mret_take = mret_u && _068_;
-  assign _068_ = ! dc_stall;
-  assign ex_commit = ex_commit_u && _069_;
-  assign _069_ = ! dc_stall;
-  assign ex_advance = ex_commit && _070_;
-  assign _070_ = ! mdu_stall;
-  assign mispredict_u = ex_commit_u && _075_;
-  assign _071_ = act_taken && _074_;
-  assign _072_ = _073_ || _071_;
-  assign _073_ = act_taken != e_q[33];
-  assign _074_ = act_target != e_q[32:1];
-  assign _075_ = is_ctrl ? _072_ : e_q[33];
-  assign _076_ = take_trap_u || mret_u;
-  assign ex_redirect_u = _076_ || mispredict_u;
-  assign ex_redirect = ex_redirect_u && _077_;
-  assign _077_ = ! dc_stall;
-  assign _078_ = act_taken ? act_target : pc_plus4;
-  assign _079_ = ex_commit && _080_;
-  assign _080_ = | e_q[121:120];
-  assign _081_ = e_q[119] ? { 27'h0000000, e_q[148:144] } : fwd_a;
-  assign _082_ = ! exc;
-  assign _083_ = exc ? exc_cause : irq_cause;
-  assign _084_ = exc ? exc_tval : 32'd0;
-  assign bpu_valid = ex_commit && _085_;
-  assign _085_ = is_ctrl || e_q[33];
-  assign bpu_uncond = e_q[130] || e_q[129];
-  assign bpu_inval = _086_ && e_q[33];
-  assign _086_ = ! is_ctrl;
-  assign _087_ = 4'h1 << alu_y[1:0];
-  assign _088_ = alu_y[1] ? 4'hc : 4'h3;
-  assign _089_ = mdu_stall && _090_;
-  assign _090_ = ! ex_redirect;
-  assign _091_ = dc_stall || _089_;
-  assign _092_ = ! d_q[98];
-  assign _093_ = mem_redirect || ex_redirect;
-  assign _094_ = _093_ || ld_use;
-  assign _095_ = _094_ || _092_;
-  assign dc_req = m_q[176] && _096_;
-  assign _096_ = m_q[73] || m_q[72];
-  assign dc_flush = m_q[176] && m_q[0];
-  assign mem_redirect_u = m_q[176] && m_q[0];
-  assign mem_redirect = mem_redirect_u && _097_;
+  assign _061_ = ! eq;
+  assign _062_ = ! lt;
+  assign _063_ = ! ltu;
+  assign pc_plus4 = e_q[262:231] + 32'd4;
+  assign br_target = e_q[262:231] + e_q[191:160];
+  assign _064_ = e_q[136] || e_q[135];
+  assign is_ctrl = _064_ || e_q[134];
+  assign _065_ = e_q[136] && br_cond;
+  assign _066_ = e_q[135] || e_q[134];
+  assign act_taken = _066_ || _065_;
+  assign _067_ = fwd_a + e_q[191:160];
+  assign act_target = e_q[134] ? { _067_[31:1], 1'h0 } : br_target;
+  assign ex_is_mul = e_q[130] && _068_;
+  assign _068_ = ! e_q[129];
+  assign _069_ = e_q[263] && e_q[130];
+  assign mdu_req = _069_ && e_q[129];
+  assign _070_ = mdu_req && _072_;
+  assign _071_ = _070_ && _073_;
+  assign mdu_stall_u = _071_ && _074_;
+  assign _072_ = ! mdu_done;
+  assign _073_ = ! take_trap_u;
+  assign _074_ = ! mem_redirect_u;
+  assign mdu_stall = mdu_stall_u && _075_;
+  assign _075_ = ! dc_stall;
+  assign mdu_busy = mdu_req && _076_;
+  assign _076_ = ! mdu_done;
+  assign _077_ = mdu_req && _080_;
+  assign _078_ = _077_ && _081_;
+  assign _079_ = _078_ && _082_;
+  assign _080_ = ! dc_stall;
+  assign _081_ = ! take_trap;
+  assign _082_ = ! mem_redirect;
+  assign _083_ = _084_ && _085_;
+  assign _084_ = ! dc_stall;
+  assign _085_ = take_trap || mem_redirect;
+  assign _086_ = | alu_y[1:0];
+  assign misalign_ls = _154_ && _087_;
+  assign _087_ = e_q[141] || e_q[140];
+  assign misalign_tgt = act_taken && _088_;
+  assign _088_ = | act_target[1:0];
+  assign _089_ = e_q[101] || csr_illegal;
+  assign _090_ = e_q[140] ? 5'h06 : 5'h04;
+  assign ex_act_u = e_q[263] && _091_;
+  assign _091_ = ! mem_redirect_u;
+  assign take_trap_u = ex_act_u && _092_;
+  assign _092_ = exc || irq_pending;
+  assign _093_ = ex_act_u && _094_;
+  assign mret_u = _093_ && e_q[103];
+  assign _094_ = ! take_trap_u;
+  assign ex_commit_u = ex_act_u && _095_;
+  assign _095_ = ! take_trap_u;
+  assign take_trap = take_trap_u && _096_;
+  assign _096_ = ! dc_stall;
+  assign mret_take = mret_u && _097_;
   assign _097_ = ! dc_stall;
-  assign mem_redirect_pc = m_q[175:144] + 32'd4;
-  assign ld_shift = dc_rdata >> { m_q[38:37], 3'h0 };
-  assign _098_ = m_q[69] ? { 24'h000000, ld_shift[7:0] } : { ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7:0] };
-  assign _099_ = m_q[69] ? { 16'h0000, ld_shift[15:0] } : { ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15:0] };
-  assign m_data = m_q[73] ? ld_data : m_q[105:74];
-  assign _100_ = ! m_q[176];
-  assign _101_ = rst || dc_stall;
-  assign _102_ = _101_ || _100_;
+  assign ex_commit = ex_commit_u && _098_;
+  assign _098_ = ! dc_stall;
+  assign ex_advance = ex_commit && _099_;
+  assign _099_ = ! mdu_stall;
+  assign mispredict_u = ex_commit_u && _104_;
+  assign _100_ = act_taken && _103_;
+  assign _101_ = _102_ || _100_;
+  assign _102_ = act_taken != e_q[33];
+  assign _103_ = act_target != e_q[32:1];
+  assign _104_ = is_ctrl ? _101_ : e_q[33];
+  assign _105_ = take_trap_u || mret_u;
+  assign ex_redirect_u = _105_ || mispredict_u;
+  assign ex_redirect = ex_redirect_u && _106_;
+  assign _106_ = ! dc_stall;
+  assign _107_ = act_taken ? act_target : pc_plus4;
+  assign _108_ = ex_commit && _109_;
+  assign _109_ = | e_q[121:120];
+  assign _110_ = e_q[119] ? { 27'h0000000, e_q[153:149] } : fwd_a;
+  assign _111_ = ! exc;
+  assign _112_ = exc ? exc_cause : irq_cause;
+  assign _113_ = exc ? exc_tval : 32'd0;
+  assign bpu_valid = ex_commit && _114_;
+  assign _114_ = is_ctrl || e_q[33];
+  assign bpu_uncond = e_q[135] || e_q[134];
+  assign bpu_inval = _115_ && e_q[33];
+  assign _115_ = ! is_ctrl;
+  assign _116_ = e_q[158:154] == 5'h01;
+  assign _117_ = e_q[158:154] == 5'h05;
+  assign ex_rd_link = _116_ || _117_;
+  assign _118_ = e_q[153:149] == 5'h01;
+  assign _119_ = e_q[153:149] == 5'h05;
+  assign ex_rs1_link = _118_ || _119_;
+  assign bpu_call = _120_ && ex_rd_link;
+  assign _120_ = e_q[135] || e_q[134];
+  assign _121_ = e_q[134] && ex_rs1_link;
+  assign bpu_ret = _121_ && _122_;
+  assign _122_ = ! ex_rd_link;
+  assign _123_ = 4'h1 << alu_y[1:0];
+  assign _124_ = alu_y[1] ? 4'hc : 4'h3;
+  assign _125_ = mdu_stall && _126_;
+  assign _126_ = ! ex_redirect;
+  assign _127_ = dc_stall || _125_;
+  assign _128_ = ! d_q[98];
+  assign _129_ = mem_redirect || ex_redirect;
+  assign _130_ = _129_ || ld_use;
+  assign _131_ = _130_ || _128_;
+  assign _132_ = d_q[33] || id_redirect;
+  assign _133_ = id_redirect ? id_redirect_pc : d_q[32:1];
+  assign _134_ = ex_is_mul ? mul_p[31:0] : ex_result;
+  assign _135_ = ex_is_mul ? mul_p[63:32] : alu_y;
+  assign dc_req = m_q[178] && _136_;
+  assign _136_ = m_q[75] || m_q[74];
+  assign dc_flush = m_q[178] && m_q[2];
+  assign mem_redirect_u = m_q[178] && m_q[2];
+  assign mem_redirect = mem_redirect_u && _137_;
+  assign _137_ = ! dc_stall;
+  assign mem_redirect_pc = m_q[177:146] + 32'd4;
+  assign ld_shift = dc_rdata >> { m_q[40:39], 3'h0 };
+  assign _138_ = m_q[71] ? { 24'h000000, ld_shift[7:0] } : { ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7], ld_shift[7:0] };
+  assign _139_ = m_q[71] ? { 16'h0000, ld_shift[15:0] } : { ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15], ld_shift[15:0] };
+  assign _140_ = m_q[1] && m_q[0];
+  assign _141_ = _140_ ? m_q[70:39] : m_q[107:76];
+  assign m_data = m_q[75] ? ld_data : _141_;
+  assign _142_ = ! m_q[178];
+  assign _143_ = rst || dc_stall;
+  assign _144_ = _143_ || _142_;
   always @(posedge clk)
-    w_q <= _107_;
+    w_q <= _151_;
   always @(posedge clk)
-    m_q <= _105_;
+    m_q <= _147_;
   always @(posedge clk)
-    e_q <= _104_;
+    e_q <= _146_;
   always @(posedge clk)
-    d_q <= _103_;
+    d_q <= _145_;
   always @(posedge clk)
-    pc_f <= _106_;
-  assign _133_ = mem_redirect_u ? 32'hxxxxxxxx : _278_;
-  assign _129_ = rst ? 32'hxxxxxxxx : _133_;
-  assign _134_ = _002_ ? pc_f : _129_;
-  assign _135_ = ex_redirect_u ? 32'hxxxxxxxx : _134_;
-  assign _136_ = mem_redirect_u ? 32'hxxxxxxxx : _135_;
-  assign _125_ = rst ? 32'hxxxxxxxx : _136_;
-  assign _137_ = ex_redirect_u ? ex_redirect_pc : _125_;
-  assign _138_ = mem_redirect_u ? 32'hxxxxxxxx : _137_;
-  assign _121_ = rst ? 32'hxxxxxxxx : _138_;
-  assign _139_ = mem_redirect_u ? mem_redirect_pc : _121_;
-  assign _117_ = rst ? 32'hxxxxxxxx : _139_;
-  assign ic_next = rst ? 32'd0 : _117_;
-  assign _107_[36:32] = _102_ ? w_q[36:32] : m_q[110:106];
-  assign _107_[31:0] = _102_ ? w_q[31:0] : m_data;
-  assign _107_[37] = _102_ ? w_q[37] : m_q[111];
-  assign _107_[69:38] = _102_ ? w_q[69:38] : m_q[143:112];
-  assign _107_[101:70] = _102_ ? w_q[101:70] : m_q[175:144];
-  assign _107_[102] = _102_ ? 1'h0 : 1'h1;
-  function [31:0] _444_;
-    input [31:0] a;
-    input [63:0] b;
-    input [1:0] s;
-    casez (s) // synopsys parallel_case
-      2'b?1:
-        _444_ = b[31:0];
-      2'b1?:
-        _444_ = b[63:32];
-      default:
-        _444_ = a;
-    endcase
-  endfunction
-  assign ld_data = _444_(dc_rdata, { _098_, _099_ }, { _141_, _140_ });
-  assign _140_ = m_q[71:70] == 2'h1;
-  assign _141_ = ! m_q[71:70];
-  assign _142_ = ex_advance ? st_be : m_q[4:1];
-  assign _143_ = dc_stall ? m_q[4:1] : _142_;
-  assign _105_[4:1] = rst ? m_q[4:1] : _143_;
-  assign _144_ = ex_advance ? e_q[102] : m_q[0];
-  assign _145_ = dc_stall ? m_q[0] : _144_;
-  assign _105_[0] = rst ? m_q[0] : _145_;
-  assign _146_ = ex_advance ? st_data : m_q[36:5];
-  assign _147_ = dc_stall ? m_q[36:5] : _146_;
-  assign _105_[36:5] = rst ? m_q[36:5] : _147_;
-  assign _148_ = ex_advance ? alu_y : m_q[68:37];
-  assign _149_ = dc_stall ? m_q[68:37] : _148_;
-  assign _105_[68:37] = rst ? m_q[68:37] : _149_;
-  assign _150_ = ex_advance ? e_q[132] : m_q[69];
-  assign _151_ = dc_stall ? m_q[69] : _150_;
-  assign _105_[69] = rst ? m_q[69] : _151_;
-  assign _152_ = ex_advance ? e_q[134:133] : m_q[71:70];
-  assign _153_ = dc_stall ? m_q[71:70] : _152_;
-  assign _105_[71:70] = rst ? m_q[71:70] : _153_;
-  assign _154_ = ex_advance ? e_q[135] : m_q[72];
-  assign _155_ = dc_stall ? m_q[72] : _154_;
-  assign _105_[72] = rst ? m_q[72] : _155_;
-  assign _156_ = ex_advance ? e_q[136] : m_q[73];
-  assign _157_ = dc_stall ? m_q[73] : _156_;
-  assign _105_[73] = rst ? m_q[73] : _157_;
-  assign _158_ = ex_advance ? ex_result : m_q[105:74];
-  assign _159_ = dc_stall ? m_q[105:74] : _158_;
-  assign _105_[105:74] = rst ? m_q[105:74] : _159_;
-  assign _160_ = ex_advance ? e_q[153:149] : m_q[110:106];
-  assign _161_ = dc_stall ? m_q[110:106] : _160_;
-  assign _105_[110:106] = rst ? m_q[110:106] : _161_;
-  assign _162_ = ex_advance ? e_q[154] : m_q[111];
-  assign _163_ = dc_stall ? m_q[111] : _162_;
-  assign _105_[111] = rst ? m_q[111] : _163_;
-  assign _164_ = ex_advance ? e_q[225:194] : m_q[143:112];
-  assign _165_ = dc_stall ? m_q[143:112] : _164_;
-  assign _105_[143:112] = rst ? m_q[143:112] : _165_;
-  assign _166_ = ex_advance ? e_q[257:226] : m_q[175:144];
-  assign _167_ = dc_stall ? m_q[175:144] : _166_;
-  assign _105_[175:144] = rst ? m_q[175:144] : _167_;
-  assign _168_ = ex_advance ? 1'h1 : 1'h0;
-  assign _169_ = dc_stall ? m_q[176] : _168_;
-  assign _105_[176] = rst ? 1'h0 : _169_;
-  assign _170_ = _095_ ? e_q[32:1] : d_q[32:1];
-  assign _171_ = _091_ ? e_q[32:1] : _170_;
-  assign _104_[32:1] = rst ? e_q[32:1] : _171_;
-  assign _172_ = _095_ ? e_q[0] : d_q[0];
-  assign _173_ = _091_ ? e_q[0] : _172_;
-  assign _104_[0] = rst ? e_q[0] : _173_;
-  assign _174_ = _095_ ? e_q[33] : d_q[33];
-  assign _175_ = _091_ ? e_q[33] : _174_;
-  assign _104_[33] = rst ? e_q[33] : _175_;
-  assign _176_ = _095_ ? e_q[193:98] : d_ctrl;
-  assign _177_ = _091_ ? e_q[193:98] : _176_;
-  assign _104_[193:98] = rst ? e_q[193:98] : _177_;
-  assign _178_ = _095_ ? e_q[257:226] : d_q[97:66];
-  assign _179_ = _091_ ? e_q[257:226] : _178_;
-  assign _104_[257:226] = rst ? e_q[257:226] : _179_;
-  assign _180_ = _095_ ? e_q[225:194] : d_q[65:34];
-  assign _181_ = _091_ ? e_q[225:194] : _180_;
-  assign _104_[225:194] = rst ? e_q[225:194] : _181_;
-  assign _182_ = _095_ ? e_q[97:66] : rf_rd1;
-  assign _183_ = _091_ ? fwd_a : _182_;
-  assign _104_[97:66] = rst ? e_q[97:66] : _183_;
-  assign _184_ = _095_ ? e_q[65:34] : rf_rd2;
-  assign _185_ = _091_ ? fwd_b : _184_;
-  assign _104_[65:34] = rst ? e_q[65:34] : _185_;
-  assign _186_ = _095_ ? 1'h0 : 1'h1;
-  assign _187_ = _091_ ? e_q[258] : _186_;
-  assign _104_[258] = rst ? 1'h0 : _187_;
-  function [3:0] _516_;
-    input [3:0] a;
-    input [7:0] b;
-    input [1:0] s;
-    casez (s) // synopsys parallel_case
-      2'b?1:
-        _516_ = b[3:0];
-      2'b1?:
-        _516_ = b[7:4];
-      default:
-        _516_ = a;
-    endcase
-  endfunction
-  assign st_be = _516_(4'hf, { _087_, _088_ }, { _189_, _188_ });
-  assign _188_ = e_q[134:133] == 2'h1;
-  assign _189_ = ! e_q[134:133];
-  function [31:0] _519_;
-    input [31:0] a;
-    input [63:0] b;
-    input [1:0] s;
-    casez (s) // synopsys parallel_case
-      2'b?1:
-        _519_ = b[31:0];
-      2'b1?:
-        _519_ = b[63:32];
-      default:
-        _519_ = a;
-    endcase
-  endfunction
-  assign st_data = _519_(fwd_b, { fwd_b[7:0], fwd_b[7:0], fwd_b[7:0], fwd_b[7:0], fwd_b[15:0], fwd_b[15:0] }, { _191_, _190_ });
-  assign _190_ = e_q[134:133] == 2'h1;
-  assign _191_ = ! e_q[134:133];
-  function [31:0] _522_;
-    input [31:0] a;
-    input [95:0] b;
-    input [2:0] s;
-    casez (s) // synopsys parallel_case
-      3'b??1:
-        _522_ = b[31:0];
-      3'b?1?:
-        _522_ = b[63:32];
-      3'b1??:
-        _522_ = b[95:64];
-      default:
-        _522_ = a;
-    endcase
-  endfunction
-  assign ex_result = _522_(alu_y, { pc_plus4, csr_rdata, mdu_res }, { _194_, _193_, _192_ });
-  assign _192_ = e_q[100:98] == 3'h3;
-  assign _193_ = e_q[100:98] == 3'h2;
-  assign _194_ = e_q[100:98] == 3'h1;
-  assign _195_ = mret_u ? mepc : _078_;
-  assign _111_ = take_trap_u ? 32'hxxxxxxxx : _195_;
-  assign ex_redirect_pc = take_trap_u ? trap_vector : _111_;
-  assign _196_ = misalign_ls ? alu_y : 32'd0;
-  assign _197_ = misalign_tgt ? 32'hxxxxxxxx : _196_;
-  assign _198_ = e_q[104] ? 32'hxxxxxxxx : _197_;
-  assign _199_ = e_q[105] ? 32'hxxxxxxxx : _198_;
-  assign _200_ = _060_ ? 32'hxxxxxxxx : _199_;
-  assign _132_ = e_q[0] ? 32'hxxxxxxxx : _200_;
-  assign _201_ = misalign_ls ? _061_ : 5'h02;
-  assign _202_ = misalign_tgt ? 5'hxx : _201_;
-  assign _203_ = e_q[104] ? 5'hxx : _202_;
-  assign _204_ = e_q[105] ? 5'hxx : _203_;
-  assign _205_ = _060_ ? 5'hxx : _204_;
-  assign _131_ = e_q[0] ? 5'hxx : _205_;
-  assign _206_ = misalign_ls ? 1'h1 : 1'h0;
-  assign _207_ = misalign_tgt ? 1'hx : _206_;
-  assign _208_ = e_q[104] ? 1'hx : _207_;
-  assign _209_ = e_q[105] ? 1'hx : _208_;
-  assign _210_ = _060_ ? 1'hx : _209_;
-  assign _130_ = e_q[0] ? 1'hx : _210_;
-  assign _211_ = misalign_tgt ? act_target : _132_;
-  assign _212_ = e_q[104] ? 32'hxxxxxxxx : _211_;
-  assign _213_ = e_q[105] ? 32'hxxxxxxxx : _212_;
-  assign _214_ = _060_ ? 32'hxxxxxxxx : _213_;
-  assign _128_ = e_q[0] ? 32'hxxxxxxxx : _214_;
-  assign _215_ = misalign_tgt ? 5'h00 : _131_;
-  assign _216_ = e_q[104] ? 5'hxx : _215_;
-  assign _217_ = e_q[105] ? 5'hxx : _216_;
-  assign _218_ = _060_ ? 5'hxx : _217_;
-  assign _127_ = e_q[0] ? 5'hxx : _218_;
-  assign _219_ = misalign_tgt ? 1'h1 : _130_;
-  assign _220_ = e_q[104] ? 1'hx : _219_;
-  assign _221_ = e_q[105] ? 1'hx : _220_;
-  assign _222_ = _060_ ? 1'hx : _221_;
-  assign _126_ = e_q[0] ? 1'hx : _222_;
-  assign _223_ = e_q[104] ? e_q[257:226] : _128_;
-  assign _224_ = e_q[105] ? 32'hxxxxxxxx : _223_;
-  assign _225_ = _060_ ? 32'hxxxxxxxx : _224_;
-  assign _124_ = e_q[0] ? 32'hxxxxxxxx : _225_;
-  assign _226_ = e_q[104] ? 5'h03 : _127_;
-  assign _227_ = e_q[105] ? 5'hxx : _226_;
-  assign _228_ = _060_ ? 5'hxx : _227_;
-  assign _123_ = e_q[0] ? 5'hxx : _228_;
-  assign _229_ = e_q[104] ? 1'h1 : _126_;
-  assign _230_ = e_q[105] ? 1'hx : _229_;
-  assign _231_ = _060_ ? 1'hx : _230_;
-  assign _122_ = e_q[0] ? 1'hx : _231_;
-  assign _232_ = e_q[105] ? 5'h0b : _123_;
-  assign _233_ = _060_ ? 5'hxx : _232_;
-  assign _119_ = e_q[0] ? 5'hxx : _233_;
-  assign _234_ = e_q[105] ? 32'd0 : _124_;
-  assign _235_ = _060_ ? 32'hxxxxxxxx : _234_;
-  assign _120_ = e_q[0] ? 32'hxxxxxxxx : _235_;
-  assign _236_ = e_q[105] ? 1'h1 : _122_;
-  assign _237_ = _060_ ? 1'hx : _236_;
-  assign _118_ = e_q[0] ? 1'hx : _237_;
-  assign _238_ = _060_ ? e_q[225:194] : _120_;
-  assign _114_ = e_q[0] ? 32'hxxxxxxxx : _238_;
-  assign _239_ = _060_ ? 5'h02 : _119_;
-  assign _113_ = e_q[0] ? 5'hxx : _239_;
-  assign _240_ = _060_ ? 1'h1 : _118_;
-  assign _112_ = e_q[0] ? 1'hx : _240_;
-  assign exc_tval = e_q[0] ? e_q[257:226] : _114_;
-  assign exc_cause = e_q[0] ? 5'h01 : _113_;
-  assign exc = e_q[0] ? 1'h1 : _112_;
-  function [0:0] _592_;
+    redir_q <= _150_;
+  always @(posedge clk)
+    redir_pc_q <= _149_;
+  always @(posedge clk)
+    pc_f <= _148_;
+  assign _168_ = e_q[0] ? 32'hxxxxxxxx : _347_;
+  assign _179_ = e_q[104] ? 5'h03 : _171_;
+  assign _180_ = e_q[105] ? 5'hxx : _179_;
+  assign _181_ = _089_ ? 5'hxx : _180_;
+  assign _167_ = e_q[0] ? 5'hxx : _181_;
+  assign _182_ = e_q[104] ? 1'h1 : _170_;
+  assign _183_ = e_q[105] ? 1'hx : _182_;
+  assign _184_ = _089_ ? 1'hx : _183_;
+  assign _166_ = e_q[0] ? 1'hx : _184_;
+  assign _185_ = e_q[105] ? 5'h0b : _167_;
+  assign _186_ = _089_ ? 5'hxx : _185_;
+  assign _163_ = e_q[0] ? 5'hxx : _186_;
+  assign _187_ = e_q[105] ? 32'd0 : _168_;
+  assign _188_ = _089_ ? 32'hxxxxxxxx : _187_;
+  assign _164_ = e_q[0] ? 32'hxxxxxxxx : _188_;
+  assign _189_ = e_q[105] ? 1'h1 : _166_;
+  assign _190_ = _089_ ? 1'hx : _189_;
+  assign _162_ = e_q[0] ? 1'hx : _190_;
+  assign _191_ = _089_ ? e_q[230:199] : _164_;
+  assign _158_ = e_q[0] ? 32'hxxxxxxxx : _191_;
+  assign _192_ = _089_ ? 5'h02 : _163_;
+  assign _157_ = e_q[0] ? 5'hxx : _192_;
+  assign _193_ = _089_ ? 1'h1 : _162_;
+  assign _156_ = e_q[0] ? 1'hx : _193_;
+  assign exc_tval = e_q[0] ? e_q[262:231] : _158_;
+  assign exc_cause = e_q[0] ? 5'h01 : _157_;
+  assign exc = e_q[0] ? 1'h1 : _156_;
+  function [0:0] _579_;
     input [0:0] a;
     input [1:0] b;
     input [1:0] s;
     casez (s) // synopsys parallel_case
       2'b?1:
-        _592_ = b[0:0];
+        _579_ = b[0:0];
       2'b1?:
-        _592_ = b[1:1];
+        _579_ = b[1:1];
       default:
-        _592_ = a;
+        _579_ = a;
     endcase
   endfunction
-  assign _110_ = _592_(1'h0, { alu_y[0], _057_ }, { _242_, _241_ });
-  assign _241_ = e_q[134:133] == 2'h2;
-  assign _242_ = e_q[134:133] == 2'h1;
-  function [0:0] _595_;
+  assign _154_ = _579_(1'h0, { alu_y[0], _086_ }, { _195_, _194_ });
+  assign _194_ = e_q[139:138] == 2'h2;
+  assign _195_ = e_q[139:138] == 2'h1;
+  function [0:0] _582_;
     input [0:0] a;
     input [4:0] b;
     input [4:0] s;
     casez (s) // synopsys parallel_case
       5'b????1:
-        _595_ = b[0:0];
+        _582_ = b[0:0];
       5'b???1?:
-        _595_ = b[1:1];
+        _582_ = b[1:1];
       5'b??1??:
-        _595_ = b[2:2];
+        _582_ = b[2:2];
       5'b?1???:
-        _595_ = b[3:3];
+        _582_ = b[3:3];
       5'b1????:
-        _595_ = b[4:4];
+        _582_ = b[4:4];
       default:
-        _595_ = a;
+        _582_ = a;
     endcase
   endfunction
-  assign br_cond = _595_(_037_, { eq, _035_, lt, _036_, ltu }, { _247_, _246_, _245_, _244_, _243_ });
-  assign _243_ = e_q[128:126] == 3'h6;
-  assign _244_ = e_q[128:126] == 3'h5;
-  assign _245_ = e_q[128:126] == 3'h4;
-  assign _246_ = e_q[128:126] == 3'h1;
-  assign _247_ = ! e_q[128:126];
-  function [31:0] _601_;
+  assign br_cond = _582_(_063_, { eq, _061_, lt, _062_, ltu }, { _200_, _199_, _198_, _197_, _196_ });
+  assign _196_ = e_q[133:131] == 3'h6;
+  assign _197_ = e_q[133:131] == 3'h5;
+  assign _198_ = e_q[133:131] == 3'h4;
+  assign _199_ = e_q[133:131] == 3'h1;
+  assign _200_ = ! e_q[133:131];
+  function [31:0] _588_;
     input [31:0] a;
     input [63:0] b;
     input [1:0] s;
     casez (s) // synopsys parallel_case
       2'b?1:
-        _601_ = b[31:0];
+        _588_ = b[31:0];
       2'b1?:
-        _601_ = b[63:32];
+        _588_ = b[63:32];
       default:
-        _601_ = a;
+        _588_ = a;
     endcase
   endfunction
-  assign op_a = _601_(fwd_a, { e_q[257:226], 32'h00000000 }, { _249_, _248_ });
-  assign _248_ = e_q[189:188] == 2'h2;
-  assign _249_ = e_q[189:188] == 2'h1;
-  assign fwd_b = _034_ ? 32'd0 : _109_;
-  assign _250_ = _033_ ? w_q[31:0] : e_q[65:34];
-  assign _116_ = _030_ ? 32'hxxxxxxxx : _250_;
-  assign _109_ = _030_ ? m_q[105:74] : _116_;
-  assign fwd_a = _028_ ? 32'd0 : _108_;
-  assign _251_ = _027_ ? w_q[31:0] : e_q[97:66];
-  assign _115_ = _024_ ? 32'hxxxxxxxx : _251_;
-  assign _108_ = _024_ ? m_q[105:74] : _115_;
-  assign _252_ = fetch_ok ? bp_target : d_q[32:1];
-  assign _253_ = _007_ ? d_q[32:1] : _252_;
-  assign _254_ = _006_ ? d_q[32:1] : _253_;
-  assign _255_ = dc_stall ? d_q[32:1] : _254_;
-  assign _103_[32:1] = rst ? d_q[32:1] : _255_;
-  assign _256_ = fetch_ok ? ic_fault : d_q[0];
-  assign _257_ = _007_ ? d_q[0] : _256_;
-  assign _258_ = _006_ ? d_q[0] : _257_;
-  assign _259_ = dc_stall ? d_q[0] : _258_;
-  assign _103_[0] = rst ? d_q[0] : _259_;
-  assign _260_ = fetch_ok ? _009_ : d_q[33];
-  assign _261_ = _007_ ? d_q[33] : _260_;
-  assign _262_ = _006_ ? d_q[33] : _261_;
-  assign _263_ = dc_stall ? d_q[33] : _262_;
-  assign _103_[33] = rst ? d_q[33] : _263_;
-  assign _264_ = fetch_ok ? _008_ : d_q[65:34];
-  assign _265_ = _007_ ? d_q[65:34] : _264_;
-  assign _266_ = _006_ ? d_q[65:34] : _265_;
-  assign _267_ = dc_stall ? d_q[65:34] : _266_;
-  assign _103_[65:34] = rst ? d_q[65:34] : _267_;
-  assign _268_ = fetch_ok ? pc_f : d_q[97:66];
-  assign _269_ = _007_ ? d_q[97:66] : _268_;
-  assign _270_ = _006_ ? d_q[97:66] : _269_;
-  assign _271_ = dc_stall ? d_q[97:66] : _270_;
-  assign _103_[97:66] = rst ? d_q[97:66] : _271_;
-  assign _272_ = fetch_ok ? 1'h1 : 1'h0;
-  assign _273_ = _007_ ? d_q[98] : _272_;
-  assign _274_ = _006_ ? 1'h0 : _273_;
-  assign _275_ = dc_stall ? d_q[98] : _274_;
-  assign _103_[98] = rst ? 1'h0 : _275_;
-  assign _106_ = rst ? 32'd0 : pc_next;
-  assign _276_ = bp_taken ? bp_target : _003_;
-  assign _277_ = _002_ ? 32'hxxxxxxxx : _276_;
-  assign _278_ = ex_redirect_u ? 32'hxxxxxxxx : _277_;
+  assign op_a = _588_(fwd_a, { e_q[262:231], 32'h00000000 }, { _202_, _201_ });
+  assign _201_ = e_q[194:193] == 2'h2;
+  assign _202_ = e_q[194:193] == 2'h1;
+  assign fwd_b = _060_ ? 32'd0 : _153_;
+  assign _203_ = _059_ ? w_q[31:0] : e_q[65:34];
+  assign _160_ = _056_ ? 32'hxxxxxxxx : _203_;
+  assign _153_ = _056_ ? m_q[107:76] : _160_;
+  assign fwd_a = _054_ ? 32'd0 : _152_;
+  assign _204_ = _053_ ? w_q[31:0] : e_q[97:66];
+  assign _159_ = _050_ ? 32'hxxxxxxxx : _204_;
+  assign _152_ = _050_ ? m_q[107:76] : _159_;
+  assign _205_ = fetch_ok ? bp_target : d_q[32:1];
+  assign _206_ = id_redirect ? d_q[32:1] : _205_;
+  assign _207_ = _010_ ? d_q[32:1] : _206_;
+  assign _208_ = _009_ ? d_q[32:1] : _207_;
+  assign _209_ = dc_stall ? d_q[32:1] : _208_;
+  assign _145_[32:1] = rst ? d_q[32:1] : _209_;
+  assign _210_ = fetch_ok ? ic_fault : d_q[0];
+  assign _211_ = id_redirect ? d_q[0] : _210_;
+  assign _212_ = _010_ ? d_q[0] : _211_;
+  assign _213_ = _009_ ? d_q[0] : _212_;
+  assign _214_ = dc_stall ? d_q[0] : _213_;
+  assign _145_[0] = rst ? d_q[0] : _214_;
+  assign _215_ = fetch_ok ? _012_ : d_q[33];
+  assign _216_ = id_redirect ? d_q[33] : _215_;
+  assign _217_ = _010_ ? d_q[33] : _216_;
+  assign _218_ = _009_ ? d_q[33] : _217_;
+  assign _219_ = dc_stall ? d_q[33] : _218_;
+  assign _145_[33] = rst ? d_q[33] : _219_;
+  assign _220_ = fetch_ok ? _011_ : d_q[65:34];
+  assign _221_ = id_redirect ? d_q[65:34] : _220_;
+  assign _222_ = _010_ ? d_q[65:34] : _221_;
+  assign _223_ = _009_ ? d_q[65:34] : _222_;
+  assign _224_ = dc_stall ? d_q[65:34] : _223_;
+  assign _145_[65:34] = rst ? d_q[65:34] : _224_;
+  assign _225_ = fetch_ok ? pc_f : d_q[97:66];
+  assign _226_ = id_redirect ? d_q[97:66] : _225_;
+  assign _227_ = _010_ ? d_q[97:66] : _226_;
+  assign _228_ = _009_ ? d_q[97:66] : _227_;
+  assign _229_ = dc_stall ? d_q[97:66] : _228_;
+  assign _145_[97:66] = rst ? d_q[97:66] : _229_;
+  assign _230_ = fetch_ok ? 1'h1 : 1'h0;
+  assign _231_ = id_redirect ? 1'h0 : _230_;
+  assign _232_ = _010_ ? d_q[98] : _231_;
+  assign _233_ = _009_ ? 1'h0 : _232_;
+  assign _234_ = dc_stall ? d_q[98] : _233_;
+  assign _145_[98] = rst ? 1'h0 : _234_;
+  assign _149_ = ex_redirect ? ex_redirect_pc : redir_pc_q;
+  assign _235_ = dc_stall ? redir_q : _006_;
+  assign _150_ = rst ? 1'h0 : _235_;
+  assign _148_ = rst ? 32'd0 : pc_next;
+  assign _236_ = bp_taken ? bp_target : _003_;
+  assign _237_ = fetch_ok ? _236_ : 32'hxxxxxxxx;
+  assign _238_ = id_redirect_u ? 32'hxxxxxxxx : _237_;
+  assign _239_ = _002_ ? 32'hxxxxxxxx : _238_;
+  assign _240_ = redir_q ? 32'hxxxxxxxx : _239_;
+  assign _241_ = mem_redirect_u ? 32'hxxxxxxxx : _240_;
+  assign _178_ = rst ? 32'hxxxxxxxx : _241_;
+  assign _242_ = fetch_ok ? _178_ : pc_f;
+  assign _243_ = id_redirect_u ? 32'hxxxxxxxx : _242_;
+  assign _244_ = _002_ ? 32'hxxxxxxxx : _243_;
+  assign _245_ = redir_q ? 32'hxxxxxxxx : _244_;
+  assign _246_ = mem_redirect_u ? 32'hxxxxxxxx : _245_;
+  assign _177_ = rst ? 32'hxxxxxxxx : _246_;
+  assign _247_ = id_redirect_u ? id_redirect_pc : _177_;
+  assign _248_ = _002_ ? 32'hxxxxxxxx : _247_;
+  assign _249_ = redir_q ? 32'hxxxxxxxx : _248_;
+  assign _250_ = mem_redirect_u ? 32'hxxxxxxxx : _249_;
+  assign _173_ = rst ? 32'hxxxxxxxx : _250_;
+  assign _251_ = _002_ ? pc_f : _173_;
+  assign _252_ = redir_q ? 32'hxxxxxxxx : _251_;
+  assign _253_ = mem_redirect_u ? 32'hxxxxxxxx : _252_;
+  assign _169_ = rst ? 32'hxxxxxxxx : _253_;
+  assign _254_ = redir_q ? redir_pc_q : _169_;
+  assign _255_ = mem_redirect_u ? 32'hxxxxxxxx : _254_;
+  assign _165_ = rst ? 32'hxxxxxxxx : _255_;
+  assign _256_ = mem_redirect_u ? mem_redirect_pc : _165_;
+  assign _161_ = rst ? 32'hxxxxxxxx : _256_;
+  assign ic_next = rst ? 32'd0 : _161_;
+  assign _151_[36:32] = _144_ ? w_q[36:32] : m_q[112:108];
+  assign _151_[31:0] = _144_ ? w_q[31:0] : m_data;
+  assign _151_[37] = _144_ ? w_q[37] : m_q[113];
+  assign _151_[69:38] = _144_ ? w_q[69:38] : m_q[145:114];
+  assign _151_[101:70] = _144_ ? w_q[101:70] : m_q[177:146];
+  assign _151_[102] = _144_ ? 1'h0 : 1'h1;
+  function [31:0] _673_;
+    input [31:0] a;
+    input [63:0] b;
+    input [1:0] s;
+    casez (s) // synopsys parallel_case
+      2'b?1:
+        _673_ = b[31:0];
+      2'b1?:
+        _673_ = b[63:32];
+      default:
+        _673_ = a;
+    endcase
+  endfunction
+  assign ld_data = _673_(dc_rdata, { _138_, _139_ }, { _258_, _257_ });
+  assign _257_ = m_q[73:72] == 2'h1;
+  assign _258_ = ! m_q[73:72];
+  assign _259_ = ex_advance ? ex_is_mul : m_q[1];
+  assign _260_ = dc_stall ? m_q[1] : _259_;
+  assign _147_[1] = rst ? m_q[1] : _260_;
+  assign _261_ = ex_advance ? mul_hi : m_q[0];
+  assign _262_ = dc_stall ? m_q[0] : _261_;
+  assign _147_[0] = rst ? m_q[0] : _262_;
+  assign _263_ = ex_advance ? e_q[102] : m_q[2];
+  assign _264_ = dc_stall ? m_q[2] : _263_;
+  assign _147_[2] = rst ? m_q[2] : _264_;
+  assign _265_ = ex_advance ? st_be : m_q[6:3];
+  assign _266_ = dc_stall ? m_q[6:3] : _265_;
+  assign _147_[6:3] = rst ? m_q[6:3] : _266_;
+  assign _267_ = ex_advance ? st_data : m_q[38:7];
+  assign _268_ = dc_stall ? m_q[38:7] : _267_;
+  assign _147_[38:7] = rst ? m_q[38:7] : _268_;
+  assign _269_ = ex_advance ? _135_ : m_q[70:39];
+  assign _270_ = dc_stall ? m_q[70:39] : _269_;
+  assign _147_[70:39] = rst ? m_q[70:39] : _270_;
+  assign _271_ = ex_advance ? e_q[137] : m_q[71];
+  assign _272_ = dc_stall ? m_q[71] : _271_;
+  assign _147_[71] = rst ? m_q[71] : _272_;
+  assign _273_ = ex_advance ? e_q[139:138] : m_q[73:72];
+  assign _274_ = dc_stall ? m_q[73:72] : _273_;
+  assign _147_[73:72] = rst ? m_q[73:72] : _274_;
+  assign _275_ = ex_advance ? e_q[140] : m_q[74];
+  assign _276_ = dc_stall ? m_q[74] : _275_;
+  assign _147_[74] = rst ? m_q[74] : _276_;
+  assign _277_ = ex_advance ? e_q[141] : m_q[75];
+  assign _278_ = dc_stall ? m_q[75] : _277_;
+  assign _147_[75] = rst ? m_q[75] : _278_;
+  assign _279_ = ex_advance ? _134_ : m_q[107:76];
+  assign _280_ = dc_stall ? m_q[107:76] : _279_;
+  assign _147_[107:76] = rst ? m_q[107:76] : _280_;
+  assign _281_ = ex_advance ? e_q[158:154] : m_q[112:108];
+  assign _282_ = dc_stall ? m_q[112:108] : _281_;
+  assign _147_[112:108] = rst ? m_q[112:108] : _282_;
+  assign _283_ = ex_advance ? e_q[159] : m_q[113];
+  assign _284_ = dc_stall ? m_q[113] : _283_;
+  assign _147_[113] = rst ? m_q[113] : _284_;
+  assign _285_ = ex_advance ? e_q[230:199] : m_q[145:114];
+  assign _286_ = dc_stall ? m_q[145:114] : _285_;
+  assign _147_[145:114] = rst ? m_q[145:114] : _286_;
+  assign _287_ = ex_advance ? e_q[262:231] : m_q[177:146];
+  assign _288_ = dc_stall ? m_q[177:146] : _287_;
+  assign _147_[177:146] = rst ? m_q[177:146] : _288_;
+  assign _289_ = ex_advance ? 1'h1 : 1'h0;
+  assign _290_ = dc_stall ? m_q[178] : _289_;
+  assign _147_[178] = rst ? 1'h0 : _290_;
+  assign _291_ = _131_ ? e_q[32:1] : _133_;
+  assign _292_ = _127_ ? e_q[32:1] : _291_;
+  assign _146_[32:1] = rst ? e_q[32:1] : _292_;
+  assign _293_ = _131_ ? e_q[0] : d_q[0];
+  assign _294_ = _127_ ? e_q[0] : _293_;
+  assign _146_[0] = rst ? e_q[0] : _294_;
+  assign _295_ = _131_ ? e_q[33] : _132_;
+  assign _296_ = _127_ ? e_q[33] : _295_;
+  assign _146_[33] = rst ? e_q[33] : _296_;
+  assign _297_ = _131_ ? e_q[198:98] : d_ctrl;
+  assign _298_ = _127_ ? e_q[198:98] : _297_;
+  assign _146_[198:98] = rst ? e_q[198:98] : _298_;
+  assign _299_ = _131_ ? e_q[262:231] : d_q[97:66];
+  assign _300_ = _127_ ? e_q[262:231] : _299_;
+  assign _146_[262:231] = rst ? e_q[262:231] : _300_;
+  assign _301_ = _131_ ? e_q[230:199] : d_q[65:34];
+  assign _302_ = _127_ ? e_q[230:199] : _301_;
+  assign _146_[230:199] = rst ? e_q[230:199] : _302_;
+  assign _303_ = _131_ ? e_q[97:66] : rf_rd1;
+  assign _304_ = _127_ ? fwd_a : _303_;
+  assign _146_[97:66] = rst ? e_q[97:66] : _304_;
+  assign _305_ = _131_ ? e_q[65:34] : rf_rd2;
+  assign _306_ = _127_ ? fwd_b : _305_;
+  assign _146_[65:34] = rst ? e_q[65:34] : _306_;
+  assign _307_ = _131_ ? 1'h0 : 1'h1;
+  assign _308_ = _127_ ? e_q[263] : _307_;
+  assign _146_[263] = rst ? 1'h0 : _308_;
+  function [3:0] _751_;
+    input [3:0] a;
+    input [7:0] b;
+    input [1:0] s;
+    casez (s) // synopsys parallel_case
+      2'b?1:
+        _751_ = b[3:0];
+      2'b1?:
+        _751_ = b[7:4];
+      default:
+        _751_ = a;
+    endcase
+  endfunction
+  assign st_be = _751_(4'hf, { _123_, _124_ }, { _310_, _309_ });
+  assign _309_ = e_q[139:138] == 2'h1;
+  assign _310_ = ! e_q[139:138];
+  function [31:0] _754_;
+    input [31:0] a;
+    input [63:0] b;
+    input [1:0] s;
+    casez (s) // synopsys parallel_case
+      2'b?1:
+        _754_ = b[31:0];
+      2'b1?:
+        _754_ = b[63:32];
+      default:
+        _754_ = a;
+    endcase
+  endfunction
+  assign st_data = _754_(fwd_b, { fwd_b[7:0], fwd_b[7:0], fwd_b[7:0], fwd_b[7:0], fwd_b[15:0], fwd_b[15:0] }, { _312_, _311_ });
+  assign _311_ = e_q[139:138] == 2'h1;
+  assign _312_ = ! e_q[139:138];
+  function [31:0] _757_;
+    input [31:0] a;
+    input [127:0] b;
+    input [3:0] s;
+    casez (s) // synopsys parallel_case
+      4'b???1:
+        _757_ = b[31:0];
+      4'b??1?:
+        _757_ = b[63:32];
+      4'b?1??:
+        _757_ = b[95:64];
+      4'b1???:
+        _757_ = b[127:96];
+      default:
+        _757_ = a;
+    endcase
+  endfunction
+  assign ex_result = _757_(alu_y, { pc_plus4, csr_rdata, mdu_res, bmu_y }, { _316_, _315_, _314_, _313_ });
+  assign _313_ = e_q[100:98] == 3'h5;
+  assign _314_ = e_q[100:98] == 3'h3;
+  assign _315_ = e_q[100:98] == 3'h2;
+  assign _316_ = e_q[100:98] == 3'h1;
+  assign _317_ = mret_u ? mepc : _107_;
+  assign _155_ = take_trap_u ? 32'hxxxxxxxx : _317_;
+  assign ex_redirect_pc = take_trap_u ? trap_vector : _155_;
+  assign _318_ = misalign_ls ? alu_y : 32'd0;
+  assign _319_ = misalign_tgt ? 32'hxxxxxxxx : _318_;
+  assign _320_ = e_q[104] ? 32'hxxxxxxxx : _319_;
+  assign _321_ = e_q[105] ? 32'hxxxxxxxx : _320_;
+  assign _322_ = _089_ ? 32'hxxxxxxxx : _321_;
+  assign _176_ = e_q[0] ? 32'hxxxxxxxx : _322_;
+  assign _323_ = misalign_ls ? _090_ : 5'h02;
+  assign _324_ = misalign_tgt ? 5'hxx : _323_;
+  assign _325_ = e_q[104] ? 5'hxx : _324_;
+  assign _326_ = e_q[105] ? 5'hxx : _325_;
+  assign _327_ = _089_ ? 5'hxx : _326_;
+  assign _175_ = e_q[0] ? 5'hxx : _327_;
+  assign _328_ = misalign_ls ? 1'h1 : 1'h0;
+  assign _329_ = misalign_tgt ? 1'hx : _328_;
+  assign _330_ = e_q[104] ? 1'hx : _329_;
+  assign _331_ = e_q[105] ? 1'hx : _330_;
+  assign _332_ = _089_ ? 1'hx : _331_;
+  assign _174_ = e_q[0] ? 1'hx : _332_;
+  assign _333_ = misalign_tgt ? act_target : _176_;
+  assign _334_ = e_q[104] ? 32'hxxxxxxxx : _333_;
+  assign _335_ = e_q[105] ? 32'hxxxxxxxx : _334_;
+  assign _336_ = _089_ ? 32'hxxxxxxxx : _335_;
+  assign _172_ = e_q[0] ? 32'hxxxxxxxx : _336_;
+  assign _337_ = misalign_tgt ? 5'h00 : _175_;
+  assign _338_ = e_q[104] ? 5'hxx : _337_;
+  assign _339_ = e_q[105] ? 5'hxx : _338_;
+  assign _340_ = _089_ ? 5'hxx : _339_;
+  assign _171_ = e_q[0] ? 5'hxx : _340_;
+  assign _341_ = misalign_tgt ? 1'h1 : _174_;
+  assign _342_ = e_q[104] ? 1'hx : _341_;
+  assign _343_ = e_q[105] ? 1'hx : _342_;
+  assign _344_ = _089_ ? 1'hx : _343_;
+  assign _170_ = e_q[0] ? 1'hx : _344_;
+  assign _345_ = e_q[104] ? e_q[262:231] : _172_;
+  assign _346_ = e_q[105] ? 32'hxxxxxxxx : _345_;
+  assign _347_ = _089_ ? 32'hxxxxxxxx : _346_;
   alu u_alu (
     .a(op_a),
     .b(op_b),
-    .op(e_q[193:190]),
+    .op(e_q[198:195]),
     .y(alu_y)
+  );
+  bmu u_bmu (
+    .a(fwd_a),
+    .b(op_b),
+    .lt(lt),
+    .ltu(ltu),
+    .op(e_q[126:122]),
+    .y(bmu_y)
   );
   bpred u_bpred (
     .clk(clk),
+    .ex_call(_000_),
+    .ex_link(pc_plus4),
+    .ex_ret(_001_),
     .pc(pc_f),
     .pred_taken(bp_taken),
     .pred_target(bp_target),
+    .ras_top_o(ras_top),
     .rst(rst),
     .upd_invalidate(bpu_inval),
-    .upd_is_cond(e_q[131]),
+    .upd_is_call(bpu_call),
+    .upd_is_cond(e_q[136]),
+    .upd_is_ret(bpu_ret),
     .upd_is_uncond(bpu_uncond),
-    .upd_pc(e_q[257:226]),
+    .upd_link(pc_plus4),
+    .upd_pc(e_q[262:231]),
     .upd_taken(act_taken),
     .upd_target(act_target),
     .upd_valid(bpu_valid)
@@ -1292,9 +2034,9 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
     .csr_addr(e_q[117:106]),
     .csr_illegal(csr_illegal),
     .csr_op(e_q[121:120]),
-    .csr_operand(_081_),
+    .csr_operand(_110_),
     .csr_rdata(csr_rdata),
-    .csr_valid(_079_),
+    .csr_valid(_108_),
     .csr_wr(e_q[118]),
     .instret_inc(ex_advance),
     .irq_cause(irq_cause),
@@ -1306,11 +2048,11 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
     .mret_take(mret_take),
     .mtime(mtime),
     .rst(rst),
-    .trap_cause(_083_),
-    .trap_irq(_082_),
-    .trap_pc(e_q[257:226]),
+    .trap_cause(_112_),
+    .trap_irq(_111_),
+    .trap_pc(e_q[262:231]),
     .trap_take(take_trap),
-    .trap_tval(_084_),
+    .trap_tval(_113_),
     .trap_vector(trap_vector)
   );
   decoder u_dec (
@@ -1323,32 +2065,41 @@ module core(clk, rst, ic_addr_next, ic_addr_cur, ic_valid, ic_instr, ic_fault, i
     .b(fwd_b),
     .clk(clk),
     .done(mdu_done),
-    .kill(_054_),
-    .op(e_q[124:122]),
-    .req(_050_),
+    .kill(_083_),
+    .op(e_q[129:127]),
+    .req(_079_),
     .result(mdu_res),
     .rst(rst)
   );
+  mul u_mul (
+    .a(fwd_a),
+    .b(fwd_b),
+    .op(e_q[129:127]),
+    .product(mul_p),
+    .want_hi(mul_hi)
+  );
   regfile u_rf (
     .clk(clk),
-    .ra1(d_ctrl[50:46]),
-    .ra2(d_ctrl[45:41]),
+    .ra1(d_ctrl[55:51]),
+    .ra2(d_ctrl[50:46]),
     .rd1(rf_rd1),
     .rd2(rf_rd2),
     .wa(w_q[36:32]),
     .wd(w_q[31:0]),
-    .we(_011_)
+    .we(_014_)
   );
   assign ls_addr = alu_y;
+  assign ex_is_ret = bpu_ret;
+  assign ex_is_call = bpu_call;
   assign bpu_target = act_target;
-  assign bpu_pc = e_q[257:226];
+  assign bpu_pc = e_q[262:231];
   assign bpu_taken = act_taken;
-  assign bpu_cond = e_q[131];
+  assign bpu_cond = e_q[136];
   assign g_stall = dc_stall;
-  assign dc_wdata = m_q[36:5];
-  assign dc_addr = m_q[68:37];
-  assign dc_be = m_q[4:1];
-  assign dc_we = m_q[72];
+  assign dc_wdata = m_q[38:7];
+  assign dc_addr = m_q[70:39];
+  assign dc_be = m_q[6:3];
+  assign dc_we = m_q[74];
   assign dc_addr_next = alu_y;
   assign ic_invalidate = mem_redirect;
   assign ic_addr_cur = pc_f;
@@ -1835,27 +2586,27 @@ endmodule
 module decoder(instr, ctrl);
   input [31:0] instr;
   wire [31:0] instr;
-  output [95:0] ctrl;
-  wire [95:0] ctrl;
+  output [100:0] ctrl;
+  wire [100:0] ctrl;
   wire _000_;
-  wire [3:0] _001_;
+  wire _001_;
   wire _002_;
   wire _003_;
   wire _004_;
   wire _005_;
-  wire [3:0] _006_;
-  wire [3:0] _007_;
+  wire _006_;
+  wire _007_;
   wire _008_;
   wire _009_;
   wire _010_;
   wire _011_;
-  wire _012_;
+  wire [3:0] _012_;
   wire _013_;
   wire _014_;
   wire _015_;
   wire _016_;
-  wire _017_;
-  wire _018_;
+  wire [3:0] _017_;
+  wire [3:0] _018_;
   wire _019_;
   wire _020_;
   wire _021_;
@@ -1876,74 +2627,74 @@ module decoder(instr, ctrl);
   wire _036_;
   wire _037_;
   wire _038_;
-  wire [3:0] _039_;
-  wire [3:0] _040_;
-  wire [3:0] _041_;
-  wire [2:0] _042_;
-  wire [3:0] _043_;
+  wire _039_;
+  wire _040_;
+  wire _041_;
+  wire _042_;
+  wire _043_;
   wire _044_;
   wire _045_;
   wire _046_;
-  wire [2:0] _047_;
-  wire [3:0] _048_;
-  wire [3:0] _049_;
+  wire _047_;
+  wire _048_;
+  wire _049_;
   wire _050_;
   wire _051_;
   wire _052_;
-  wire [3:0] _053_;
+  wire _053_;
   wire _054_;
   wire [3:0] _055_;
-  wire [39:0] _056_;
-  wire _057_;
-  wire [3:0] _058_;
+  wire [3:0] _056_;
+  wire [3:0] _057_;
+  wire [2:0] _058_;
   wire [3:0] _059_;
   wire _060_;
   wire _061_;
   wire _062_;
-  wire _063_;
-  wire _064_;
-  wire _065_;
-  wire [1:0] _066_;
-  wire [1:0] _067_;
+  wire [2:0] _063_;
+  wire [7:0] _064_;
+  wire [3:0] _065_;
+  wire [3:0] _066_;
+  wire _067_;
   wire _068_;
-  wire _069_;
+  wire [100:0] _069_;
   wire _070_;
-  wire _071_;
+  wire [3:0] _071_;
   wire _072_;
-  wire _073_;
+  wire [4:0] _073_;
   wire _074_;
   wire _075_;
   wire _076_;
-  wire _077_;
-  wire [2:0] _078_;
+  wire [4:0] _077_;
+  wire _078_;
   wire [2:0] _079_;
   wire _080_;
-  wire _081_;
+  wire [4:0] _081_;
   wire _082_;
-  wire _083_;
+  wire [3:0] _083_;
   wire _084_;
-  wire _085_;
-  wire _086_;
+  wire [4:0] _085_;
+  wire [39:0] _086_;
   wire _087_;
-  wire _088_;
+  wire [4:0] _088_;
   wire _089_;
   wire _090_;
-  wire _091_;
-  wire _092_;
+  wire [4:0] _091_;
+  wire [3:0] _092_;
   wire _093_;
-  wire _094_;
-  wire _095_;
+  wire [4:0] _094_;
+  wire [3:0] _095_;
   wire _096_;
   wire _097_;
-  wire [2:0] _098_;
+  wire _098_;
   wire _099_;
-  wire [2:0] _100_;
+  wire _100_;
   wire _101_;
-  wire _102_;
-  wire _103_;
+  wire [1:0] _102_;
+  wire [1:0] _103_;
   wire _104_;
   wire _105_;
-  wire [3:0] _106_;
+  wire _106_;
   wire _107_;
   wire _108_;
   wire _109_;
@@ -1951,8 +2702,8 @@ module decoder(instr, ctrl);
   wire _111_;
   wire _112_;
   wire _113_;
-  wire _114_;
-  wire _115_;
+  wire [2:0] _114_;
+  wire [2:0] _115_;
   wire _116_;
   wire _117_;
   wire _118_;
@@ -1965,21 +2716,21 @@ module decoder(instr, ctrl);
   wire _125_;
   wire _126_;
   wire _127_;
-  wire [2:0] _128_;
+  wire _128_;
   wire _129_;
   wire _130_;
   wire _131_;
-  wire [3:0] _132_;
+  wire _132_;
   wire _133_;
-  wire _134_;
+  wire [2:0] _134_;
   wire _135_;
-  wire _136_;
+  wire [2:0] _136_;
   wire _137_;
   wire _138_;
   wire _139_;
   wire _140_;
   wire _141_;
-  wire _142_;
+  wire [3:0] _142_;
   wire _143_;
   wire _144_;
   wire _145_;
@@ -1991,7 +2742,7 @@ module decoder(instr, ctrl);
   wire _151_;
   wire _152_;
   wire _153_;
-  wire [3:0] _154_;
+  wire _154_;
   wire _155_;
   wire _156_;
   wire _157_;
@@ -2001,14 +2752,14 @@ module decoder(instr, ctrl);
   wire _161_;
   wire _162_;
   wire _163_;
-  wire _164_;
+  wire [2:0] _164_;
   wire _165_;
   wire _166_;
   wire _167_;
-  wire _168_;
+  wire [3:0] _168_;
   wire _169_;
   wire _170_;
-  wire [3:0] _171_;
+  wire _171_;
   wire _172_;
   wire _173_;
   wire _174_;
@@ -2016,7 +2767,7 @@ module decoder(instr, ctrl);
   wire _176_;
   wire _177_;
   wire _178_;
-  wire [3:0] _179_;
+  wire _179_;
   wire _180_;
   wire _181_;
   wire _182_;
@@ -2027,7 +2778,7 @@ module decoder(instr, ctrl);
   wire _187_;
   wire _188_;
   wire _189_;
-  wire _190_;
+  wire [3:0] _190_;
   wire _191_;
   wire _192_;
   wire _193_;
@@ -2044,7 +2795,119 @@ module decoder(instr, ctrl);
   wire _204_;
   wire _205_;
   wire _206_;
-  wire _207_;
+  wire [3:0] _207_;
+  wire _208_;
+  wire _209_;
+  wire _210_;
+  wire _211_;
+  wire _212_;
+  wire _213_;
+  wire _214_;
+  wire [3:0] _215_;
+  wire _216_;
+  wire _217_;
+  wire _218_;
+  wire _219_;
+  wire _220_;
+  wire _221_;
+  wire _222_;
+  wire _223_;
+  wire _224_;
+  wire _225_;
+  wire _226_;
+  wire _227_;
+  wire _228_;
+  wire _229_;
+  wire _230_;
+  wire _231_;
+  wire _232_;
+  wire _233_;
+  wire _234_;
+  wire _235_;
+  wire _236_;
+  wire _237_;
+  wire _238_;
+  wire _239_;
+  wire _240_;
+  wire _241_;
+  wire _242_;
+  wire _243_;
+  wire [4:0] _244_;
+  wire [4:0] _245_;
+  wire [4:0] _246_;
+  wire [4:0] _247_;
+  wire [4:0] _248_;
+  wire _249_;
+  wire _250_;
+  wire _251_;
+  wire _252_;
+  wire _253_;
+  wire [4:0] _254_;
+  wire [4:0] _255_;
+  wire [4:0] _256_;
+  wire [4:0] _257_;
+  wire _258_;
+  wire _259_;
+  wire _260_;
+  wire _261_;
+  wire [4:0] _262_;
+  wire [4:0] _263_;
+  wire [4:0] _264_;
+  wire _265_;
+  wire _266_;
+  wire _267_;
+  wire [4:0] _268_;
+  wire [4:0] _269_;
+  wire _270_;
+  wire _271_;
+  wire _272_;
+  wire _273_;
+  wire [4:0] _274_;
+  wire _275_;
+  wire _276_;
+  wire _277_;
+  wire _278_;
+  wire _279_;
+  wire [4:0] _280_;
+  wire _281_;
+  wire _282_;
+  wire _283_;
+  wire _284_;
+  wire _285_;
+  wire _286_;
+  wire _287_;
+  wire [4:0] _288_;
+  wire _289_;
+  wire _290_;
+  wire [4:0] _291_;
+  wire _292_;
+  wire _293_;
+  wire _294_;
+  wire _295_;
+  wire _296_;
+  wire _297_;
+  wire _298_;
+  wire _299_;
+  wire _300_;
+  wire _301_;
+  wire _302_;
+  wire _303_;
+  wire _304_;
+  wire _305_;
+  wire _306_;
+  wire _307_;
+  wire _308_;
+  wire _309_;
+  wire _310_;
+  wire _311_;
+  wire _312_;
+  wire _313_;
+  wire _314_;
+  wire _315_;
+  wire _316_;
+  wire _317_;
+  wire _318_;
+  wire _319_;
   wire [2:0] f3;
   wire [6:0] f7;
   wire [31:0] imm_b;
@@ -2053,502 +2916,738 @@ module decoder(instr, ctrl);
   wire [31:0] imm_s;
   wire [31:0] imm_u;
   wire [6:0] opcode;
-  assign _000_ = | instr[31:25];
-  assign _001_ = instr[30] ? 4'h7 : 4'h6;
-  assign _002_ = _003_ && _004_;
-  assign _003_ = | instr[31:25];
-  assign _004_ = instr[31:25] != 7'h20;
-  assign _005_ = instr[31:25] == 7'h01;
-  assign _006_ = instr[30] ? 4'h1 : 4'h0;
-  assign _007_ = instr[30] ? 4'h7 : 4'h6;
-  assign _008_ = ! instr[31:25];
-  assign _009_ = ! _010_;
-  assign _010_ = _008_ || _014_;
-  assign _011_ = instr[31:25] == 7'h20;
-  assign _012_ = ! instr[14:12];
-  assign _013_ = instr[14:12] == 3'h5;
-  assign _014_ = _011_ && _015_;
-  assign _015_ = _012_ || _013_;
-  assign _016_ = instr[14:12] == 3'h1;
-  assign _017_ = _018_ && _019_;
-  assign _018_ = | instr[14:12];
-  assign _019_ = instr[14:12] != 3'h1;
-  assign _020_ = ! instr[14:12];
-  assign _021_ = instr[14:12] == 3'h4;
-  assign _022_ = ! instr[14];
-  assign _023_ = instr[13:12] == 2'h1;
-  assign _024_ = _023_ || _025_;
-  assign _025_ = | instr[19:15];
-  assign _026_ = ! instr[11:7];
-  assign _027_ = | instr[14:12];
-  assign _028_ = instr[14:12] == 3'h2;
-  assign _029_ = instr[14:12] == 3'h3;
-  assign _030_ = _028_ || _029_;
-  assign _031_ = instr[14:12] == 3'h3;
-  assign _032_ = instr[14:12] == 3'h6;
-  assign _033_ = instr[14:12] == 3'h7;
-  assign _034_ = _035_ || _033_;
-  assign _035_ = _031_ || _032_;
-  assign _036_ = instr[13:12] == 2'h3;
-  assign _037_ = instr[14] || _036_;
-  assign ctrl[38] = ctrl[3] ? 1'h0 : _055_[1];
-  assign ctrl[20] = ctrl[3] ? 1'h0 : _053_[0];
-  assign ctrl[23:22] = ctrl[3] ? 2'h0 : _053_[3:2];
-  assign ctrl[27] = ctrl[3] ? 1'h0 : _054_;
-  assign ctrl[37] = ctrl[3] ? 1'h0 : _055_[0];
-  assign ctrl[56] = ctrl[3] ? 1'h0 : _052_;
-  assign _052_ = _026_ ? 1'h0 : _056_[0];
-  function [3:0] _253_;
+  wire [4:0] rs2f;
+  wire zb_hit;
+  wire [4:0] zb_op;
+  wire zb_unary;
+  assign _000_ = | instr[14:12];
+  assign _001_ = instr[14:12] == 3'h2;
+  assign _002_ = instr[14:12] == 3'h3;
+  assign _003_ = _001_ || _002_;
+  assign _004_ = instr[14:12] == 3'h3;
+  assign _005_ = instr[14:12] == 3'h6;
+  assign _006_ = instr[14:12] == 3'h7;
+  assign _007_ = _004_ || _005_;
+  assign _008_ = _007_ || _006_;
+  assign _009_ = instr[13:12] == 2'h3;
+  assign _010_ = instr[14] || _009_;
+  assign _011_ = | instr[31:25];
+  assign _012_ = instr[30] ? 4'h7 : 4'h6;
+  assign _013_ = _014_ && _015_;
+  assign _014_ = | instr[31:25];
+  assign _015_ = instr[31:25] != 7'h20;
+  assign _016_ = instr[31:25] == 7'h01;
+  assign _017_ = instr[30] ? 4'h1 : 4'h0;
+  assign _018_ = instr[30] ? 4'h7 : 4'h6;
+  assign _019_ = ! instr[31:25];
+  assign _020_ = ! _021_;
+  assign _021_ = _019_ || _025_;
+  assign _022_ = instr[31:25] == 7'h20;
+  assign _023_ = ! instr[14:12];
+  assign _024_ = instr[14:12] == 3'h5;
+  assign _025_ = _022_ && _026_;
+  assign _026_ = _023_ || _024_;
+  assign _027_ = instr[14:12] == 3'h1;
+  assign _028_ = _029_ && _030_;
+  assign _029_ = | instr[14:12];
+  assign _030_ = instr[14:12] != 3'h1;
+  assign _031_ = ! instr[14:12];
+  assign _032_ = instr[14:12] == 3'h4;
+  assign _033_ = ! instr[14];
+  assign _034_ = instr[13:12] == 2'h1;
+  assign _035_ = _034_ || _036_;
+  assign _036_ = | instr[19:15];
+  assign _037_ = instr[6:0] == 7'h33;
+  assign _038_ = _037_ && _039_;
+  assign _039_ = ! zb_unary;
+  assign _040_ = instr[6:0] == 7'h33;
+  assign _041_ = _040_ ? 1'h0 : 1'h1;
+  assign _042_ = ! instr[11:7];
+  assign _043_ = instr[6:0] == 7'h33;
+  assign _044_ = ! instr[24:20];
+  assign _045_ = instr[6:0] == 7'h13;
+  assign _046_ = instr[14:12] == 3'h1;
+  assign _047_ = _045_ && _046_;
+  assign _048_ = instr[6:0] == 7'h13;
+  assign _049_ = instr[14:12] == 3'h5;
+  assign _050_ = _048_ && _049_;
+  assign _051_ = instr[31:25] == 7'h30;
+  assign _052_ = instr[31:20] == 12'h287;
+  assign _053_ = instr[31:20] == 12'h698;
+  assign ctrl[43] = ctrl[3] ? 1'h0 : _069_[43];
+  assign ctrl[20] = ctrl[3] ? 1'h0 : _069_[20];
+  assign ctrl[23:22] = ctrl[3] ? 2'h0 : _069_[23:22];
+  assign ctrl[32] = ctrl[3] ? 1'h0 : _069_[32];
+  assign ctrl[42] = ctrl[3] ? 1'h0 : _069_[42];
+  assign ctrl[61] = ctrl[3] ? 1'h0 : _070_;
+  assign _070_ = _042_ ? 1'h0 : _069_[61];
+  assign ctrl[100:97] = zb_hit ? 4'h0 : _086_[39:36];
+  assign ctrl[38:36] = zb_hit ? 3'h0 : _079_;
+  assign _069_[32] = zb_hit ? 1'h0 : _075_;
+  assign { ctrl[21], _069_[20] } = zb_hit ? 2'h0 : _071_[1:0];
+  assign ctrl[7:3] = zb_hit ? 5'h00 : _064_[7:3];
+  assign _069_[23:22] = zb_hit ? 2'h0 : _071_[3:2];
+  assign _069_[61] = zb_hit ? 1'h1 : _086_[0];
+  assign ctrl[93:62] = zb_hit ? { instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:20] } : _086_[32:1];
+  assign ctrl[94] = zb_hit ? _041_ : _086_[33];
+  assign _069_[43:42] = zb_hit ? 2'h0 : _083_[1:0];
+  assign ctrl[44] = zb_hit ? _038_ : _083_[2];
+  assign ctrl[45] = zb_hit ? 1'h1 : _083_[3];
+  assign ctrl[28:24] = zb_hit ? zb_op : 5'h00;
+  assign ctrl[96:95] = zb_hit ? 2'h0 : _086_[35:34];
+  assign ctrl[2:0] = zb_hit ? 3'h5 : _064_[2:0];
+  function [3:0] _396_;
     input [3:0] a;
     input [11:0] b;
     input [2:0] s;
     casez (s) // synopsys parallel_case
       3'b??1:
-        _253_ = b[3:0];
+        _396_ = b[3:0];
       3'b?1?:
-        _253_ = b[7:4];
+        _396_ = b[7:4];
       3'b1??:
-        _253_ = b[11:8];
+        _396_ = b[11:8];
       default:
-        _253_ = a;
+        _396_ = a;
     endcase
   endfunction
-  assign ctrl[95:92] = _253_(4'h0, { 4'ha, _058_, _039_ }, { _062_, _061_, _060_ });
-  assign _060_ = instr[6:0] == 7'h33;
-  assign _061_ = instr[6:0] == 7'h13;
-  assign _062_ = instr[6:0] == 7'h37;
-  assign _063_ = _021_ ? 1'h0 : _024_;
-  assign _064_ = _020_ ? 1'hx : _063_;
-  assign _049_[0] = _065_ ? _064_ : 1'hx;
-  assign _065_ = instr[6:0] == 7'h73;
-  assign _066_ = _021_ ? 2'h0 : instr[13:12];
-  assign _067_ = _020_ ? 2'hx : _066_;
-  assign _049_[3:2] = _068_ ? _067_ : 2'hx;
-  assign _068_ = instr[6:0] == 7'h73;
-  assign _069_ = _021_ ? 1'h0 : 1'h1;
-  assign _070_ = _020_ ? 1'hx : _069_;
-  assign _051_ = _071_ ? _070_ : 1'hx;
-  assign _071_ = instr[6:0] == 7'h73;
-  assign _072_ = _021_ ? 1'h0 : _022_;
-  assign _073_ = _020_ ? 1'hx : _072_;
-  assign _050_ = _074_ ? _073_ : 1'hx;
-  assign _074_ = instr[6:0] == 7'h73;
-  assign _075_ = _021_ ? 1'h1 : 1'h0;
-  assign _076_ = _020_ ? 1'hx : _075_;
-  assign _048_[3] = _077_ ? _076_ : 1'hx;
-  assign _077_ = instr[6:0] == 7'h73;
-  assign _078_ = _021_ ? 3'h0 : 3'h2;
-  assign _079_ = _020_ ? 3'hx : _078_;
-  assign _048_[2:0] = _080_ ? _079_ : 3'hx;
-  assign _080_ = instr[6:0] == 7'h73;
-  assign _081_ = _020_ ? _046_ : _048_[3];
-  assign _041_[3] = _082_ ? _081_ : 1'hx;
-  assign _082_ = instr[6:0] == 7'h73;
-  assign _083_ = _084_ ? 1'h1 : 1'h0;
-  assign _084_ = instr == 32'd807403635;
-  assign _085_ = _020_ ? _083_ : 1'hx;
-  assign _047_[0] = _086_ ? _085_ : 1'hx;
-  assign _086_ = instr[6:0] == 7'h73;
-  assign _087_ = _088_ ? 1'h1 : 1'h0;
-  assign _088_ = instr == 32'd1048691;
-  assign _089_ = _020_ ? _087_ : 1'hx;
-  assign _047_[1] = _090_ ? _089_ : 1'hx;
-  assign _090_ = instr[6:0] == 7'h73;
-  function [0:0] _294_;
+  assign _086_[39:36] = _396_(4'h0, { 4'ha, _092_, _055_ }, { _098_, _097_, _096_ });
+  assign _096_ = instr[6:0] == 7'h33;
+  assign _097_ = instr[6:0] == 7'h13;
+  assign _098_ = instr[6:0] == 7'h37;
+  assign _099_ = _032_ ? 1'h0 : _035_;
+  assign _100_ = _031_ ? 1'hx : _099_;
+  assign _066_[0] = _101_ ? _100_ : 1'hx;
+  assign _101_ = instr[6:0] == 7'h73;
+  assign _102_ = _032_ ? 2'h0 : instr[13:12];
+  assign _103_ = _031_ ? 2'hx : _102_;
+  assign _066_[3:2] = _104_ ? _103_ : 2'hx;
+  assign _104_ = instr[6:0] == 7'h73;
+  assign _105_ = _032_ ? 1'h0 : 1'h1;
+  assign _106_ = _031_ ? 1'hx : _105_;
+  assign _068_ = _107_ ? _106_ : 1'hx;
+  assign _107_ = instr[6:0] == 7'h73;
+  assign _108_ = _032_ ? 1'h0 : _033_;
+  assign _109_ = _031_ ? 1'hx : _108_;
+  assign _067_ = _110_ ? _109_ : 1'hx;
+  assign _110_ = instr[6:0] == 7'h73;
+  assign _111_ = _032_ ? 1'h1 : 1'h0;
+  assign _112_ = _031_ ? 1'hx : _111_;
+  assign _065_[3] = _113_ ? _112_ : 1'hx;
+  assign _113_ = instr[6:0] == 7'h73;
+  assign _114_ = _032_ ? 3'h0 : 3'h2;
+  assign _115_ = _031_ ? 3'hx : _114_;
+  assign _065_[2:0] = _116_ ? _115_ : 3'hx;
+  assign _116_ = instr[6:0] == 7'h73;
+  assign _117_ = _031_ ? _062_ : _065_[3];
+  assign _057_[3] = _118_ ? _117_ : 1'hx;
+  assign _118_ = instr[6:0] == 7'h73;
+  assign _119_ = _120_ ? 1'h1 : 1'h0;
+  assign _120_ = instr == 32'd807403635;
+  assign _121_ = _031_ ? _119_ : 1'hx;
+  assign _063_[0] = _122_ ? _121_ : 1'hx;
+  assign _122_ = instr[6:0] == 7'h73;
+  assign _123_ = _124_ ? 1'h1 : 1'h0;
+  assign _124_ = instr == 32'd1048691;
+  assign _125_ = _031_ ? _123_ : 1'hx;
+  assign _063_[1] = _126_ ? _125_ : 1'hx;
+  assign _126_ = instr[6:0] == 7'h73;
+  function [0:0] _437_;
     input [0:0] a;
     input [3:0] b;
     input [3:0] s;
     casez (s) // synopsys parallel_case
       4'b???1:
-        _294_ = b[0:0];
+        _437_ = b[0:0];
       4'b??1?:
-        _294_ = b[1:1];
+        _437_ = b[1:1];
       4'b?1??:
-        _294_ = b[2:2];
+        _437_ = b[2:2];
       4'b1???:
-        _294_ = b[3:3];
+        _437_ = b[3:3];
       default:
-        _294_ = a;
+        _437_ = a;
     endcase
   endfunction
-  assign _091_ = _294_(1'h1, 4'h0, { _095_, _094_, _093_, _092_ });
-  assign _092_ = instr == 32'd273678451;
-  assign _093_ = instr == 32'd807403635;
-  assign _094_ = instr == 32'd1048691;
-  assign _095_ = instr == 32'd115;
-  assign _096_ = _020_ ? _091_ : 1'hx;
-  assign _046_ = _097_ ? _096_ : 1'hx;
-  assign _097_ = instr[6:0] == 7'h73;
-  assign _098_ = _020_ ? _047_ : 3'h0;
-  assign _042_ = _099_ ? _098_ : 3'hx;
-  assign _099_ = instr[6:0] == 7'h73;
-  assign _100_ = _020_ ? 3'h0 : _048_[2:0];
-  assign _041_[2:0] = _101_ ? _100_ : 3'hx;
-  assign _101_ = instr[6:0] == 7'h73;
-  assign _102_ = _020_ ? 1'h0 : _051_;
-  assign _045_ = _103_ ? _102_ : 1'hx;
-  assign _103_ = instr[6:0] == 7'h73;
-  assign _104_ = _020_ ? 1'h0 : _050_;
-  assign _044_ = _105_ ? _104_ : 1'hx;
-  assign _105_ = instr[6:0] == 7'h73;
-  assign _106_ = _020_ ? 4'h0 : _049_;
-  assign _043_ = _107_ ? _106_ : 4'hx;
-  assign _107_ = instr[6:0] == 7'h73;
-  assign _108_ = _109_ ? 1'h1 : 1'h0;
-  assign _109_ = instr == 32'd115;
-  assign _110_ = _020_ ? _108_ : 1'hx;
-  assign _047_[2] = _111_ ? _110_ : 1'hx;
-  assign _111_ = instr[6:0] == 7'h73;
-  function [0:0] _322_;
+  assign _127_ = _437_(1'h1, 4'h0, { _131_, _130_, _129_, _128_ });
+  assign _128_ = instr == 32'd273678451;
+  assign _129_ = instr == 32'd807403635;
+  assign _130_ = instr == 32'd1048691;
+  assign _131_ = instr == 32'd115;
+  assign _132_ = _031_ ? _127_ : 1'hx;
+  assign _062_ = _133_ ? _132_ : 1'hx;
+  assign _133_ = instr[6:0] == 7'h73;
+  assign _134_ = _031_ ? _063_ : 3'h0;
+  assign _058_ = _135_ ? _134_ : 3'hx;
+  assign _135_ = instr[6:0] == 7'h73;
+  assign _136_ = _031_ ? 3'h0 : _065_[2:0];
+  assign _057_[2:0] = _137_ ? _136_ : 3'hx;
+  assign _137_ = instr[6:0] == 7'h73;
+  assign _138_ = _031_ ? 1'h0 : _068_;
+  assign _061_ = _139_ ? _138_ : 1'hx;
+  assign _139_ = instr[6:0] == 7'h73;
+  assign _140_ = _031_ ? 1'h0 : _067_;
+  assign _060_ = _141_ ? _140_ : 1'hx;
+  assign _141_ = instr[6:0] == 7'h73;
+  assign _142_ = _031_ ? 4'h0 : _066_;
+  assign _059_ = _143_ ? _142_ : 4'hx;
+  assign _143_ = instr[6:0] == 7'h73;
+  assign _144_ = _145_ ? 1'h1 : 1'h0;
+  assign _145_ = instr == 32'd115;
+  assign _146_ = _031_ ? _144_ : 1'hx;
+  assign _063_[2] = _147_ ? _146_ : 1'hx;
+  assign _147_ = instr[6:0] == 7'h73;
+  function [0:0] _465_;
     input [0:0] a;
     input [10:0] b;
     input [10:0] s;
     casez (s) // synopsys parallel_case
       11'b??????????1:
-        _322_ = b[0:0];
+        _465_ = b[0:0];
       11'b?????????1?:
-        _322_ = b[1:1];
+        _465_ = b[1:1];
       11'b????????1??:
-        _322_ = b[2:2];
+        _465_ = b[2:2];
       11'b???????1???:
-        _322_ = b[3:3];
+        _465_ = b[3:3];
       11'b??????1????:
-        _322_ = b[4:4];
+        _465_ = b[4:4];
       11'b?????1?????:
-        _322_ = b[5:5];
+        _465_ = b[5:5];
       11'b????1??????:
-        _322_ = b[6:6];
+        _465_ = b[6:6];
       11'b???1???????:
-        _322_ = b[7:7];
+        _465_ = b[7:7];
       11'b??1????????:
-        _322_ = b[8:8];
+        _465_ = b[8:8];
       11'b?1?????????:
-        _322_ = b[9:9];
+        _465_ = b[9:9];
       11'b1??????????:
-        _322_ = b[10:10];
+        _465_ = b[10:10];
       default:
-        _322_ = a;
+        _465_ = a;
     endcase
   endfunction
-  assign ctrl[3] = _322_(1'h1, { 3'h0, _027_, _030_, _034_, _037_, _057_, _059_[3], _017_, _041_[3] }, { _122_, _121_, _120_, _119_, _118_, _117_, _116_, _115_, _114_, _113_, _112_ });
-  assign _112_ = instr[6:0] == 7'h73;
-  assign _113_ = instr[6:0] == 7'h0f;
-  assign _114_ = instr[6:0] == 7'h33;
-  assign _115_ = instr[6:0] == 7'h13;
-  assign _116_ = instr[6:0] == 7'h23;
-  assign _117_ = instr[6:0] == 7'h03;
-  assign _118_ = instr[6:0] == 7'h63;
-  assign _119_ = instr[6:0] == 7'h67;
-  assign _120_ = instr[6:0] == 7'h6f;
-  assign _121_ = instr[6:0] == 7'h17;
-  assign _122_ = instr[6:0] == 7'h37;
-  function [2:0] _334_;
+  assign _064_[3] = _465_(1'h1, { 3'h0, _000_, _003_, _008_, _010_, _089_, _095_[3], _028_, _057_[3] }, { _158_, _157_, _156_, _155_, _154_, _153_, _152_, _151_, _150_, _149_, _148_ });
+  assign _148_ = instr[6:0] == 7'h73;
+  assign _149_ = instr[6:0] == 7'h0f;
+  assign _150_ = instr[6:0] == 7'h33;
+  assign _151_ = instr[6:0] == 7'h13;
+  assign _152_ = instr[6:0] == 7'h23;
+  assign _153_ = instr[6:0] == 7'h03;
+  assign _154_ = instr[6:0] == 7'h63;
+  assign _155_ = instr[6:0] == 7'h67;
+  assign _156_ = instr[6:0] == 7'h6f;
+  assign _157_ = instr[6:0] == 7'h17;
+  assign _158_ = instr[6:0] == 7'h37;
+  function [2:0] _477_;
     input [2:0] a;
     input [14:0] b;
     input [4:0] s;
     casez (s) // synopsys parallel_case
       5'b????1:
-        _334_ = b[2:0];
+        _477_ = b[2:0];
       5'b???1?:
-        _334_ = b[5:3];
+        _477_ = b[5:3];
       5'b??1??:
-        _334_ = b[8:6];
+        _477_ = b[8:6];
       5'b?1???:
-        _334_ = b[11:9];
+        _477_ = b[11:9];
       5'b1????:
-        _334_ = b[14:12];
+        _477_ = b[14:12];
       default:
-        _334_ = a;
+        _477_ = a;
     endcase
   endfunction
-  assign ctrl[2:0] = _334_(3'h0, { 9'h04c, _059_[2:0], _041_[2:0] }, { _127_, _126_, _125_, _124_, _123_ });
-  assign _123_ = instr[6:0] == 7'h73;
-  assign _124_ = instr[6:0] == 7'h33;
-  assign _125_ = instr[6:0] == 7'h03;
-  assign _126_ = instr[6:0] == 7'h67;
-  assign _127_ = instr[6:0] == 7'h6f;
-  assign _128_ = _005_ ? 3'h3 : 3'h0;
-  assign _059_[2:0] = _129_ ? _128_ : 3'hx;
-  assign _129_ = instr[6:0] == 7'h33;
-  assign _130_ = _005_ ? 1'h1 : 1'h0;
-  assign _038_ = _131_ ? _130_ : 1'hx;
-  assign _131_ = instr[6:0] == 7'h33;
-  assign _132_ = _005_ ? 4'h0 : _040_;
-  assign _039_ = _133_ ? _132_ : 4'hx;
-  assign _133_ = instr[6:0] == 7'h33;
-  assign _134_ = _005_ ? 1'h0 : _009_;
-  assign _059_[3] = _135_ ? _134_ : 1'hx;
-  assign _135_ = instr[6:0] == 7'h33;
-  assign _136_ = _021_ ? 1'h0 : instr[14];
-  assign _137_ = _020_ ? 1'hx : _136_;
-  assign _049_[1] = _138_ ? _137_ : 1'hx;
-  assign _138_ = instr[6:0] == 7'h73;
-  function [0:0] _356_;
+  assign _064_[2:0] = _477_(3'h0, { 9'h04c, _095_[2:0], _057_[2:0] }, { _163_, _162_, _161_, _160_, _159_ });
+  assign _159_ = instr[6:0] == 7'h73;
+  assign _160_ = instr[6:0] == 7'h33;
+  assign _161_ = instr[6:0] == 7'h03;
+  assign _162_ = instr[6:0] == 7'h67;
+  assign _163_ = instr[6:0] == 7'h6f;
+  assign _164_ = _016_ ? 3'h3 : 3'h0;
+  assign _095_[2:0] = _165_ ? _164_ : 3'hx;
+  assign _165_ = instr[6:0] == 7'h33;
+  assign _166_ = _016_ ? 1'h1 : 1'h0;
+  assign _054_ = _167_ ? _166_ : 1'hx;
+  assign _167_ = instr[6:0] == 7'h33;
+  assign _168_ = _016_ ? 4'h0 : _056_;
+  assign _055_ = _169_ ? _168_ : 4'hx;
+  assign _169_ = instr[6:0] == 7'h33;
+  assign _170_ = _016_ ? 1'h0 : _020_;
+  assign _095_[3] = _171_ ? _170_ : 1'hx;
+  assign _171_ = instr[6:0] == 7'h33;
+  assign _172_ = _032_ ? 1'h0 : instr[14];
+  assign _173_ = _031_ ? 1'hx : _172_;
+  assign _066_[1] = _174_ ? _173_ : 1'hx;
+  assign _174_ = instr[6:0] == 7'h73;
+  function [0:0] _499_;
     input [0:0] a;
     input [6:0] b;
     input [6:0] s;
     casez (s) // synopsys parallel_case
       7'b??????1:
-        _356_ = b[0:0];
+        _499_ = b[0:0];
       7'b?????1?:
-        _356_ = b[1:1];
+        _499_ = b[1:1];
       7'b????1??:
-        _356_ = b[2:2];
+        _499_ = b[2:2];
       7'b???1???:
-        _356_ = b[3:3];
+        _499_ = b[3:3];
       7'b??1????:
-        _356_ = b[4:4];
+        _499_ = b[4:4];
       7'b?1?????:
-        _356_ = b[5:5];
+        _499_ = b[5:5];
       7'b1??????:
-        _356_ = b[6:6];
+        _499_ = b[6:6];
       default:
-        _356_ = a;
+        _499_ = a;
     endcase
   endfunction
-  assign _139_ = _356_(_002_, { 6'h00, _000_ }, { _146_, _145_, _144_, _143_, _142_, _141_, _140_ });
-  assign _140_ = instr[14:12] == 3'h1;
-  assign _141_ = instr[14:12] == 3'h7;
-  assign _142_ = instr[14:12] == 3'h6;
-  assign _143_ = instr[14:12] == 3'h4;
-  assign _144_ = instr[14:12] == 3'h3;
-  assign _145_ = instr[14:12] == 3'h2;
-  assign _146_ = ! instr[14:12];
-  assign _057_ = _147_ ? _139_ : 1'hx;
-  assign _147_ = instr[6:0] == 7'h13;
-  assign ctrl[33] = _148_ ? 1'h1 : 1'h0;
-  assign _148_ = instr[6:0] == 7'h63;
-  function [0:0] _368_;
+  assign _175_ = _499_(_013_, { 6'h00, _011_ }, { _182_, _181_, _180_, _179_, _178_, _177_, _176_ });
+  assign _176_ = instr[14:12] == 3'h1;
+  assign _177_ = instr[14:12] == 3'h7;
+  assign _178_ = instr[14:12] == 3'h6;
+  assign _179_ = instr[14:12] == 3'h4;
+  assign _180_ = instr[14:12] == 3'h3;
+  assign _181_ = instr[14:12] == 3'h2;
+  assign _182_ = ! instr[14:12];
+  assign _089_ = _183_ ? _175_ : 1'hx;
+  assign _183_ = instr[6:0] == 7'h13;
+  assign _079_[2] = _184_ ? 1'h1 : 1'h0;
+  assign _184_ = instr[6:0] == 7'h63;
+  function [0:0] _511_;
     input [0:0] a;
     input [4:0] b;
     input [4:0] s;
     casez (s) // synopsys parallel_case
       5'b????1:
-        _368_ = b[0:0];
+        _511_ = b[0:0];
       5'b???1?:
-        _368_ = b[1:1];
+        _511_ = b[1:1];
       5'b??1??:
-        _368_ = b[2:2];
+        _511_ = b[2:2];
       5'b?1???:
-        _368_ = b[3:3];
+        _511_ = b[3:3];
       5'b1????:
-        _368_ = b[4:4];
+        _511_ = b[4:4];
       default:
-        _368_ = a;
+        _511_ = a;
     endcase
   endfunction
-  assign ctrl[89] = _368_(1'h0, 5'h1f, { _153_, _152_, _151_, _150_, _149_ });
-  assign _149_ = instr[6:0] == 7'h13;
-  assign _150_ = instr[6:0] == 7'h23;
-  assign _151_ = instr[6:0] == 7'h03;
-  assign _152_ = instr[6:0] == 7'h17;
-  assign _153_ = instr[6:0] == 7'h37;
-  function [3:0] _374_;
+  assign _086_[33] = _511_(1'h0, 5'h1f, { _189_, _188_, _187_, _186_, _185_ });
+  assign _185_ = instr[6:0] == 7'h13;
+  assign _186_ = instr[6:0] == 7'h23;
+  assign _187_ = instr[6:0] == 7'h03;
+  assign _188_ = instr[6:0] == 7'h17;
+  assign _189_ = instr[6:0] == 7'h37;
+  function [3:0] _517_;
     input [3:0] a;
     input [27:0] b;
     input [6:0] s;
     casez (s) // synopsys parallel_case
       7'b??????1:
-        _374_ = b[3:0];
+        _517_ = b[3:0];
       7'b?????1?:
-        _374_ = b[7:4];
+        _517_ = b[7:4];
       7'b????1??:
-        _374_ = b[11:8];
+        _517_ = b[11:8];
       7'b???1???:
-        _374_ = b[15:12];
+        _517_ = b[15:12];
       7'b??1????:
-        _374_ = b[19:16];
+        _517_ = b[19:16];
       7'b?1?????:
-        _374_ = b[23:20];
+        _517_ = b[23:20];
       7'b1??????:
-        _374_ = b[27:24];
+        _517_ = b[27:24];
       default:
-        _374_ = a;
+        _517_ = a;
     endcase
   endfunction
-  assign _154_ = _374_(_001_, 28'h0345892, { _161_, _160_, _159_, _158_, _157_, _156_, _155_ });
-  assign _155_ = instr[14:12] == 3'h1;
-  assign _156_ = instr[14:12] == 3'h7;
-  assign _157_ = instr[14:12] == 3'h6;
-  assign _158_ = instr[14:12] == 3'h4;
-  assign _159_ = instr[14:12] == 3'h3;
-  assign _160_ = instr[14:12] == 3'h2;
-  assign _161_ = ! instr[14:12];
-  assign _058_ = _162_ ? _154_ : 4'hx;
-  assign _162_ = instr[6:0] == 7'h13;
-  function [0:0] _384_;
+  assign _190_ = _517_(_012_, 28'h0345892, { _197_, _196_, _195_, _194_, _193_, _192_, _191_ });
+  assign _191_ = instr[14:12] == 3'h1;
+  assign _192_ = instr[14:12] == 3'h7;
+  assign _193_ = instr[14:12] == 3'h6;
+  assign _194_ = instr[14:12] == 3'h4;
+  assign _195_ = instr[14:12] == 3'h3;
+  assign _196_ = instr[14:12] == 3'h2;
+  assign _197_ = ! instr[14:12];
+  assign _092_ = _198_ ? _190_ : 4'hx;
+  assign _198_ = instr[6:0] == 7'h13;
+  function [0:0] _527_;
     input [0:0] a;
     input [7:0] b;
     input [7:0] s;
     casez (s) // synopsys parallel_case
       8'b???????1:
-        _384_ = b[0:0];
+        _527_ = b[0:0];
       8'b??????1?:
-        _384_ = b[1:1];
+        _527_ = b[1:1];
       8'b?????1??:
-        _384_ = b[2:2];
+        _527_ = b[2:2];
       8'b????1???:
-        _384_ = b[3:3];
+        _527_ = b[3:3];
       8'b???1????:
-        _384_ = b[4:4];
+        _527_ = b[4:4];
       8'b??1?????:
-        _384_ = b[5:5];
+        _527_ = b[5:5];
       8'b?1??????:
-        _384_ = b[6:6];
+        _527_ = b[6:6];
       8'b1???????:
-        _384_ = b[7:7];
+        _527_ = b[7:7];
       default:
-        _384_ = a;
+        _527_ = a;
     endcase
   endfunction
-  assign _056_[0] = _384_(1'h0, { 7'h7f, _045_ }, { _170_, _169_, _168_, _167_, _166_, _165_, _164_, _163_ });
-  assign _163_ = instr[6:0] == 7'h73;
-  assign _164_ = instr[6:0] == 7'h33;
-  assign _165_ = instr[6:0] == 7'h13;
-  assign _166_ = instr[6:0] == 7'h03;
-  assign _167_ = instr[6:0] == 7'h67;
-  assign _168_ = instr[6:0] == 7'h6f;
-  assign _169_ = instr[6:0] == 7'h17;
-  assign _170_ = instr[6:0] == 7'h37;
-  function [3:0] _393_;
+  assign _086_[0] = _527_(1'h0, { 7'h7f, _061_ }, { _206_, _205_, _204_, _203_, _202_, _201_, _200_, _199_ });
+  assign _199_ = instr[6:0] == 7'h73;
+  assign _200_ = instr[6:0] == 7'h33;
+  assign _201_ = instr[6:0] == 7'h13;
+  assign _202_ = instr[6:0] == 7'h03;
+  assign _203_ = instr[6:0] == 7'h67;
+  assign _204_ = instr[6:0] == 7'h6f;
+  assign _205_ = instr[6:0] == 7'h17;
+  assign _206_ = instr[6:0] == 7'h37;
+  function [3:0] _536_;
     input [3:0] a;
     input [27:0] b;
     input [6:0] s;
     casez (s) // synopsys parallel_case
       7'b??????1:
-        _393_ = b[3:0];
+        _536_ = b[3:0];
       7'b?????1?:
-        _393_ = b[7:4];
+        _536_ = b[7:4];
       7'b????1??:
-        _393_ = b[11:8];
+        _536_ = b[11:8];
       7'b???1???:
-        _393_ = b[15:12];
+        _536_ = b[15:12];
       7'b??1????:
-        _393_ = b[19:16];
+        _536_ = b[19:16];
       7'b?1?????:
-        _393_ = b[23:20];
+        _536_ = b[23:20];
       7'b1??????:
-        _393_ = b[27:24];
+        _536_ = b[27:24];
       default:
-        _393_ = a;
+        _536_ = a;
     endcase
   endfunction
-  assign _171_ = _393_(4'h9, { _006_, 16'h2345, _007_, 4'h8 }, { _178_, _177_, _176_, _175_, _174_, _173_, _172_ });
-  assign _172_ = instr[14:12] == 3'h6;
-  assign _173_ = instr[14:12] == 3'h5;
-  assign _174_ = instr[14:12] == 3'h4;
-  assign _175_ = instr[14:12] == 3'h3;
-  assign _176_ = instr[14:12] == 3'h2;
-  assign _177_ = instr[14:12] == 3'h1;
-  assign _178_ = ! instr[14:12];
-  assign _179_ = _005_ ? 4'hx : _171_;
-  assign _040_ = _180_ ? _179_ : 4'hx;
-  assign _180_ = instr[6:0] == 7'h33;
-  assign _055_[1] = _181_ ? 1'h1 : 1'h0;
-  assign _181_ = instr[6:0] == 7'h03;
-  function [31:0] _406_;
+  assign _207_ = _536_(4'h9, { _017_, 16'h2345, _018_, 4'h8 }, { _214_, _213_, _212_, _211_, _210_, _209_, _208_ });
+  assign _208_ = instr[14:12] == 3'h6;
+  assign _209_ = instr[14:12] == 3'h5;
+  assign _210_ = instr[14:12] == 3'h4;
+  assign _211_ = instr[14:12] == 3'h3;
+  assign _212_ = instr[14:12] == 3'h2;
+  assign _213_ = instr[14:12] == 3'h1;
+  assign _214_ = ! instr[14:12];
+  assign _215_ = _016_ ? 4'hx : _207_;
+  assign _056_ = _216_ ? _215_ : 4'hx;
+  assign _216_ = instr[6:0] == 7'h33;
+  assign _083_[1] = _217_ ? 1'h1 : 1'h0;
+  assign _217_ = instr[6:0] == 7'h03;
+  function [31:0] _549_;
     input [31:0] a;
     input [255:0] b;
     input [7:0] s;
     casez (s) // synopsys parallel_case
       8'b???????1:
-        _406_ = b[31:0];
+        _549_ = b[31:0];
       8'b??????1?:
-        _406_ = b[63:32];
+        _549_ = b[63:32];
       8'b?????1??:
-        _406_ = b[95:64];
+        _549_ = b[95:64];
       8'b????1???:
-        _406_ = b[127:96];
+        _549_ = b[127:96];
       8'b???1????:
-        _406_ = b[159:128];
+        _549_ = b[159:128];
       8'b??1?????:
-        _406_ = b[191:160];
+        _549_ = b[191:160];
       8'b?1??????:
-        _406_ = b[223:192];
+        _549_ = b[223:192];
       8'b1???????:
-        _406_ = b[255:224];
+        _549_ = b[255:224];
       default:
-        _406_ = a;
+        _549_ = a;
     endcase
   endfunction
-  assign ctrl[88:57] = _406_(32'd0, { instr[31:12], 12'h000, instr[31:12], 12'h000, instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[19:12], instr[20], instr[30:21], 1'h0, instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:20], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[7], instr[30:25], instr[11:8], 1'h0, instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:20], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:25], instr[11:7], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:20] }, { _189_, _188_, _187_, _186_, _185_, _184_, _183_, _182_ });
-  assign _182_ = instr[6:0] == 7'h13;
-  assign _183_ = instr[6:0] == 7'h23;
-  assign _184_ = instr[6:0] == 7'h03;
-  assign _185_ = instr[6:0] == 7'h63;
-  assign _186_ = instr[6:0] == 7'h67;
-  assign _187_ = instr[6:0] == 7'h6f;
-  assign _188_ = instr[6:0] == 7'h17;
-  assign _189_ = instr[6:0] == 7'h37;
-  assign ctrl[31] = _190_ ? 1'h1 : 1'h0;
-  assign _190_ = instr[6:0] == 7'h67;
-  assign ctrl[32] = _191_ ? 1'h1 : 1'h0;
-  assign _191_ = instr[6:0] == 7'h6f;
-  function [0:0] _419_;
+  assign _086_[32:1] = _549_(32'd0, { instr[31:12], 12'h000, instr[31:12], 12'h000, instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[19:12], instr[20], instr[30:21], 1'h0, instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:20], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[7], instr[30:25], instr[11:8], 1'h0, instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:20], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:25], instr[11:7], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31:20] }, { _225_, _224_, _223_, _222_, _221_, _220_, _219_, _218_ });
+  assign _218_ = instr[6:0] == 7'h13;
+  assign _219_ = instr[6:0] == 7'h23;
+  assign _220_ = instr[6:0] == 7'h03;
+  assign _221_ = instr[6:0] == 7'h63;
+  assign _222_ = instr[6:0] == 7'h67;
+  assign _223_ = instr[6:0] == 7'h6f;
+  assign _224_ = instr[6:0] == 7'h17;
+  assign _225_ = instr[6:0] == 7'h37;
+  assign _079_[0] = _226_ ? 1'h1 : 1'h0;
+  assign _226_ = instr[6:0] == 7'h67;
+  assign _079_[1] = _227_ ? 1'h1 : 1'h0;
+  assign _227_ = instr[6:0] == 7'h6f;
+  function [0:0] _562_;
     input [0:0] a;
     input [2:0] b;
     input [2:0] s;
     casez (s) // synopsys parallel_case
       3'b??1:
-        _419_ = b[0:0];
+        _562_ = b[0:0];
       3'b?1?:
-        _419_ = b[1:1];
+        _562_ = b[1:1];
       3'b1??:
-        _419_ = b[2:2];
+        _562_ = b[2:2];
       default:
-        _419_ = a;
+        _562_ = a;
     endcase
   endfunction
-  assign ctrl[39] = _419_(1'h0, 3'h7, { _194_, _193_, _192_ });
-  assign _192_ = instr[6:0] == 7'h33;
-  assign _193_ = instr[6:0] == 7'h23;
-  assign _194_ = instr[6:0] == 7'h63;
-  assign ctrl[7:5] = _195_ ? _042_ : 3'h0;
-  assign _195_ = instr[6:0] == 7'h73;
-  assign _055_[0] = _196_ ? 1'h1 : 1'h0;
-  assign _196_ = instr[6:0] == 7'h23;
-  assign ctrl[91:90] = _197_ ? 2'h1 : 2'h0;
-  assign _197_ = instr[6:0] == 7'h17;
-  function [0:0] _429_;
+  assign _083_[2] = _562_(1'h0, 3'h7, { _230_, _229_, _228_ });
+  assign _228_ = instr[6:0] == 7'h33;
+  assign _229_ = instr[6:0] == 7'h23;
+  assign _230_ = instr[6:0] == 7'h63;
+  assign _064_[7:5] = _231_ ? _058_ : 3'h0;
+  assign _231_ = instr[6:0] == 7'h73;
+  assign _083_[0] = _232_ ? 1'h1 : 1'h0;
+  assign _232_ = instr[6:0] == 7'h23;
+  assign _086_[35:34] = _233_ ? 2'h1 : 2'h0;
+  assign _233_ = instr[6:0] == 7'h17;
+  function [0:0] _572_;
     input [0:0] a;
     input [6:0] b;
     input [6:0] s;
     casez (s) // synopsys parallel_case
       7'b??????1:
-        _429_ = b[0:0];
+        _572_ = b[0:0];
       7'b?????1?:
-        _429_ = b[1:1];
+        _572_ = b[1:1];
       7'b????1??:
-        _429_ = b[2:2];
+        _572_ = b[2:2];
       7'b???1???:
-        _429_ = b[3:3];
+        _572_ = b[3:3];
       7'b??1????:
-        _429_ = b[4:4];
+        _572_ = b[4:4];
       7'b?1?????:
-        _429_ = b[5:5];
+        _572_ = b[5:5];
       7'b1??????:
-        _429_ = b[6:6];
+        _572_ = b[6:6];
       default:
-        _429_ = a;
+        _572_ = a;
     endcase
   endfunction
-  assign ctrl[40] = _429_(1'h0, { 6'h3f, _044_ }, { _204_, _203_, _202_, _201_, _200_, _199_, _198_ });
-  assign _198_ = instr[6:0] == 7'h73;
-  assign _199_ = instr[6:0] == 7'h33;
-  assign _200_ = instr[6:0] == 7'h13;
-  assign _201_ = instr[6:0] == 7'h23;
-  assign _202_ = instr[6:0] == 7'h03;
-  assign _203_ = instr[6:0] == 7'h63;
-  assign _204_ = instr[6:0] == 7'h67;
-  assign _054_ = _205_ ? _038_ : 1'h0;
-  assign _205_ = instr[6:0] == 7'h33;
-  assign { _053_[3:2], ctrl[21], _053_[0] } = _206_ ? _043_ : 4'h0;
-  assign _206_ = instr[6:0] == 7'h73;
-  assign ctrl[4] = _207_ ? _016_ : 1'h0;
-  assign _207_ = instr[6:0] == 7'h0f;
-  assign _056_[39:1] = ctrl[95:57];
-  assign _055_[3:2] = ctrl[40:39];
-  assign _053_[1] = ctrl[21];
+  assign _083_[3] = _572_(1'h0, { 6'h3f, _060_ }, { _240_, _239_, _238_, _237_, _236_, _235_, _234_ });
+  assign _234_ = instr[6:0] == 7'h73;
+  assign _235_ = instr[6:0] == 7'h33;
+  assign _236_ = instr[6:0] == 7'h13;
+  assign _237_ = instr[6:0] == 7'h23;
+  assign _238_ = instr[6:0] == 7'h03;
+  assign _239_ = instr[6:0] == 7'h63;
+  assign _240_ = instr[6:0] == 7'h67;
+  assign _075_ = _241_ ? _054_ : 1'h0;
+  assign _241_ = instr[6:0] == 7'h33;
+  assign _071_ = _242_ ? _059_ : 4'h0;
+  assign _242_ = instr[6:0] == 7'h73;
+  assign _064_[4] = _243_ ? _027_ : 1'h0;
+  assign _243_ = instr[6:0] == 7'h0f;
+  assign _244_ = _053_ ? 5'h10 : 5'h00;
+  assign _245_ = _052_ ? 5'hxx : _244_;
+  assign _246_ = _051_ ? 5'hxx : _245_;
+  assign _247_ = _050_ ? _246_ : 5'hxx;
+  assign _248_ = _047_ ? 5'hxx : _247_;
+  assign _094_ = _043_ ? 5'hxx : _248_;
+  assign _249_ = _053_ ? 1'h1 : 1'h0;
+  assign _250_ = _052_ ? 1'hx : _249_;
+  assign _251_ = _051_ ? 1'hx : _250_;
+  assign _252_ = _050_ ? _251_ : 1'hx;
+  assign _253_ = _047_ ? 1'hx : _252_;
+  assign _093_ = _043_ ? 1'hx : _253_;
+  assign _254_ = _052_ ? 5'h0f : _094_;
+  assign _255_ = _051_ ? 5'hxx : _254_;
+  assign _256_ = _050_ ? _255_ : 5'hxx;
+  assign _257_ = _047_ ? 5'hxx : _256_;
+  assign _091_ = _043_ ? 5'hxx : _257_;
+  assign _258_ = _052_ ? 1'h1 : _093_;
+  assign _259_ = _051_ ? 1'hx : _258_;
+  assign _260_ = _050_ ? _259_ : 1'hx;
+  assign _261_ = _047_ ? 1'hx : _260_;
+  assign _090_ = _043_ ? 1'hx : _261_;
+  assign _262_ = _051_ ? 5'h0e : _091_;
+  assign _263_ = _050_ ? _262_ : 5'hxx;
+  assign _264_ = _047_ ? 5'hxx : _263_;
+  assign _088_ = _043_ ? 5'hxx : _264_;
+  assign _265_ = _051_ ? 1'h1 : _090_;
+  assign _266_ = _050_ ? _265_ : 1'hx;
+  assign _267_ = _047_ ? 1'hx : _266_;
+  assign _087_ = _043_ ? 1'hx : _267_;
+  assign _268_ = _050_ ? _088_ : 5'h00;
+  assign _269_ = _047_ ? 5'hxx : _268_;
+  assign _085_ = _043_ ? 5'hxx : _269_;
+  assign _270_ = _050_ ? _087_ : 1'h0;
+  assign _271_ = _047_ ? 1'hx : _270_;
+  assign _084_ = _043_ ? 1'hx : _271_;
+  assign _272_ = _050_ ? 1'h1 : 1'h0;
+  assign _273_ = _047_ ? 1'hx : _272_;
+  assign _082_ = _043_ ? 1'hx : _273_;
+  function [4:0] _625_;
+    input [4:0] a;
+    input [24:0] b;
+    input [4:0] s;
+    casez (s) // synopsys parallel_case
+      5'b????1:
+        _625_ = b[4:0];
+      5'b???1?:
+        _625_ = b[9:5];
+      5'b??1??:
+        _625_ = b[14:10];
+      5'b?1???:
+        _625_ = b[19:15];
+      5'b1????:
+        _625_ = b[24:20];
+      default:
+        _625_ = a;
+    endcase
+  endfunction
+  assign _274_ = _625_(5'h00, 25'h032154b, { _279_, _278_, _277_, _276_, _275_ });
+  assign _275_ = instr[31:20] == 12'h605;
+  assign _276_ = instr[31:20] == 12'h604;
+  assign _277_ = instr[31:20] == 12'h602;
+  assign _278_ = instr[31:20] == 12'h601;
+  assign _279_ = instr[31:20] == 12'h600;
+  assign _280_ = _047_ ? _274_ : 5'hxx;
+  assign _081_ = _043_ ? 5'hxx : _280_;
+  function [0:0] _633_;
+    input [0:0] a;
+    input [4:0] b;
+    input [4:0] s;
+    casez (s) // synopsys parallel_case
+      5'b????1:
+        _633_ = b[0:0];
+      5'b???1?:
+        _633_ = b[1:1];
+      5'b??1??:
+        _633_ = b[2:2];
+      5'b?1???:
+        _633_ = b[3:3];
+      5'b1????:
+        _633_ = b[4:4];
+      default:
+        _633_ = a;
+    endcase
+  endfunction
+  assign _281_ = _633_(1'h0, 5'h1f, { _286_, _285_, _284_, _283_, _282_ });
+  assign _282_ = instr[31:20] == 12'h605;
+  assign _283_ = instr[31:20] == 12'h604;
+  assign _284_ = instr[31:20] == 12'h602;
+  assign _285_ = instr[31:20] == 12'h601;
+  assign _286_ = instr[31:20] == 12'h600;
+  assign _287_ = _047_ ? _281_ : 1'hx;
+  assign _080_ = _043_ ? 1'hx : _287_;
+  assign _288_ = _047_ ? _081_ : _085_;
+  assign _077_ = _043_ ? 5'hxx : _288_;
+  assign _289_ = _047_ ? _080_ : _084_;
+  assign _076_ = _043_ ? 1'hx : _289_;
+  assign _290_ = _047_ ? 1'h1 : _082_;
+  assign _078_ = _043_ ? 1'hx : _290_;
+  function [4:0] _647_;
+    input [4:0] a;
+    input [59:0] b;
+    input [11:0] s;
+    casez (s) // synopsys parallel_case
+      12'b???????????1:
+        _647_ = b[4:0];
+      12'b??????????1?:
+        _647_ = b[9:5];
+      12'b?????????1??:
+        _647_ = b[14:10];
+      12'b????????1???:
+        _647_ = b[19:15];
+      12'b???????1????:
+        _647_ = b[24:20];
+      12'b??????1?????:
+        _647_ = b[29:25];
+      12'b?????1??????:
+        _647_ = b[34:30];
+      12'b????1???????:
+        _647_ = b[39:35];
+      12'b???1????????:
+        _647_ = b[44:40];
+      12'b??1?????????:
+        _647_ = b[49:45];
+      12'b?1??????????:
+        _647_ = b[54:50];
+      12'b1???????????:
+        _647_ = b[59:55];
+      default:
+        _647_ = a;
+    endcase
+  endfunction
+  assign _291_ = _647_(5'h00, 60'h0890931dae8ca6c, { _303_, _302_, _301_, _300_, _299_, _298_, _297_, _296_, _295_, _294_, _293_, _292_ });
+  assign _292_ = { instr[31:25], instr[14:12] } == 10'h024;
+  assign _293_ = { instr[31:25], instr[14:12] } == 10'h086;
+  assign _294_ = { instr[31:25], instr[14:12] } == 10'h084;
+  assign _295_ = { instr[31:25], instr[14:12] } == 10'h082;
+  assign _296_ = { instr[31:25], instr[14:12] } == 10'h185;
+  assign _297_ = { instr[31:25], instr[14:12] } == 10'h181;
+  assign _298_ = { instr[31:25], instr[14:12] } == 10'h02f;
+  assign _299_ = { instr[31:25], instr[14:12] } == 10'h02e;
+  assign _300_ = { instr[31:25], instr[14:12] } == 10'h02d;
+  assign _301_ = { instr[31:25], instr[14:12] } == 10'h02c;
+  assign _302_ = { instr[31:25], instr[14:12] } == 10'h104;
+  assign _303_ = { instr[31:25], instr[14:12] } == 10'h106;
+  assign _073_ = _043_ ? _291_ : 5'hxx;
+  assign _304_ = _305_ ? 1'h1 : 1'h0;
+  assign _305_ = { instr[31:25], instr[14:12] } == 10'h024;
+  assign _074_ = _043_ ? _304_ : 1'hx;
+  function [0:0] _664_;
+    input [0:0] a;
+    input [12:0] b;
+    input [12:0] s;
+    casez (s) // synopsys parallel_case
+      13'b????????????1:
+        _664_ = b[0:0];
+      13'b???????????1?:
+        _664_ = b[1:1];
+      13'b??????????1??:
+        _664_ = b[2:2];
+      13'b?????????1???:
+        _664_ = b[3:3];
+      13'b????????1????:
+        _664_ = b[4:4];
+      13'b???????1?????:
+        _664_ = b[5:5];
+      13'b??????1??????:
+        _664_ = b[6:6];
+      13'b?????1???????:
+        _664_ = b[7:7];
+      13'b????1????????:
+        _664_ = b[8:8];
+      13'b???1?????????:
+        _664_ = b[9:9];
+      13'b??1??????????:
+        _664_ = b[10:10];
+      13'b?1???????????:
+        _664_ = b[11:11];
+      13'b1????????????:
+        _664_ = b[12:12];
+      default:
+        _664_ = a;
+    endcase
+  endfunction
+  assign _306_ = _664_(1'h0, { 12'hfff, _044_ }, { _319_, _318_, _317_, _316_, _315_, _314_, _313_, _312_, _311_, _310_, _309_, _308_, _307_ });
+  assign _307_ = { instr[31:25], instr[14:12] } == 10'h024;
+  assign _308_ = { instr[31:25], instr[14:12] } == 10'h086;
+  assign _309_ = { instr[31:25], instr[14:12] } == 10'h084;
+  assign _310_ = { instr[31:25], instr[14:12] } == 10'h082;
+  assign _311_ = { instr[31:25], instr[14:12] } == 10'h185;
+  assign _312_ = { instr[31:25], instr[14:12] } == 10'h181;
+  assign _313_ = { instr[31:25], instr[14:12] } == 10'h02f;
+  assign _314_ = { instr[31:25], instr[14:12] } == 10'h02e;
+  assign _315_ = { instr[31:25], instr[14:12] } == 10'h02d;
+  assign _316_ = { instr[31:25], instr[14:12] } == 10'h02c;
+  assign _317_ = { instr[31:25], instr[14:12] } == 10'h104;
+  assign _318_ = { instr[31:25], instr[14:12] } == 10'h106;
+  assign _319_ = { instr[31:25], instr[14:12] } == 10'h107;
+  assign _072_ = _043_ ? _306_ : 1'hx;
+  assign zb_op = _043_ ? _073_ : _077_;
+  assign zb_unary = _043_ ? _074_ : _078_;
+  assign zb_hit = _043_ ? _072_ : _076_;
+  assign { _069_[100:62], _069_[60:44], _069_[41:33], _069_[31:24], _069_[21], _069_[19:0] } = { ctrl[100:62], instr[11:7], instr[19:15], instr[24:20], ctrl[45:44], instr[13:12], instr[14], ctrl[38:36], instr[14:12], instr[14:12], ctrl[28:24], ctrl[21], instr[31:20], ctrl[7:0] };
+  assign rs2f = instr[24:20];
   assign imm_j = { instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[19:12], instr[20], instr[30:21], 1'h0 };
   assign imm_u = { instr[31:12], 12'h000 };
   assign imm_b = { instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[31], instr[7], instr[30:25], instr[11:8], 1'h0 };
@@ -2557,7 +3656,7 @@ module decoder(instr, ctrl);
   assign f7 = instr[31:25];
   assign f3 = instr[14:12];
   assign opcode = instr[6:0];
-  assign { ctrl[55:41], ctrl[36:34], ctrl[30:28], ctrl[26:24], ctrl[19:8] } = { instr[11:7], instr[19:15], instr[24:20], instr[13:12], instr[14], instr[14:12], instr[14:12], instr[31:20] };
+  assign { ctrl[60:46], ctrl[41:39], ctrl[35:33], ctrl[31:29], ctrl[19:8] } = { instr[11:7], instr[19:15], instr[24:20], instr[13:12], instr[14], instr[14:12], instr[14:12], instr[31:20] };
 endmodule
 
 module mdu(clk, rst, req, a, b, kill, ack, done, result, op);
@@ -2581,14 +3680,14 @@ module mdu(clk, rst, req, a, b, kill, ack, done, result, op);
   wire [31:0] result;
   input [2:0] op;
   wire [2:0] op;
-  wire [5:0] _000_;
-  wire [31:0] _001_;
+  wire _000_;
+  wire _001_;
   wire [31:0] _002_;
-  wire [31:0] _003_;
+  wire _003_;
   wire [31:0] _004_;
   wire [31:0] _005_;
-  wire [31:0] _006_;
-  wire _007_;
+  wire _006_;
+  wire [31:0] _007_;
   wire _008_;
   wire _009_;
   wire _010_;
@@ -2596,327 +3695,259 @@ module mdu(clk, rst, req, a, b, kill, ack, done, result, op);
   wire _012_;
   wire _013_;
   wire _014_;
-  wire _015_;
-  wire _016_;
-  wire _017_;
-  wire _018_;
-  wire _019_;
+  wire [5:0] _015_;
+  wire [31:0] _016_;
+  wire [31:0] _017_;
+  wire [31:0] _018_;
+  wire [31:0] _019_;
   wire [31:0] _020_;
-  wire _021_;
-  wire [31:0] _022_;
+  wire [31:0] _021_;
+  wire [5:0] _022_;
   wire [31:0] _023_;
   wire _024_;
-  wire [31:0] _025_;
-  wire _026_;
-  wire _027_;
-  wire _028_;
-  wire _029_;
+  wire _025_;
+  wire [31:0] _026_;
+  wire [32:0] _027_;
+  wire [31:0] _028_;
+  wire [1:0] _029_;
   wire _030_;
-  wire _031_;
-  wire _032_;
-  wire [1:0] _033_;
+  wire [31:0] _031_;
+  wire [31:0] _032_;
+  wire [31:0] _033_;
   wire _034_;
-  wire [5:0] _035_;
-  wire [31:0] _036_;
+  wire _035_;
+  wire _036_;
   wire _037_;
   wire _038_;
-  wire [63:0] _039_;
-  wire [31:0] _040_;
-  wire [32:0] _041_;
-  wire [31:0] _042_;
-  wire [1:0] _043_;
-  wire _044_;
-  wire _045_;
-  wire [31:0] _046_;
-  wire [31:0] _047_;
-  wire [31:0] _048_;
-  wire _049_;
-  wire _050_;
+  wire _039_;
+  wire _040_;
+  wire _041_;
+  wire _042_;
+  wire _043_;
+  wire [5:0] _044_;
+  wire [5:0] _045_;
+  wire _046_;
+  wire [5:0] _047_;
+  wire _048_;
+  wire [31:0] _049_;
+  wire [31:0] _050_;
   wire _051_;
-  wire _052_;
-  wire _053_;
-  wire _054_;
+  wire [31:0] _052_;
+  wire [31:0] _053_;
+  wire [31:0] _054_;
   wire _055_;
-  wire _056_;
+  wire [31:0] _056_;
   wire _057_;
-  wire _058_;
-  wire _059_;
-  wire _060_;
+  wire [32:0] _058_;
+  wire [32:0] _059_;
+  wire [32:0] _060_;
   wire _061_;
-  wire _062_;
+  wire [32:0] _062_;
   wire _063_;
-  wire _064_;
-  wire _065_;
+  wire [1:0] _064_;
+  wire [1:0] _065_;
   wire _066_;
-  wire [5:0] _067_;
-  wire [5:0] _068_;
-  wire _069_;
-  wire [5:0] _070_;
-  wire [5:0] _071_;
-  wire _072_;
-  wire [31:0] _073_;
-  wire [31:0] _074_;
-  wire [31:0] _075_;
-  wire _076_;
-  wire [31:0] _077_;
-  wire [31:0] _078_;
-  wire [31:0] _079_;
-  wire _080_;
-  wire [31:0] _081_;
-  wire [31:0] _082_;
-  wire _083_;
-  wire [32:0] _084_;
-  wire [32:0] _085_;
-  wire [32:0] _086_;
-  wire _087_;
-  wire [32:0] _088_;
-  wire [32:0] _089_;
-  wire _090_;
-  wire [63:0] _091_;
-  wire [63:0] _092_;
-  wire [63:0] _093_;
-  wire _094_;
-  wire [1:0] _095_;
-  wire [1:0] _096_;
-  wire _097_;
-  wire [1:0] _098_;
-  wire _099_;
-  wire _100_;
-  wire [1:0] _101_;
-  wire [1:0] _102_;
-  wire _103_;
-  wire [32:0] a_ext;
+  wire [1:0] _067_;
+  wire _068_;
+  wire [1:0] _069_;
+  wire _070_;
   wire a_signed;
   wire [31:0] abs_a;
   wire [31:0] abs_b;
-  wire [32:0] b_ext;
   wire b_signed;
   reg [5:0] count_q;
   reg [31:0] divisor_q;
-  wire is_div;
-  wire [31:0] mul_res;
   reg neg_q;
   reg neg_r;
-  wire signed [65:0] prod_full;
-  reg [63:0] prod_q;
   reg [31:0] quo_q;
   reg [32:0] rem_q;
   reg [31:0] res_q;
   wire [32:0] shifted;
   reg [1:0] state;
   wire [32:0] trial;
-  reg want_hi;
   reg want_rem;
-  assign _000_ = count_q - 6'h01;
-  assign _001_ = _002_ + 32'd1;
-  assign _002_ = ~ rem_q[31:0];
-  assign _003_ = neg_r ? _001_ : rem_q[31:0];
-  assign _004_ = _005_ + 32'd1;
-  assign _005_ = ~ quo_q;
-  assign _006_ = neg_q ? _004_ : quo_q;
-  assign mul_res = want_hi ? prod_q[63:32] : prod_q[31:0];
-  assign _007_ = state == 2'h3;
-  assign _008_ = state == 2'h1;
-  assign done = _007_ || _008_;
-  assign _009_ = state == 2'h1;
-  assign result = _009_ ? mul_res : res_q;
-  assign _010_ = op == 3'h6;
-  assign _011_ = op == 3'h1;
-  assign _012_ = op == 3'h2;
-  assign _013_ = op == 3'h4;
-  assign _014_ = _015_ || _013_;
-  assign a_signed = _014_ || _010_;
-  assign _015_ = _011_ || _012_;
-  assign _016_ = op == 3'h1;
-  assign _017_ = op == 3'h4;
-  assign _018_ = op == 3'h6;
-  assign _019_ = _016_ || _017_;
-  assign b_signed = _019_ || _018_;
-  assign a_ext[32] = a_signed & a[31];
-  assign b_ext[32] = b_signed & b[31];
-  assign prod_full = $signed({ a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a }) * $signed({ b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b });
+  assign _000_ = op == 3'h4;
+  assign _001_ = op == 3'h6;
+  assign a_signed = _000_ || _001_;
   assign trial = { rem_q[31:0], quo_q[31] } - { 1'h0, divisor_q };
-  assign _020_ = _022_ + 32'd1;
-  assign _021_ = a_signed && a[31];
-  assign _022_ = ~ a;
-  assign abs_a = _021_ ? _020_ : a;
-  assign _023_ = _025_ + 32'd1;
-  assign _024_ = b_signed && b[31];
-  assign _025_ = ~ b;
-  assign abs_b = _024_ ? _023_ : b;
-  assign _026_ = rst || kill;
-  assign _027_ = | op;
-  assign _028_ = a_signed && _030_;
-  assign _029_ = _028_ && _031_;
-  assign _030_ = a[31] != b[31];
-  assign _031_ = | b;
-  assign _032_ = a_signed && a[31];
-  assign _033_ = ack ? 2'h0 : 2'h3;
-  assign _034_ = | count_q;
+  assign _002_ = _004_ + 32'd1;
+  assign _003_ = a_signed && a[31];
+  assign _004_ = ~ a;
+  assign abs_a = _003_ ? _002_ : a;
+  assign _005_ = _007_ + 32'd1;
+  assign _006_ = a_signed && b[31];
+  assign _007_ = ~ b;
+  assign abs_b = _006_ ? _005_ : b;
+  assign _008_ = rst || kill;
+  assign _009_ = a_signed && _011_;
+  assign _010_ = _009_ && _012_;
+  assign _011_ = a[31] != b[31];
+  assign _012_ = | b;
+  assign _013_ = a_signed && a[31];
+  assign _014_ = | count_q;
+  assign _015_ = count_q - 6'h01;
+  assign _016_ = _017_ + 32'd1;
+  assign _017_ = ~ rem_q[31:0];
+  assign _018_ = neg_r ? _016_ : rem_q[31:0];
+  assign _019_ = _020_ + 32'd1;
+  assign _020_ = ~ quo_q;
+  assign _021_ = neg_q ? _019_ : quo_q;
+  assign done = state == 2'h2;
   always @(posedge clk)
-    state <= _043_;
+    state <= _029_;
   always @(posedge clk)
-    prod_q <= _039_;
+    rem_q <= _027_;
   always @(posedge clk)
-    rem_q <= _041_;
+    quo_q <= _026_;
   always @(posedge clk)
-    quo_q <= _040_;
+    divisor_q <= _023_;
   always @(posedge clk)
-    divisor_q <= _036_;
+    count_q <= _022_;
   always @(posedge clk)
-    count_q <= _035_;
+    neg_q <= _024_;
   always @(posedge clk)
-    neg_q <= _037_;
+    neg_r <= _025_;
   always @(posedge clk)
-    neg_r <= _038_;
+    want_rem <= _030_;
   always @(posedge clk)
-    want_rem <= _045_;
-  always @(posedge clk)
-    want_hi <= _044_;
-  always @(posedge clk)
-    res_q <= _042_;
-  assign _046_ = want_rem ? _003_ : _006_;
-  assign _047_ = _034_ ? res_q : _046_;
-  function [31:0] _163_;
-    input [31:0] a;
-    input [63:0] b;
-    input [1:0] s;
-    casez (s) // synopsys parallel_case
-      2'b?1:
-        _163_ = b[31:0];
-      2'b1?:
-        _163_ = b[63:32];
-      default:
-        _163_ = a;
-    endcase
-  endfunction
-  assign _048_ = _163_(res_q, { mul_res, _047_ }, { _050_, _049_ });
-  assign _049_ = state == 2'h2;
-  assign _050_ = state == 2'h1;
-  assign _042_ = _026_ ? res_q : _048_;
-  assign _051_ = op[2] ? want_hi : _027_;
-  assign _052_ = req ? _051_ : want_hi;
-  assign _053_ = _054_ ? _052_ : want_hi;
-  assign _054_ = ! state;
-  assign _044_ = _026_ ? want_hi : _053_;
-  assign _055_ = op[2] ? op[1] : want_rem;
-  assign _056_ = req ? _055_ : want_rem;
-  assign _057_ = _058_ ? _056_ : want_rem;
-  assign _058_ = ! state;
-  assign _045_ = _026_ ? want_rem : _057_;
-  assign _059_ = op[2] ? _032_ : neg_r;
-  assign _060_ = req ? _059_ : neg_r;
-  assign _061_ = _062_ ? _060_ : neg_r;
-  assign _062_ = ! state;
-  assign _038_ = _026_ ? neg_r : _061_;
-  assign _063_ = op[2] ? _029_ : neg_q;
-  assign _064_ = req ? _063_ : neg_q;
-  assign _065_ = _066_ ? _064_ : neg_q;
-  assign _066_ = ! state;
-  assign _037_ = _026_ ? neg_q : _065_;
-  assign _067_ = _034_ ? _000_ : count_q;
-  function [5:0] _188_;
+    res_q <= _028_;
+  assign _031_ = want_rem ? _018_ : _021_;
+  assign _032_ = _014_ ? res_q : _031_;
+  assign _033_ = _034_ ? _032_ : res_q;
+  assign _034_ = state == 2'h1;
+  assign _028_ = _008_ ? res_q : _033_;
+  assign _035_ = req ? op[1] : want_rem;
+  assign _036_ = _037_ ? _035_ : want_rem;
+  assign _037_ = ! state;
+  assign _030_ = _008_ ? want_rem : _036_;
+  assign _038_ = req ? _013_ : neg_r;
+  assign _039_ = _040_ ? _038_ : neg_r;
+  assign _040_ = ! state;
+  assign _025_ = _008_ ? neg_r : _039_;
+  assign _041_ = req ? _010_ : neg_q;
+  assign _042_ = _043_ ? _041_ : neg_q;
+  assign _043_ = ! state;
+  assign _024_ = _008_ ? neg_q : _042_;
+  assign _044_ = _014_ ? _015_ : count_q;
+  function [5:0] _125_;
     input [5:0] a;
     input [11:0] b;
     input [1:0] s;
     casez (s) // synopsys parallel_case
       2'b?1:
-        _188_ = b[5:0];
+        _125_ = b[5:0];
       2'b1?:
-        _188_ = b[11:6];
+        _125_ = b[11:6];
       default:
-        _188_ = a;
+        _125_ = a;
     endcase
   endfunction
-  assign _068_ = _188_(count_q, { _071_, _067_ }, { _072_, _069_ });
-  assign _069_ = state == 2'h2;
-  assign _070_ = op[2] ? 6'h20 : count_q;
-  assign _071_ = req ? _070_ : count_q;
-  assign _072_ = ! state;
-  assign _035_ = _026_ ? count_q : _068_;
-  assign _073_ = op[2] ? abs_b : divisor_q;
-  assign _074_ = req ? _073_ : divisor_q;
-  assign _075_ = _076_ ? _074_ : divisor_q;
-  assign _076_ = ! state;
-  assign _036_ = _026_ ? divisor_q : _075_;
-  assign _077_ = trial[32] ? { quo_q[30:0], 1'h0 } : { quo_q[30:0], 1'h1 };
-  assign _078_ = _034_ ? _077_ : quo_q;
-  function [31:0] _201_;
+  assign _045_ = _125_(count_q, { _047_, _044_ }, { _048_, _046_ });
+  assign _046_ = state == 2'h1;
+  assign _047_ = req ? 6'h20 : count_q;
+  assign _048_ = ! state;
+  assign _022_ = _008_ ? count_q : _045_;
+  assign _049_ = req ? abs_b : divisor_q;
+  assign _050_ = _051_ ? _049_ : divisor_q;
+  assign _051_ = ! state;
+  assign _023_ = _008_ ? divisor_q : _050_;
+  assign _052_ = trial[32] ? { quo_q[30:0], 1'h0 } : { quo_q[30:0], 1'h1 };
+  assign _053_ = _014_ ? _052_ : quo_q;
+  function [31:0] _136_;
     input [31:0] a;
     input [63:0] b;
     input [1:0] s;
     casez (s) // synopsys parallel_case
       2'b?1:
-        _201_ = b[31:0];
+        _136_ = b[31:0];
       2'b1?:
-        _201_ = b[63:32];
+        _136_ = b[63:32];
       default:
-        _201_ = a;
+        _136_ = a;
     endcase
   endfunction
-  assign _079_ = _201_(quo_q, { _082_, _078_ }, { _083_, _080_ });
-  assign _080_ = state == 2'h2;
-  assign _081_ = op[2] ? abs_a : quo_q;
-  assign _082_ = req ? _081_ : quo_q;
-  assign _083_ = ! state;
-  assign _040_ = _026_ ? quo_q : _079_;
-  assign _084_ = trial[32] ? { rem_q[31:0], quo_q[31] } : trial;
-  assign _085_ = _034_ ? _084_ : rem_q;
-  function [32:0] _209_;
+  assign _054_ = _136_(quo_q, { _056_, _053_ }, { _057_, _055_ });
+  assign _055_ = state == 2'h1;
+  assign _056_ = req ? abs_a : quo_q;
+  assign _057_ = ! state;
+  assign _026_ = _008_ ? quo_q : _054_;
+  assign _058_ = trial[32] ? { rem_q[31:0], quo_q[31] } : trial;
+  assign _059_ = _014_ ? _058_ : rem_q;
+  function [32:0] _143_;
     input [32:0] a;
     input [65:0] b;
     input [1:0] s;
     casez (s) // synopsys parallel_case
       2'b?1:
-        _209_ = b[32:0];
+        _143_ = b[32:0];
       2'b1?:
-        _209_ = b[65:33];
+        _143_ = b[65:33];
       default:
-        _209_ = a;
+        _143_ = a;
     endcase
   endfunction
-  assign _086_ = _209_(rem_q, { _089_, _085_ }, { _090_, _087_ });
-  assign _087_ = state == 2'h2;
-  assign _088_ = op[2] ? 33'h000000000 : rem_q;
-  assign _089_ = req ? _088_ : rem_q;
-  assign _090_ = ! state;
-  assign _041_ = _026_ ? rem_q : _086_;
-  assign _091_ = op[2] ? prod_q : prod_full[63:0];
-  assign _092_ = req ? _091_ : prod_q;
-  assign _093_ = _094_ ? _092_ : prod_q;
-  assign _094_ = ! state;
-  assign _039_ = _026_ ? prod_q : _093_;
-  assign _095_ = ack ? 2'h0 : state;
-  function [1:0] _221_;
+  assign _060_ = _143_(rem_q, { _062_, _059_ }, { _063_, _061_ });
+  assign _061_ = state == 2'h1;
+  assign _062_ = req ? 33'h000000000 : rem_q;
+  assign _063_ = ! state;
+  assign _027_ = _008_ ? rem_q : _060_;
+  assign _064_ = ack ? 2'h0 : state;
+  function [1:0] _149_;
     input [1:0] a;
-    input [7:0] b;
-    input [3:0] s;
+    input [5:0] b;
+    input [2:0] s;
     casez (s) // synopsys parallel_case
-      4'b???1:
-        _221_ = b[1:0];
-      4'b??1?:
-        _221_ = b[3:2];
-      4'b?1??:
-        _221_ = b[5:4];
-      4'b1???:
-        _221_ = b[7:6];
+      3'b??1:
+        _149_ = b[1:0];
+      3'b?1?:
+        _149_ = b[3:2];
+      3'b1??:
+        _149_ = b[5:4];
       default:
-        _221_ = a;
+        _149_ = a;
     endcase
   endfunction
-  assign _096_ = _221_(state, { _102_, _033_, _098_, _095_ }, { _103_, _100_, _099_, _097_ });
-  assign _097_ = state == 2'h3;
-  assign _098_ = _034_ ? state : 2'h3;
-  assign _099_ = state == 2'h2;
-  assign _100_ = state == 2'h1;
-  assign _101_ = op[2] ? 2'h2 : 2'h1;
-  assign _102_ = req ? _101_ : state;
-  assign _103_ = ! state;
-  assign _043_ = _026_ ? 2'h0 : _096_;
+  assign _065_ = _149_(2'h0, { _069_, _067_, _064_ }, { _070_, _068_, _066_ });
+  assign _066_ = state == 2'h2;
+  assign _067_ = _014_ ? state : 2'h2;
+  assign _068_ = state == 2'h1;
+  assign _069_ = req ? 2'h1 : state;
+  assign _070_ = ! state;
+  assign _029_ = _008_ ? 2'h0 : _065_;
   assign shifted = { rem_q[31:0], quo_q[31] };
+  assign b_signed = a_signed;
+  assign result = res_q;
+endmodule
+
+module mul(a, b, product, want_hi, op);
+  input [31:0] a;
+  wire [31:0] a;
+  input [31:0] b;
+  wire [31:0] b;
+  output [63:0] product;
+  wire [63:0] product;
+  output want_hi;
+  wire want_hi;
+  input [2:0] op;
+  wire [2:0] op;
+  wire _0_;
+  wire _1_;
+  wire [32:0] a_ext;
+  wire a_signed;
+  wire [32:0] b_ext;
+  wire b_signed;
+  wire signed [65:0] p;
+  assign _0_ = op == 3'h1;
+  assign _1_ = op == 3'h2;
+  assign a_signed = _0_ || _1_;
+  assign b_signed = op == 3'h1;
+  assign a_ext[32] = a_signed & a[31];
+  assign b_ext[32] = b_signed & b[31];
+  assign p = $signed({ a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a_ext[32], a }) * $signed({ b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b_ext[32], b });
+  assign want_hi = | op;
   assign b_ext[31:0] = b;
   assign a_ext[31:0] = a;
-  assign is_div = op[2];
+  assign product = p[63:0];
 endmodule
 
 module regfile(clk, ra1, ra2, rd1, rd2, we, wa, wd);
