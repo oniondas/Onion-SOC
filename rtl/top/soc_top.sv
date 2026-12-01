@@ -8,7 +8,9 @@
 //            ┌──────┴─────────────────────────┴───────┐   M2 (AXI4)
 //            │        axil_xbar (RR arbiter + decoder) │◄──── DMA
 //            └─┬────┬────┬────┬────┬────┬────┬────┬───┘
-//             ROM SRAM UART GPIO TMR  SPI INTC ACC SIM  I2C PWM WDT DMA-regs
+//             ROM SRAM UART GPIO TMR  SPI INTC ACC SIM  I2C PWM WDT DMA-regs SPM
+// v2.1: SPM = 8 KB uncached scratchpad at 0x2001_0000 (see docs/v2/dma.md):
+// DMA/accelerator buffers that need no cache maintenance.
 //
 // Single clock domain. The external active-low reset is synchronised
 // (assert asynchronously-safe via 2 flops, de-assert synchronously) and then
@@ -87,7 +89,7 @@ module soc_top #(
   );
 
   localparam int NM = 4;
-  localparam int NS = 13;
+  localparam int NS = 14;
   // master 0 = D-cache, master 1 = I-cache, master 2 = DMA, master 3 = debug SBA
   logic [NM-1:0]    m_awvalid, m_awready, m_wvalid, m_wready, m_bvalid, m_bready;
   logic [NM-1:0]    m_arvalid, m_arready, m_rvalid, m_rready;
@@ -135,6 +137,7 @@ module soc_top #(
 
   // ------------------------------------------------------------ interconnect
   localparam logic [NS*32-1:0] SLV_BASE = {
+    32'h2001_0000,   // 13 scratchpad 8 KB (uncached)
     32'h2000_9000,   // 12 dma registers
     32'h2000_8000,   // 11 wdt
     32'h2000_7000,   // 10 pwm
@@ -150,6 +153,7 @@ module soc_top #(
     32'h0000_0000    // 0 rom
   };
   localparam logic [NS*32-1:0] SLV_MASK = {
+    32'hFFFF_E000,   // scratchpad 8 KB
     {11{32'hFFFF_F000}},
     32'hFFFF_0000,   // sram 64 KB
     32'hFFFF_F000    // rom 4 KB
@@ -207,6 +211,7 @@ module soc_top #(
 
   bootrom #(.INIT_FILE(BOOTROM_FILE)) u_rom (.clk, `SLV(0));
   sram    u_sram  (.clk, `SLV(1));
+  sram #(.BYTES(8192), .PRELOAD(0)) u_spm (.clk, `SLV(13));
   uart    u_uart  (.clk, .rst, `SLV(2), .irq(irq_uart), .rx_i(uart_rx_i), .tx_o(uart_tx_o));
   gpio    u_gpio  (.clk, .rst, `SLV(3), .irq(irq_gpio), .gpio_i, .gpio_o, .gpio_oe);
   timer   u_timer (.clk, .rst, `SLV(4), .mtip(irq_mtip), .msip(irq_msip), .mtime);

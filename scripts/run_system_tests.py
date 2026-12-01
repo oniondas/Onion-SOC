@@ -51,8 +51,9 @@ pwm_ok = bool(pw) and pw.group(2, 3, 5, 6, 8, 9, 10) == ("27", "27", "67", "67",
 i2c_ok = "i2c eeprom: 8 bytes written, 8 bytes read" in p.stdout
 v2ok = p.returncode == 0 and "V2 PERIPHERALS PASSED" in p.stdout and pwm_ok and i2c_ok
 fir = re.search(r"FIR speed-up: (\S+)x end-to-end with DMA", p.stdout)
+fir21 = re.search(r"FIR speed-up v2.1: (\S+)x", p.stdout)
 results["v2 peripherals"] = ("PASS" if v2ok else "FAIL") + \
-    f" (WDT x2 resets, I2C EEPROM, PWM pins {'ok' if pwm_ok else 'BAD'}, DMA; FIR {fir.group(1) if fir else '?'}x with DMA)"
+    f" (WDT x2 resets, I2C EEPROM, PWM pins {'ok' if pwm_ok else 'BAD'}, DMA; FIR {fir.group(1) if fir else '?'}x with DMA, {fir21.group(1) if fir21 else '?'}x scratchpad+packed)"
 ok_all &= v2ok
 
 # JTAG debug: OpenOCD-style bit-banging of the TAP/DTM/DM against the running SoC

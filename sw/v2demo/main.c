@@ -255,6 +255,68 @@ int main(void) {
     check("CPU-copy FIR bit-exact", ok_cpu);
     check("DMA-fed FIR bit-exact", ok_dma);
 
+    // v2.1: where the operands live, and how they cross the bus
+    //   A  SRAM (cached)  + flush, one int16 per bus word      (= the run above)
+    //   B  SRAM (cached)  + flush, PACK: two int16 per word
+    //   C  scratchpad (uncached), one int16 per word: no cache maintenance
+    //   D  scratchpad (uncached), PACK
+    // The CPU writes the samples just before the timer starts, as for the software
+    // baseline (which reads them from cached SRAM): in A/B they are then dirty in
+    // the D-cache, so the flush must write them back.
+    printf("\n-- FIR via DMA: operand placement x bus format (v2.1) --\n");
+    int16_t *xs_spm = (int16_t *)SPM_BASE, *ws_spm = (int16_t *)(SPM_BASE + 0x200);
+    int16_t *y_spm = (int16_t *)(SPM_BASE + 0x400);
+    for (int i = 0; i < N_X; i++) xs_spm[i] = xs[i];
+    for (int k = 0; k < TAPS; k++) ws_spm[k] = ws[k];
+    static const char *vname[4] = {"A SRAM+flush, 1/word", "B SRAM+flush, packed", "C scratchpad, 1/word", "D scratchpad, packed"};
+    uint32_t best = 0;
+    for (int v = 0; v < 4; v++) {
+        int spm = v >= 2, pk = v & 1;
+        const int16_t *xsrc = spm ? xs_spm : xs, *wsrc = spm ? ws_spm : ws;
+        int16_t *ydst = spm ? y_spm : y_dma;
+        for (int n = 0; n < N_Y; n++) ydst[n] = 0;
+        if (!spm) fence_i();                         // y_dma zeroed through the cache: write it back
+        uint32_t pc = pk ? ACC_CTRL_PACK : 0;
+        ACC_CTRL = pc | ACC_CTRL_FIR;                // PACK selects the bus view of the buffers
+        // the producer has just written the samples (untimed, as for software):
+        // in SRAM they are now dirty in the D-cache, in the scratchpad they are not cached
+        if (spm) { for (int i = 0; i < N_X; i++) xs_spm[i] = xs[i]; for (int k = 0; k < TAPS; k++) ws_spm[k] = ws[k]; }
+        else     { for (int i = 0; i < N_X; i++) ((volatile int16_t *)xs)[i] = xs[i]; for (int k = 0; k < TAPS; k++) ((volatile int16_t *)ws)[k] = ws[k]; }
+        c0 = read_mcycle();
+        if (!spm) fence_i();
+        uint32_t u1 = read_mcycle();
+        if (pk) {
+            dma_go(0, xsrc, (void *)(ACC_BASE + 0x800), N_X / 2, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
+            dma_go(1, wsrc, (void *)(ACC_BASE + 0x400), TAPS / 2, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
+        } else {
+            dma_go(0, xsrc, (void *)(ACC_BASE + 0x800), N_X, DMA_SSIZE(1) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_SEXT);
+            dma_go(1, wsrc, (void *)(ACC_BASE + 0x400), TAPS, DMA_SSIZE(1) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_SEXT);
+        }
+        ACC_LEN = N_Y; ACC_TAPS = TAPS; ACC_SHIFT = SHIFT;
+        dma_wait(0); dma_wait(1);
+        uint32_t u2 = read_mcycle();
+        ACC_CTRL = pc | ACC_CTRL_START | ACC_CTRL_FIR;
+        while (!(ACC_STATUS & ACC_ST_DONE)) { }
+        uint32_t u3 = read_mcycle();
+        if (pk) dma_go(0, (void *)(ACC_BASE + 0xC00), ydst, N_Y / 2, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
+        else    dma_go(0, (void *)(ACC_BASE + 0xC00), ydst, N_Y, DMA_SSIZE(2) | DMA_DSIZE(1) | DMA_SINC | DMA_DINC);
+        dma_wait(0);
+        if (pk && (N_Y & 1)) ydst[N_Y - 1] = (int16_t)(REG32(ACC_BASE + 0xC00 + 2 * (N_Y - 1)) & 0xFFFF);
+        uint32_t u4 = read_mcycle();
+        if (!spm) fence_i();                         // drop stale cached copies of y_dma
+        uint32_t c = read_mcycle() - c0;
+        ACC_STATUS = ACC_ST_DONE;
+        DMA_STATUS(0) = DMA_ST_DONE; DMA_STATUS(1) = DMA_ST_DONE;
+        ACC_CTRL = 0;
+        int okv = 1;
+        for (int n = 0; n < N_Y; n++) okv &= ydst[n] == y_sw[n];
+        printf("  %s: %u cycles = %u.%02ux  (flush %u, in %u, engine %u, out %u, flush %u) %s\n", vname[v], c,
+               c_sw / c, (c_sw % c) * 100 / c, u1 - c0, u2 - u1, u3 - u2, u4 - u3, c0 + c - u4, okv ? "bit-exact" : "WRONG");
+        check(vname[v], okv);
+        if (v == 3) best = c;
+    }
+    printf("  FIR speed-up v2.1: %u.%02ux end-to-end (scratchpad + packed DMA)\n", c_sw / best, (c_sw % best) * 100 / best);
+
     printf("\n-- DMA bus error --\n");
     dma_go(0, (void *)0x30000000u, dst_dma, 4, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
     dma_wait(0);

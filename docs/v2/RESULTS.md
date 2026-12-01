@@ -35,7 +35,8 @@ Block areas, same method (`syn/area_periph.sh`, Sky130 HD tt, synthesis only):
 | I2C | 523 | 4 367 | 99 | |
 | PWM (4 ch) | 1 821 | 14 247 | 297 | |
 | WDT | 1 019 | 8 078 | 172 | |
-| **DMA (2 ch)** | 8 791 | **79 788** | 1 510 | **38 % of the core.** The 16-element block buffer (64 B read + 64 B write + strobes) is in flops |
+| DMA (2 ch), v2 | 8 791 | 79 788 | 1 510 | 38 % of the core: 64 B read + 64 B write buffer + strobes in flops |
+| **DMA (2 ch), v2.1** | 5 184 | **55 047** | 929 | write beats computed from the read buffer; same cycles (BLK 8 option: 37 966) |
 | JTAG DTM | 597 | 6 155 | 151 | |
 | Debug Module | 1 142 | 8 753 | 164 | |
 | UART (v1, for scale) | 1 389 | 16 487 | 411 | |
@@ -45,7 +46,7 @@ Measured block results:
 
 | Block | Result |
 |---|---|
-| FIR on the accelerator | software 56 655 cycles; CPU copies 9.55×; DMA **18.6×**. The roadmap target (≥ 30×) is **not met**: the D-cache flush before DMA dominates |
+| FIR on the accelerator | software 56 647 cycles; CPU copies 9.55×; DMA via cached SRAM 18.6× (v2). **v2.1: 32.5×** with the samples in the 8 KB uncached scratchpad and the accelerator's packed view (target ≥ 30× met; via cached SRAM + packed: 26.8×). See dma.md |
 | WFI while the DMA runs | core clocked 251 of 1 354 cycles |
 | DMA vs a cache-hot CPU memcpy | **no faster** (1 268 + 2 283 flush cycles vs 1 298). DMA helps by offloading the CPU and with uncached targets |
 | PWM pins | duty and dead time exact (27/67 clk pulses, 3 clk gap, 0 overlap) |

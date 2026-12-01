@@ -1,7 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796127914" />
-    <testcase name="random_jobs" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="33" time="2.329029083251953" sim_time_ns="360330.001" ratio_time="154712.53819504997" />
-    <testcase name="readback_and_regs" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="69" time="0.007436037063598633" sim_time_ns="1140.0009999999893" ratio_time="153307.6005740471" />
+    <property name="random_seed" value="1796130460" />
+    <testcase name="random_jobs" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="33" time="2.534433603286743" sim_time_ns="360330.001" ratio_time="142173.7782093448" />
+    <testcase name="readback_and_regs" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="69" time="0.007574319839477539" sim_time_ns="1140.0009999999893" ratio_time="150508.69571922172" />
+    <testcase name="packed_view" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="88" time="0.5365736484527588" sim_time_ns="75460.00100000005" ratio_time="140633.07286444897" />
   </testsuite>
 </testsuites>

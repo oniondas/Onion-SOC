@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796127776" />
-    <testcase name="two_masters" classname="test_xbar" file="/usr/local/lib/python3.13/site-packages/cocotb/decorators.py" lineno="162" time="1.2739734649658203" sim_time_ns="132681.001" ratio_time="104147.38191078392" />
+    <property name="random_seed" value="1796130281" />
+    <testcase name="two_masters" classname="test_xbar" file="/usr/local/lib/python3.13/site-packages/cocotb/decorators.py" lineno="162" time="1.318202018737793" sim_time_ns="132681.001" ratio_time="100653.01001969707" />
   </testsuite>
 </testsuites>

@@ -83,3 +83,45 @@ async def readback_and_regs(dut):
     assert await bus.read(LEN) == 100 and await bus.read(TAPS) == 9 and await bus.read(SHIFT) == 3
     assert await bus.read(CTRL) == 0xA
     assert await bus.read(0x1C) == 0
+
+
+@cocotb.test()
+async def packed_view(dut):
+    """CTRL[4] PACK: word i of a buffer window = {e[2i+1], e[2i]}. Load X/W packed,
+    run FIR jobs (odd and even lengths), read Y packed and unpacked, and check
+    the packed and unpacked views of X/W agree."""
+    await start(dut)
+    bus = RegBus(dut)
+    rng = random.Random(202)
+    for job in range(6):
+        x = [rng.randint(-32768, 32767) for _ in range(256)]
+        w = [rng.randint(-32768, 32767) for _ in range(256)]
+        await bus.write(CTRL, 0x10)                      # PACK, no start
+        for i in range(128):
+            await bus.write(XB + 4 * i, (x[2 * i] & 0xFFFF) | (x[2 * i + 1] & 0xFFFF) << 16)
+            await bus.write(WB + 4 * i, (w[2 * i] & 0xFFFF) | (w[2 * i + 1] & 0xFFFF) << 16)
+        for i in range(0, 128, 13):
+            v = await bus.read(XB + 4 * i)
+            assert (am.s16(v), am.s16(v >> 16)) == (x[2 * i], x[2 * i + 1]), f"packed X read {i}"
+        taps = rng.randint(1, 32)
+        n = rng.randint(1, 256 - taps + 1)
+        s = rng.choice([0, 7, 15])
+        await bus.write(LEN, n)
+        await bus.write(TAPS, taps)
+        await bus.write(SHIFT, s)
+        await bus.write(CTRL, 0x13)                      # PACK | FIR | START
+        while not (await bus.read(STAT)) & 2:
+            pass
+        exp = am.fir(x, w, n, taps, s, False)
+        for i in range((n + 1) // 2):
+            v = await bus.read(YB + 4 * i)
+            assert am.s16(v) == exp[2 * i], f"job {job} packed y[{2*i}]"
+            if 2 * i + 1 < n:
+                assert am.s16(v >> 16) == exp[2 * i + 1], f"job {job} packed y[{2*i+1}]"
+        await bus.write(STAT, 2)
+        await bus.write(CTRL, 0x2)                       # unpacked view of the same data
+        for i in range(0, n, 7):
+            assert am.s16(await bus.read(YB + 4 * i)) == exp[i]
+        for i in range(0, 256, 11):
+            assert am.s16(await bus.read(XB + 4 * i)) == x[i]
+            assert am.s16(await bus.read(WB + 4 * i)) == w[i]

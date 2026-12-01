@@ -37,6 +37,18 @@ e_b = start + ((b − start) mod 4),   bank address = e_b >> 2,   lane = (b − 
 ```
 W is always read from aligned starts (`k` steps by 4), so lane *l* = bank *l*.
 
+### v2.1: packed bus view (CTRL[4] PACK)
+With PACK = 1, word i of the WBUF/XBUF/YBUF windows is the element pair `{e[2i+1], e[2i]}`
+(i < 128), the layout of an `int16_t[]` in memory. Moving N samples then takes N/2 bus
+beats instead of N, and a DMA copies them word for word.
+
+Why it is free in the datapath: 2i is even, so elements 2i and 2i+1 sit in banks `2i mod 4`
+and `2i mod 4 + 1`, which are always in the same row. A packed write is therefore two bank
+writes in one cycle. Y was one 256 × 16 RAM; it is now an even bank and an odd bank of
+128 × 16 each, so a packed read returns both halves at once. PACK changes only the bus
+view; the engine is unchanged. This is tested in `test_accel.py::packed_view`, and the
+system FIR goes from 26.6× to 32.5× with it (docs/v2/dma.md).
+
 ## 4. Throughput / latency
 
 ```

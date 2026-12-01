@@ -23,6 +23,15 @@
 //   P2 acc    : acc += p0+p1+p2+p3 ; on last step of an output: round/sat/write
 // Throughput: FIR = LEN·⌈T/4⌉ cycles, DOT = ⌈LEN/4⌉ cycles, + 2 cycles pipeline fill
 // (CYCLES register = steps + 2, checked against model/accel_model.py).
+//
+// v2.1 packed bus view (CTRL[4] PACK): the buffers hold one int16 per 32-bit
+// word, so moving N samples costs N bus beats. With PACK = 1, word i of the
+// WBUF/XBUF/YBUF windows is the element pair {e[2i+1], e[2i]} (i < 128), the
+// layout of a packed int16 array in memory: N samples cost N/2 beats and the
+// DMA can copy them word for word. It costs nothing in the datapath: elements
+// 2i and 2i+1 are always in banks (2i mod 4) and (2i mod 4)+1 of the same row,
+// so a packed write is two bank writes in one cycle; Y is split into an even
+// and an odd bank (128 × 16 each) for the same reason.
 // =============================================================================
 module mac_accel (
   input  logic        clk,
@@ -36,7 +45,7 @@ module mac_accel (
   output logic        irq
 );
   // ------------------------------------------------------------ registers
-  logic       mode_q, irq_en_q, relu_q, busy_q, done_q;
+  logic       mode_q, irq_en_q, relu_q, pack_q, busy_q, done_q;
   logic [8:0] len_q, taps_q;
   logic [4:0] shift_q;
   logic [31:0] result_q, cycles_q;
@@ -54,31 +63,48 @@ module mac_accel (
   logic [5:0]  xa [4], wa [4];
   logic [15:0] xq [4], wq [4];
   logic [15:0] yq;
-  logic [7:0]  y_raddr, y_waddr;
+  logic [7:0]  y_waddr;
   logic        y_we;
   logic [15:0] y_wdata;
 
   // engine-side read addresses (when busy) else bus-side
   logic [5:0]  ex_addr [4], ew_addr [4];
 
+  // bus-side element addressing: unpacked word i = element i; packed word i =
+  // elements 2i (low half) and 2i+1 (high half), same bank row
+  logic [5:0]  brow;           // bank row of the access
+  logic [3:0]  bmask;          // banks written
+  assign brow  = pack_q ? bidx[6:1] : bidx[7:2];
+  always_comb begin
+    bmask = '0;
+    if (pack_q) begin bmask[{bidx[0], 1'b0}] = 1'b1; bmask[{bidx[0], 1'b1}] = 1'b1; end
+    else        bmask[bidx[1:0]] = 1'b1;
+  end
   for (genvar b = 0; b < 4; b++) begin : g_bank
     logic bus_wx, bus_ww;
-    assign bus_wx = wr && region == 2'd2 && bidx[1:0] == 2'(b) && !busy_q;
-    assign bus_ww = wr && region == 2'd1 && bidx[1:0] == 2'(b) && !busy_q;
-    assign xa[b]  = busy_q ? ex_addr[b] : bidx[7:2];
-    assign wa[b]  = busy_q ? ew_addr[b] : bidx[7:2];
+    logic [15:0] bwd;
+    assign bwd    = (pack_q && b[0]) ? reg_wdata[31:16] : reg_wdata[15:0];
+    assign bus_wx = wr && region == 2'd2 && bmask[b] && !busy_q;
+    assign bus_ww = wr && region == 2'd1 && bmask[b] && !busy_q;
+    assign xa[b]  = busy_q ? ex_addr[b] : brow;
+    assign wa[b]  = busy_q ? ew_addr[b] : brow;
     sdp_ram #(.WIDTH(16), .DEPTH(64)) u_x (
       .clk, .raddr(xa[b]), .rdata(xq[b]),
-      .we(bus_wx), .wbe(1'b1), .waddr(bidx[7:2]), .wdata(reg_wdata[15:0]));
+      .we(bus_wx), .wbe(1'b1), .waddr(brow), .wdata(bwd));
     sdp_ram #(.WIDTH(16), .DEPTH(64)) u_w (
       .clk, .raddr(wa[b]), .rdata(wq[b]),
-      .we(bus_ww), .wbe(1'b1), .waddr(bidx[7:2]), .wdata(reg_wdata[15:0]));
+      .we(bus_ww), .wbe(1'b1), .waddr(brow), .wdata(bwd));
   end
 
-  assign y_raddr = bidx;
-  sdp_ram #(.WIDTH(16), .DEPTH(256)) u_y (
-    .clk, .raddr(y_raddr), .rdata(yq),
-    .we(y_we), .wbe(1'b1), .waddr(y_waddr), .wdata(y_wdata));
+  // Y: even and odd bank, 128 × 16 each
+  logic [15:0] yq_b [2];
+  logic [6:0]  y_row;
+  assign y_row   = pack_q ? bidx[6:0] : bidx[7:1];
+  for (genvar b = 0; b < 2; b++) begin : g_ybank
+    sdp_ram #(.WIDTH(16), .DEPTH(128)) u_y (
+      .clk, .raddr(y_row), .rdata(yq_b[b]),
+      .we(y_we && y_waddr[0] == 1'(b)), .wbe(1'b1), .waddr(y_waddr[7:1]), .wdata(y_wdata));
+  end
 
   // ------------------------------------------------------------ P0: issue
   logic [8:0] n_q;          // output index (FIR) — 0 in DOT mode
@@ -158,7 +184,7 @@ module mac_accel (
 
   always_ff @(posedge clk) begin
     if (rst) begin
-      mode_q <= 1'b0; irq_en_q <= 1'b0; relu_q <= 1'b0;
+      mode_q <= 1'b0; irq_en_q <= 1'b0; relu_q <= 1'b0; pack_q <= 1'b0;
       busy_q <= 1'b0; done_q <= 1'b0;
       len_q <= 9'd1; taps_q <= 9'd1; shift_q <= 5'd0;
       result_q <= 32'd0; cycles_q <= 32'd0;
@@ -169,7 +195,7 @@ module mac_accel (
       // ---- register writes (ignored while busy, except STATUS W1C)
       if (wr && region == 2'd0 && !busy_q) begin
         unique case (bidx)
-          8'd0: begin mode_q <= reg_wdata[1]; irq_en_q <= reg_wdata[2]; relu_q <= reg_wdata[3]; end
+          8'd0: begin mode_q <= reg_wdata[1]; irq_en_q <= reg_wdata[2]; relu_q <= reg_wdata[3]; pack_q <= reg_wdata[4]; end
           8'd2: len_q   <= reg_wdata[8:0];
           8'd3: taps_q  <= reg_wdata[8:0];
           8'd4: shift_q <= reg_wdata[4:0];
@@ -232,13 +258,15 @@ module mac_accel (
   // ------------------------------------------------------------ bus reads
   logic [1:0] rd_region_q;
   logic [1:0] rd_bank_q;
+  logic       rd_pack_q;
   logic [31:0] regs_rdata_q;
   always_ff @(posedge clk) begin
     if (rd) begin
       rd_region_q <= region;
-      rd_bank_q   <= bidx[1:0];
+      rd_bank_q   <= pack_q ? {bidx[0], 1'b0} : bidx[1:0];
+      rd_pack_q   <= pack_q;
       unique case (bidx)
-        8'd0:    regs_rdata_q <= {28'b0, relu_q, irq_en_q, mode_q, 1'b0};
+        8'd0:    regs_rdata_q <= {27'b0, pack_q, relu_q, irq_en_q, mode_q, 1'b0};
         8'd1:    regs_rdata_q <= {30'b0, done_q, busy_q};
         8'd2:    regs_rdata_q <= {23'b0, len_q};
         8'd3:    regs_rdata_q <= {23'b0, taps_q};
@@ -249,11 +277,12 @@ module mac_accel (
       endcase
     end
   end
+  assign yq = yq_b[rd_bank_q[0]];
   always_comb begin
     unique case (rd_region_q)
-      2'd1:    reg_rdata = {{16{wq[rd_bank_q][15]}}, wq[rd_bank_q]};
-      2'd2:    reg_rdata = {{16{xq[rd_bank_q][15]}}, xq[rd_bank_q]};
-      2'd3:    reg_rdata = {{16{yq[15]}}, yq};
+      2'd1:    reg_rdata = rd_pack_q ? {wq[rd_bank_q | 2'd1], wq[rd_bank_q]} : {{16{wq[rd_bank_q][15]}}, wq[rd_bank_q]};
+      2'd2:    reg_rdata = rd_pack_q ? {xq[rd_bank_q | 2'd1], xq[rd_bank_q]} : {{16{xq[rd_bank_q][15]}}, xq[rd_bank_q]};
+      2'd3:    reg_rdata = rd_pack_q ? {yq_b[1], yq_b[0]} : {{16{yq[15]}}, yq};
       default: reg_rdata = regs_rdata_q;
     endcase
   end

@@ -1,8 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796127721" />
-    <testcase name="lockstep_traffic" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="56" time="1.3728420734405518" sim_time_ns="140800.001" ratio_time="102560.96001423798" />
-    <testcase name="invalidate_random" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="82" time="2.041130304336548" sim_time_ns="186680.001" ratio_time="91459.12958294876" />
-    <testcase name="invalidate_mid_refill_and_fault" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="95" time="0.004109382629394531" sim_time_ns="710.0010000000475" ratio_time="172775.58797309117" />
+    <property name="random_seed" value="1796130230" />
+    <testcase name="lockstep_traffic" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="56" time="1.3920319080352783" sim_time_ns="140800.001" ratio_time="101147.10746733235" />
+    <testcase name="invalidate_random" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="82" time="1.9015886783599854" sim_time_ns="186680.001" ratio_time="98170.54714534855" />
+    <testcase name="invalidate_mid_refill_and_fault" classname="test_icache" file="/home/user/onion-soc/tb/cocotb/test_icache.py" lineno="95" time="0.004321575164794922" sim_time_ns="710.0010000000475" ratio_time="164292.1788758799" />
   </testsuite>
 </testsuites>

@@ -3,7 +3,7 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796127791
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796130297
      0.00ns INFO     cocotb.regression                  Found test test_uart.tx_waveform
      0.00ns INFO     cocotb.regression                  Found test test_uart.loopback_random
      0.00ns INFO     cocotb.regression                  Found test test_uart.full_overrun_irq_glitch
@@ -16,11 +16,11 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
  70600.00ns INFO     cocotb.regression                  *******************************************************************************************
                                                         ** TEST                               STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                         *******************************************************************************************
-                                                        ** test_uart.tx_waveform               PASS         770.00           0.00     179493.04  **
-                                                        ** test_uart.loopback_random           PASS       52240.00           0.33     159969.08  **
-                                                        ** test_uart.full_overrun_irq_glitch   PASS       17590.00           0.09     195013.27  **
+                                                        ** test_uart.tx_waveform               PASS         770.00           0.00     170114.21  **
+                                                        ** test_uart.loopback_random           PASS       52240.00           0.33     159369.28  **
+                                                        ** test_uart.full_overrun_irq_glitch   PASS       17590.00           0.09     190472.02  **
                                                         *******************************************************************************************
-                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0                   70600.00           0.49     143872.18  **
+                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0                   70600.00           0.50     142141.17  **
                                                         *******************************************************************************************
                                                         
 - :0: Verilog $finish

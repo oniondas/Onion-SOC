@@ -1,7 +1,7 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796127746" />
-    <testcase name="lockstep" classname="test_dcache" file="/home/user/onion-soc/tb/cocotb/test_dcache.py" lineno="71" time="7.827205181121826" sim_time_ns="561280.001" ratio_time="71708.86517115106" />
-    <testcase name="store_load_bypass" classname="test_dcache" file="/home/user/onion-soc/tb/cocotb/test_dcache.py" lineno="127" time="0.027329683303833008" sim_time_ns="2150.000999999931" ratio_time="78669.07845574603" />
+    <property name="random_seed" value="1796130252" />
+    <testcase name="lockstep" classname="test_dcache" file="/home/user/onion-soc/tb/cocotb/test_dcache.py" lineno="71" time="7.596264600753784" sim_time_ns="561280.001" ratio_time="73888.94812119943" />
+    <testcase name="store_load_bypass" classname="test_dcache" file="/home/user/onion-soc/tb/cocotb/test_dcache.py" lineno="127" time="0.027991771697998047" sim_time_ns="2150.000999999931" ratio_time="76808.32150233984" />
   </testsuite>
 </testsuites>

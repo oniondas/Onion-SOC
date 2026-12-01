@@ -7,7 +7,8 @@
 // +sram=<file.hex> (one 32-bit word per line, $readmemh format).
 // =============================================================================
 module sram #(
-  parameter int BYTES = 65536
+  parameter int BYTES   = 65536,
+  parameter bit PRELOAD = 1        // honour +sram=<hex> (main SRAM only)
 ) (
   input  logic        clk,
   input  logic        reg_req,
@@ -31,7 +32,7 @@ module sram #(
   initial begin
     string fn;
     for (int i = 0; i < WORDS; i++) mem[i] = 32'd0;
-    if ($value$plusargs("sram=%s", fn)) begin
+    if (PRELOAD && $value$plusargs("sram=%s", fn)) begin
       $display("[sram] loading %s", fn);
       $readmemh(fn, mem);
     end

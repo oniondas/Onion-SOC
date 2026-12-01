@@ -12,16 +12,20 @@
 // program feed the accelerator (one int16 per 32-bit word) from a packed
 // int16 array.
 //
-// Engine, one block of n = min(COUNT, 16) elements at a time:
+// Engine, one block of n = min(COUNT, BLK) elements at a time:
 //   read : incrementing source → one INCR burst over the block's words;
-//          fixed source → n single reads
-//   pack : element j moves from source byte offset ro to destination byte
-//          offset wo (see model), one element per clock, starting as soon as
-//          the beat holding its last byte has arrived (overlaps the read), and
-//          each W beat leaves as soon as its word is complete (overlaps the
-//          write burst)
+//          fixed source → n single reads. Beats land in rbuf (BLK·4 bytes).
 //   write: incrementing destination → one INCR burst with byte strobes;
-//          fixed destination → n single writes
+//          fixed destination → n single writes. Each W beat is *computed*
+//          from rbuf as it leaves (no second buffer): destination byte p of
+//          the block belongs to element j = (p − DST%4) / dsz, byte i of it;
+//          its value is source byte ro_j + i if i < ssz, else the extension
+//          byte (sign of byte ssz−1, or 0). ro_j as in the model.
+// v2.1 area fix: the first version packed elements one per clock into a
+// second 64-byte buffer (+64 strobe flops). On the SoC's shared bus the write
+// burst cannot start before the read burst ends anyway, so that buffer bought
+// no overlap; computing the beat on the fly removes ~600 flops at the same
+// cycle count. BLK (elements per block) is a parameter: 16 by default.
 // Channels alternate per block (round-robin), so neither can starve the other
 // for more than one block (≤ 16 beats each way). An error response on any
 // beat stops the channel with STATUS.ERR.
@@ -39,7 +43,8 @@
 // not hold cached copies of a DMA destination in SRAM.
 // =============================================================================
 module dma #(
-  parameter int NCH = 2
+  parameter int NCH = 2,
+  parameter int BLK = 16          // elements per block (power of two, 4..16)
 ) (
   input  logic        clk,
   input  logic        rst,
@@ -76,7 +81,8 @@ module dma #(
   input  logic [31:0] m_rdata,
   input  logic [1:0]  m_rresp
 );
-  localparam int BLK = 16;
+  localparam int RB  = BLK * 4;           // rbuf bytes
+  localparam int RBW = $clog2(RB);        // rbuf byte-index width
 
   // ---------------- channel registers
   logic [8:0]  ctrl_q  [NCH];
@@ -93,20 +99,17 @@ module dma #(
   assign rch  = reg_addr[5 +: $clog2(NCH)];
 
   // ---------------- engine state
-  typedef enum logic [2:0] {S_IDLE, S_AR, S_R, S_PACK, S_AW, S_B} state_e;
+  typedef enum logic [2:0] {S_IDLE, S_AR, S_R, S_AW, S_B} state_e;
   state_e state;
   logic [$clog2(NCH)-1:0] cur, last;
   logic [4:0]  n_q;            // elements in this block (1..16)
   logic [4:0]  rk;             // read beats received
   logic [4:0]  rsp;            // read beats expected (span or n)
-  logic [4:0]  pj;             // next element to pack
   logic [4:0]  wk;             // write beat index within the transaction / single index
   logic [4:0]  wsp;            // write beats per burst - 1 (span-1), or 0 for singles
   logic [4:0]  wt;             // write transactions done (fixed destination)
   logic        aw_done, w_done, blk_err;
-  logic [7:0]  rbuf [BLK*4];
-  logic [7:0]  wbuf [BLK*4];
-  logic        wsb  [BLK*4];
+  logic [7:0]  rbuf [RB];
 
   // current channel's configuration
   logic [1:0]  ssize, dsize;
@@ -152,24 +155,33 @@ module dma #(
   assign p_rbytes = 7'(src_q[pick][1:0] & 2'(~(p_ssz - 3'd1))) + 7'(p_n) * 7'(p_ssz);
   assign p_wbytes = 7'(dst_q[pick][1:0] & 2'(~(p_dsz - 3'd1))) + 7'(p_n) * 7'(p_dsz);
 
-  // ---------------- pack datapath (element pj)
-  logic [6:0]  ro, wo;
-  logic [31:0] ev, cv;
-  logic        pack_ok;
+  // ---------------- write-beat datapath: W word computed from rbuf
+  logic [4:0]  wbeat;          // block word (incrementing dst) or element (fixed dst)
+  logic [1:0]  lsz_s, lsz_d;   // log2 of the element sizes
+  assign wbeat = dinc ? wk : wt;
+  assign lsz_s = ssize == 2'd0 ? 2'd0 : ssize == 2'd1 ? 2'd1 : 2'd2;
+  assign lsz_d = dsize == 2'd0 ? 2'd0 : dsize == 2'd1 ? 2'd1 : 2'd2;
+  logic [31:0] wword;
+  logic [3:0]  wstrb;
   always_comb begin
-    ro = sinc ? 7'(src[1:0]) + 7'(pj) * 7'(ssz) : {pj, src[1:0]};
-    wo = dinc ? 7'(dst[1:0]) + 7'(pj) * 7'(dsz) : {pj, dst[1:0]};
-    ev = '0;
-    for (int b = 0; b < 4; b++)
-      if (3'(b) < ssz) ev[8*b +: 8] = rbuf[(ro + 7'(b)) & 7'h3F];
-    // size conversion: sign/zero extend or truncate
-    unique case (ssize)
-      2'd0:    cv = {{24{sext & ev[7]}},  ev[7:0]};
-      2'd1:    cv = {{16{sext & ev[15]}}, ev[15:0]};
-      default: cv = ev;
-    endcase
-    // element pj's last source byte must be in a received beat
-    pack_ok = pj < n_q && (7'(ro) + 7'(ssz) - 7'd1) < {rk, 2'b00};
+    for (int b = 0; b < 4; b++) begin
+      logic [7:0] rel;         // byte offset inside the element run, may be < 0 (bit 7)
+      logic [6:0] j;           // element index in the block
+      logic [1:0] i;           // byte inside the element
+      logic [7:0] ro;          // source byte offset of element j
+      logic       ok;
+      logic [7:0] sb;
+      if (dinc) rel = {1'b0, wbeat, 2'(b)} - 8'(dst[1:0]);
+      else      rel = 8'(b) - 8'(dst[1:0]);
+      j  = dinc ? 7'(rel >> lsz_d) : 7'(wbeat);
+      i  = 2'(rel & 8'(dsz - 3'd1));
+      ok = !rel[7] && (dinc ? (j < 7'(n_q)) : (rel < 8'(dsz)));
+      ro = sinc ? 8'(src[1:0]) + 8'(j << lsz_s) : {j[5:0], src[1:0]};
+      if (3'(i) < ssz) sb = rbuf[RBW'(ro + 8'(i))];
+      else             sb = {8{sext & rbuf[RBW'(ro + 8'(ssz) - 8'd1)][7]}};
+      wword[8*b +: 8] = sb;
+      wstrb[b]        = ok;
+    end
   end
 
   // ---------------- AXI drive
@@ -182,18 +194,9 @@ module dma #(
   assign m_awvalid = state == S_AW && !aw_done;
   assign m_awaddr  = {dst[31:2], 2'b00};
   assign m_awlen   = 8'(wsp);
-  logic [4:0] wbeat;           // wbuf word for the current W beat
-  assign wbeat     = dinc ? wk : wt;
-  // a W beat may go as soon as every element touching its word is packed
-  logic       w_avail;
-  logic [6:0] wo_next;
-  assign wo_next  = 7'(dst[1:0]) + 7'(pj) * 7'(dsz);
-  assign w_avail  = (pj == n_q) || (dinc ? (wo_next >= {wk + 5'd1, 2'b00}) : (pj > wt));
-  assign m_wvalid = state == S_AW && !w_done && w_avail;
-  for (genvar b = 0; b < 4; b++) begin : g_wd
-    assign m_wdata[8*b +: 8] = wbuf[{wbeat, 2'(b)}];
-    assign m_wstrb[b]        = wsb[{wbeat, 2'(b)}];
-  end
+  assign m_wvalid = state == S_AW && !w_done;
+  assign m_wdata  = wword;
+  assign m_wstrb  = wstrb;
   assign m_wlast   = wk == wsp;
   assign m_bready  = state == S_B;
 
@@ -211,7 +214,6 @@ module dma #(
       n_q     <= '0;
       rk      <= '0;
       rsp     <= '0;
-      pj      <= '0;
       wk      <= '0;
       wsp     <= '0;
       wt      <= '0;
@@ -219,21 +221,11 @@ module dma #(
       w_done  <= 1'b0;
       blk_err <= 1'b0;
     end else begin
-      // packing runs alongside the read
-      if ((state == S_R || state == S_PACK || state == S_AW) && pack_ok) begin
-        for (int b = 0; b < 4; b++)
-          if (3'(b) < dsz) begin
-            wbuf[(wo + 7'(b)) & 7'h3F] <= cv[8*b +: 8];
-            wsb [(wo + 7'(b)) & 7'h3F] <= 1'b1;
-          end
-        pj <= pj + 5'd1;
-      end
       unique case (state)
         S_IDLE: if (any_busy) begin
           cur     <= pick;
           n_q     <= p_n;
           rk      <= '0;
-          pj      <= '0;
           wk      <= '0;
           wt      <= '0;
           aw_done <= 1'b0;
@@ -241,18 +233,16 @@ module dma #(
           blk_err <= 1'b0;
           rsp     <= ctrl_q[pick][6] ? 5'((p_rbytes + 7'd3) >> 2) : p_n;
           wsp     <= ctrl_q[pick][7] ? 5'(((p_wbytes + 7'd3) >> 2) - 7'd1) : 5'd0;
-          for (int i = 0; i < BLK * 4; i++) wsb[i] <= 1'b0;
           state   <= S_AR;
         end
         S_AR: if (m_arready) state <= S_R;
         S_R: if (r_hs) begin
-          for (int b = 0; b < 4; b++) rbuf[{rk[3:0], 2'(b)}] <= m_rdata[8*b +: 8];
+          for (int b = 0; b < 4; b++) rbuf[RBW'({rk, 2'(b)})] <= m_rdata[8*b +: 8];
           rk <= rk + 5'd1;
           if (m_rresp != 2'b00) blk_err <= 1'b1;
           if (m_rlast || !sinc)
-            state <= (!sinc && rk + 5'd1 < n_q) ? S_AR : S_AW;   // pack continues in S_AW
+            state <= (!sinc && rk + 5'd1 < n_q) ? S_AR : S_AW;
         end
-        S_PACK: if (pj == n_q) state <= S_AW;
         S_AW: begin
           // AW and W are independent channels: finish both, in either order
           if (aw_hs) aw_done <= 1'b1;

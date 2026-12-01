@@ -71,6 +71,9 @@
 #define ACC_CTRL_FIR   (1u << 1)
 #define ACC_CTRL_IRQ   (1u << 2)
 #define ACC_CTRL_RELU  (1u << 3)
+#define ACC_CTRL_PACK  (1u << 4)   /* v2.1: buffer word i = {e[2i+1], e[2i]} */
+#define SPM_BASE       0x20010000u /* v2.1: 8 KB uncached scratchpad */
+#define SPM_SIZE       8192u
 #define ACC_ST_BUSY    (1u << 0)
 #define ACC_ST_DONE    (1u << 1)
 
