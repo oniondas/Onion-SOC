@@ -13,53 +13,53 @@
    COLOUR graphite bench, solder-mask green, gold pads, phosphor yellow/cyan/green traces
    TYPE IBM Plex Sans + IBM Plex Mono
    LAYOUT laptop: board left, terminal + CPU panel right, scope full width; phone: title, board, controls, terminal, scope */
-:root{color-scheme:dark;--bg:#111513;--panel:#181e1b;--line:#2b3631;--ink:#e9efe9;--mute:#9fb0a6;--pcb:#0f4a33;--pcb2:#0b3a28;--silk:#f2f5ee;--gold:#d8b25a;--led:#ff3b30;--seg:#ff4a2e;--ya:#ffd23f;--cb:#3fd8ff;--dg:#7dff9e;--probe:#ff8ad8;--warn:#ffb347;--ok:#6fe08a}
+:root{color-scheme:dark;--bg:#121416;--panel:#181b1e;--line:#2a2f35;--ink:#e3e7ea;--mute:#98a1aa;--pcb:#1b4a37;--pcb2:#16402f;--silk:#eef0ea;--gold:#b9bbb4;--led:#ff3b30;--seg:#ff4a2e;--ya:#d5dade;--da:#d6b25e;--cb:#72b3d4;--dg:#8cc7a0;--probe:#c79bc0;--warn:#e0a35a;--ok:#7cc08f}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg);color:var(--ink)}
 body{margin:0;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:20px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1320px;margin:0 auto}
-h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+h1{font-size:clamp(24px,3vw,30px);line-height:1.15;letter-spacing:-.01em;margin:2px 0 6px;font-weight:600}
 h2{font-size:22px;letter-spacing:-.01em;margin:0 0 10px}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
-.live{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font-weight:600}
-.live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
 .sub{color:var(--mute);margin:0;max-width:78ch}
 .ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:14px}
 .ctl label{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
-select,button{font:inherit;font-size:15px;color:var(--ink);background:#222b27;border:1px solid #3a4842;border-radius:7px;padding:8px 11px;min-height:40px;cursor:pointer}
-button:hover,select:hover{border-color:#5f7369}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:#1d2024;border:1px solid #353b42;border-radius:7px;padding:8px 11px;min-height:40px;cursor:pointer}
+button:hover,select:hover{border-color:#59616b}
 button:focus-visible,select:focus-visible{outline:2px solid var(--ya);outline-offset:2px}
-button.pri{background:var(--ya);color:#1a1600;border-color:var(--ya);font-weight:600;min-width:92px}
+button.pri{background:var(--ya);color:#15181b;border-color:var(--ya);font-weight:600;min-width:92px}
 .grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
 @media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
 /* ---------- PCB ---------- */
-.pcb{position:relative;background:radial-gradient(120% 90% at 30% 20%,var(--pcb),var(--pcb2));border-radius:14px;border:2px solid #0a2c1f;box-shadow:inset 0 0 0 6px #0d3f2c,inset 0 0 40px #0006;padding:18px;color:var(--silk);display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"usb chip dac" "leds leds seg" "sw sw btn" "rgb ee wdt"}
-.pcb::before,.pcb::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#0a1a13;border:3px solid var(--gold);top:10px;left:10px}
+.pcb{position:relative;background:var(--pcb);border-radius:10px;border:1px solid #0f2e22;box-shadow:inset 0 0 0 1px #ffffff12;padding:18px;color:var(--silk);display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"usb chip dac" "leds leds seg" "sw sw btn" "rgb ee wdt"}
+.pcb::before,.pcb::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--gold);top:10px;left:10px}
 .pcb::after{left:auto;right:10px}
 .silk{font:600 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--silk);opacity:.92}
-.blk{border:1px dashed #ffffff40;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.blk{border:1px solid #ffffff2a;border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .usb{grid-area:usb;align-self:start}.chipc{grid-area:chip;display:flex;align-items:center;justify-content:center}.dac{grid-area:dac;align-self:start}
-.chip{width:min(100%,220px);aspect-ratio:1;background:linear-gradient(145deg,#2a2d2c,#141616);border-radius:6px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 6px 0 #0006;gap:2px;padding:10px}
-.chip .pins{position:absolute;inset:-9px;border:5px dotted var(--gold);border-radius:4px;pointer-events:none;opacity:.85}
+.chip{width:min(100%,220px);aspect-ratio:1;background:#17191a;border-radius:3px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 2px 0 #0005;gap:2px;padding:10px}
+.chip .pins{position:absolute;inset:-8px;pointer-events:none;opacity:.8;background:repeating-linear-gradient(90deg,var(--gold) 0 3px,transparent 3px 9px) top/100% 6px no-repeat,repeating-linear-gradient(90deg,var(--gold) 0 3px,transparent 3px 9px) bottom/100% 6px no-repeat,repeating-linear-gradient(0deg,var(--gold) 0 3px,transparent 3px 9px) left/6px 100% no-repeat,repeating-linear-gradient(0deg,var(--gold) 0 3px,transparent 3px 9px) right/6px 100% no-repeat;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,10px 10px,10px calc(100% - 10px),calc(100% - 10px) calc(100% - 10px),calc(100% - 10px) 10px,10px 10px)}
 .chip b{font-size:clamp(15px,2vw,19px);letter-spacing:.02em}
-.chip span{font:11px/1.35 "IBM Plex Mono",monospace;color:#c9d1cc}
+.chip span{font:11px/1.35 "IBM Plex Mono",monospace;color:#b9c0c6}
 .chip .dot{position:absolute;left:12px;top:12px;width:9px;height:9px;border-radius:50%;background:#000a;box-shadow:inset 0 1px 1px #fff3}
 .act{display:flex;gap:12px;align-items:center}
 .mini{width:12px;height:12px;border-radius:50%;background:#3a1410;border:1px solid #0008;transition:background .05s}
-.mini.on{background:var(--ya);box-shadow:0 0 10px var(--ya)}
-.mini.g.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.mini.on{background:#f0b54a}
+.mini.g.on{background:var(--ok)}
 .meter{height:10px;background:#062418;border-radius:3px;overflow:hidden;border:1px solid #0008}
 .meter i{display:block;height:100%;width:0}
 .leds{grid-area:leds;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end}
 .led{display:flex;flex-direction:column;align-items:center;gap:5px}
 .led i{width:clamp(16px,2.6vw,24px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a2b26,#3a0e0b);border:2px solid #c8c8c0aa;transition:background .04s,box-shadow .04s}
-.led.on i{background:radial-gradient(circle at 35% 30%,#fff3ee,var(--led) 45%,#a3150f);box-shadow:0 0 16px 4px #ff3b30aa}
+.led.on i{background:radial-gradient(circle at 35% 30%,#ffd9d2,var(--led) 45%,#a3150f);box-shadow:0 0 8px 1px #ff3b3077}
 .seg{grid-area:seg;display:flex;flex-direction:column;align-items:center;gap:6px}
 .seg .digs{display:flex;gap:6px;background:#0b0c0c;padding:8px 10px;border-radius:6px;border:2px solid #000}
 .seg svg{width:clamp(34px,5vw,48px);height:auto}
 .seg polygon{fill:#2a0f0a}
-.seg polygon.on{fill:var(--seg);filter:drop-shadow(0 0 4px #ff4a2e)}
+.seg polygon.on{fill:var(--seg)}
 .sws{grid-area:sw;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;min-height:0;cursor:pointer;color:var(--silk)}
 .sw .body{width:clamp(20px,3vw,26px);height:48px;background:#e7e2d6;border-radius:4px;border:2px solid #2d2d2d;position:relative}
@@ -71,7 +71,7 @@ button.pri{background:var(--ya);color:#1a1600;border-color:var(--ya);font-weight
 .pb .cap{width:50px;height:50px;border-radius:9px;background:#3a3a3a;border:3px solid #1a1a1a;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #000}
 .pb .cap i{width:30px;height:30px;border-radius:50%;background:#d8d8d8;box-shadow:inset 0 -3px 0 #9a9a9a}
 .pb.down .cap{transform:translateY(3px);box-shadow:0 1px 0 #000}
-.pb.down .cap i{background:#ffd23f}
+.pb.down .cap i{background:#b8b8b8}
 @media(max-width:600px){.pcb{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"chip chip" "usb dac" "leds leds" "seg btn" "sw sw" "rgb wdt" "ee ee";padding:14px}.chip{width:min(70%,200px)}}
 .rgb{grid-area:rgb;align-items:center}.ee{grid-area:ee}.wdt{grid-area:wdt}
 .rgbled{width:46px;height:46px;border-radius:50%;border:3px solid #d9d9d9aa;background:#111;transition:background .05s}
@@ -79,25 +79,25 @@ button.pri{background:var(--ya);color:#1a1600;border-color:var(--ya);font-weight
 .wdtbar{height:10px;border-radius:5px;background:#0b0c0c;border:1px solid #000;overflow:hidden}.wdtbar i{display:block;height:100%;background:var(--ok)}
 /* ---------- side ---------- */
 .side{display:flex;flex-direction:column;gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
 .card h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
-.term{background:#070a09;border-radius:8px;border:1px solid #26302b;height:300px;overflow:auto;padding:10px;font:13px/1.45 "IBM Plex Mono",monospace;color:#d9f5df;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
-.term:focus{outline:2px solid #3fd8ff66}
-.term .cur{display:inline-block;width:8px;height:15px;background:#d9f5df;vertical-align:-3px;animation:b 1s steps(1) infinite}
+.term{background:#0d0f11;border-radius:6px;border:1px solid #262b30;height:300px;overflow:auto;padding:10px;font:13px/1.45 "IBM Plex Mono",monospace;color:#d8dde1;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.term:focus{outline:1px solid #59616b}
+.term .cur{display:inline-block;width:8px;height:15px;background:#d8dde1;vertical-align:-3px;animation:b 1s steps(1) infinite}
 @keyframes b{50%{opacity:0}}
 .tin{display:flex;gap:8px;margin-top:8px}
-.tin input{flex:1;font:16px "IBM Plex Mono",monospace;background:#0c100e;color:var(--ink);border:1px solid #3a4842;border-radius:7px;padding:8px}
+.tin input{flex:1;font:16px "IBM Plex Mono",monospace;background:#0d0f11;color:var(--ink);border:1px solid #353b42;border-radius:7px;padding:8px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px 14px}
 .stat b{display:block;font:600 17px "IBM Plex Mono",monospace;white-space:nowrap}
 .stat span{font-size:12.5px;color:var(--mute)}
 .trace{font:12.5px/1.5 "IBM Plex Mono",monospace;margin:0;max-height:208px;overflow:auto;white-space:pre}
-.trace .h{color:var(--ya)}
+.trace .h{color:var(--ink);font-weight:600}
 .trace .s{color:var(--mute)}
 /* ---------- scope ---------- */
-.scope{background:#1d2320;border:1px solid #333d38;border-radius:14px;padding:12px}
+.scope{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
 .scope .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
 .scope .bar b{font-size:15px;margin-right:auto}
-.screen{position:relative;height:560px;background:#04110c;border-radius:8px;border:2px solid #0a0a0a;overflow:hidden}
+.screen{position:relative;height:560px;background:#0d1012;border-radius:6px;border:1px solid #262b30;overflow:hidden}
 .screen canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .ro{font:12.5px "IBM Plex Mono",monospace;color:var(--mute);margin-top:8px;min-height:1.5em;overflow-wrap:anywhere}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:6px}
@@ -105,7 +105,7 @@ button.pri{background:var(--ya);color:#1a1600;border-color:var(--ya);font-weight
 /* ---------- docs ---------- */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
-.doc p,.doc li{color:#cfd9d2;max-width:72ch}
+.doc p,.doc li{color:#c9cfd4;max-width:72ch}
 .doc li{margin-bottom:6px}
 .tbl{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -116,19 +116,19 @@ td.n{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
 .pill{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
 details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
 summary{cursor:pointer;font-weight:600}
-details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",monospace;color:#d6e2da}
+details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",monospace;color:#d3d8dc}
 .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;margin:10px 0}
-.flow span{background:#1f2824;border:1px solid #34413b;border-radius:6px;padding:5px 9px}
+.flow span{background:#1d2024;border:1px solid #353b42;border-radius:6px;padding:5px 9px}
 .flow em{color:var(--mute);font-style:normal}
 
 /* ---------- live view (overlay over the board; the project's own figures, recoloured for the dark page) */
-:root{--rd:var(--cb);--wr:#ff9f5a;--ink3:#86a094;--mono:"IBM Plex Mono",ui-monospace,monospace}
-button.lvb{border-color:var(--ya);color:var(--ya);font-weight:600}
-button.lvb:hover{background:#2c2a14}
+:root{--rd:var(--cb);--wr:#c3a37a;--ink3:#8a939c;--mono:"IBM Plex Mono",ui-monospace,monospace}
+button.lvb{font-weight:600}
+button.lvb:hover{background:#262a2f}
 .chip{cursor:pointer}
 .chip:hover .pins,.chip:focus-visible .pins{opacity:1;border-color:var(--ya)}
 .chip:focus-visible{outline:2px solid var(--ya);outline-offset:10px}
-.chip .look{color:var(--ya);margin-top:4px;font-size:11px}
+.chip .look{color:#9aa3ab;margin-top:4px;font-size:11px}
 body.lvopen{overflow:hidden}
 .lv{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
 .lv[hidden]{display:none}
@@ -192,7 +192,7 @@ body.lvopen{overflow:hidden}
 .insp h2{font-size:15px;margin:0}
 .insp .ph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .insp .note{font-size:12px}
-.insp .desc{color:#cfd9d2;font-size:13px;margin:4px 0 8px}
+.insp .desc{color:#c9cfd4;font-size:13px;margin:4px 0 8px}
 .insp .tbl2{width:100%;border-collapse:collapse;font-size:12.5px}
 .insp .tbl2 th,.insp .tbl2 td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
 .insp .tbl2 td.v{font-family:var(--mono);white-space:nowrap}
@@ -224,7 +224,7 @@ body.lvopen{overflow:hidden}
 <header class="band"><div class="wrap">
   <div class="live"><i></i><span id="liveTxt">Loading the chip…</span></div>
   <h1 id="title">OnionSoC v2 dev board</h1>
-  <p class="sub">The chip on this board is the real OnionSoC SystemVerilog RTL, compiled with Verilator and run clock by clock in your browser as WebAssembly. Nothing is scripted: the LEDs, the console and the scope traces are whatever the RTL drives on its pins.</p>
+  <p class="sub">The real OnionSoC SystemVerilog RTL, compiled with Verilator to WebAssembly and clocked in your browser. The LEDs, console and scope show only what the RTL drives on its pins.</p>
   <div class="ctl">
     <label>Chip <select id="ver">
       <option value="v2">OnionSoC v2.1 (latest)</option>
@@ -235,7 +235,6 @@ body.lvopen{overflow:hidden}
       <option value="40">40 MHz (meets timing at every corner)</option>
       <option value="80">80 MHz (typical corner only)</option>
     </select></label>
-    <button id="openLive" class="lvb" title="The project's block diagrams, driven by the running chip">Show chip live</button>
     <button id="run" class="pri">Pause</button>
     <button id="rst" title="Power-on reset: rebuild the chip and reload SRAM">Reset</button>
     <label>Speed <select id="spd">
@@ -250,6 +249,7 @@ body.lvopen{overflow:hidden}
     <button id="s1" title="Advance one clock cycle">+1 clock</button>
     <button id="si" title="Run until one more instruction retires">+1 instr</button>
     <button id="sm" title="Advance 1 ms of chip time">+1 ms</button>
+    <button id="openLive" class="lvb" title="The project's block diagrams, driven by the running chip">Show chip live</button>
   </div>
   <div id="err"></div>
 </div></header>
@@ -266,7 +266,7 @@ body.lvopen{overflow:hidden}
     <div class="chipc"><div class="chip" id="chipBtn" role="button" tabindex="0" title="Show the inside of the chip, live" aria-label="Show the inside of the chip, live"><i class="pins"></i><i class="dot"></i><b id="chipName">OnionSoC v2</b><span id="chipL1">RV32IM Zba Zbb · 5-stage</span><span>I$ 4K · D$ 4K · 64K SRAM</span><span id="chipL2">MAC · DMA · AXI4 · JTAG</span><span id="chipPc">pc 00000000</span><span class="look">look inside ›</span></div></div>
     <div class="blk dac">
       <div class="silk">SPI DAC 12-bit ×2</div>
-      <div class="silk">A <span id="dacA">0.000</span> V</div><div class="meter"><i id="mA" style="background:var(--ya)"></i></div>
+      <div class="silk">A <span id="dacA">0.000</span> V</div><div class="meter"><i id="mA" style="background:var(--da)"></i></div>
       <div class="silk">B <span id="dacB">0.000</span> V</div><div class="meter"><i id="mB" style="background:var(--cb)"></i></div>
     </div>
     <div class="leds" id="leds"></div>
@@ -279,7 +279,7 @@ body.lvopen{overflow:hidden}
   </section>
   <div class="side">
     <div class="card">
-      <h3>Serial console (chip UART pins, decoded by the board's USB-UART)</h3>
+      <h3>Serial console <span class="mono" style="font-weight:400">· UART 115200 8N1</span></h3>
       <div class="term" id="term" tabindex="0" aria-label="Serial console, click and type to send"></div>
       <form class="tin" id="tform"><input id="tline" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type a line, Enter sends it to UART RX"><button>Send</button></form>
     </div>
@@ -305,7 +305,7 @@ body.lvopen{overflow:hidden}
   </div>
   <div class="screen" id="screen"><canvas id="cv"></canvas></div>
   <div class="ro" id="ro">Hover or touch the screen for a cursor readout. Time is chip time: cycles × clock period.</div>
-  <div class="legend"><span><i style="background:var(--ya)"></i>DAC A (analog)</span><span><i style="background:var(--cb)"></i>DAC B (analog)</span><span><i style="background:var(--dg)"></i>chip pins</span><span><i style="background:var(--probe)"></i>internal nets (read-only probes)</span></div>
+  <div class="legend"><span><i style="background:var(--da)"></i>DAC A (analog)</span><span><i style="background:var(--cb)"></i>DAC B (analog)</span><span><i style="background:var(--dg)"></i>chip pins</span><span><i style="background:var(--probe)"></i>internal nets (read-only probes)</span></div>
 </section>
 
 <div class="cols" style="margin-top:16px">
@@ -1371,20 +1371,20 @@ function drawScope() {
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#04110c'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1012'; ctx.fillRect(0, 0, W, H);
   const LW = W < 520 ? 64 : 82, PW = W - LW - 8, AH = Math.round(H * 0.3), laneH = (H - AH - 18) / LANES.length;
   const tdiv = +$('tdiv').value, span = tdiv * 10 * F, tEnd = M._sim_cycle(), tStart = tEnd - span;
   const X = c => LW + (c - tStart) / span * PW;
   // grid
-  ctx.strokeStyle = '#163126'; ctx.lineWidth = 1; ctx.beginPath();
+  ctx.strokeStyle = '#1f252a'; ctx.lineWidth = 1; ctx.beginPath();
   for (let d = 0; d <= 10; d++) { const x = Math.round(LW + d * PW / 10) + .5; ctx.moveTo(x, 0); ctx.lineTo(x, H); }
   for (let v = 0; v <= 4; v++) { const y = Math.round(8 + v * (AH - 16) / 4) + .5; ctx.moveTo(LW, y); ctx.lineTo(LW + PW, y); }
   ctx.stroke();
   ctx.font = '12px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#7d9a8c'; ['3.3 V', '', '1.65', '', '0 V'].forEach((s, v) => s && ctx.fillText(s, 6, 8 + v * (AH - 16) / 4));
+  ctx.fillStyle = '#7f8a93'; ['3.3 V', '', '1.65', '', '0 V'].forEach((s, v) => s && ctx.fillText(s, 6, 8 + v * (AH - 16) / 4));
   // analog DAC traces
   const Y = v => 8 + (1 - v / 4095) * (AH - 16);
-  [[0, '#ffd23f'], [1, '#3fd8ff']].forEach(([ch, col]) => {
+  [[0, '#d6b25e'], [1, '#72b3d4']].forEach(([ch, col]) => {
     let i = lastBefore(dT, dN, tStart), v = null;
     for (let k = i; k >= 0; k--) if (dC[k] === ch) { v = dV[k]; break; }
     ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
@@ -1404,7 +1404,7 @@ function drawScope() {
   const i0 = lastBefore(evT, evN, tStart);
   const w0 = i0 >= 0 ? evW[i0] : (evN ? evW[0] : 0);
   LANES.forEach(([name, bit, kind, src], li) => {
-    const y = top + li * laneH, hi = y + 3, lo = y + laneH - 4, col = src === 'pin' ? '#7dff9e' : '#ff8ad8';
+    const y = top + li * laneH, hi = y + 3, lo = y + laneH - 4, col = src === 'pin' ? '#8cc7a0' : '#c79bc0';
     ctx.fillStyle = col; ctx.fillText(name, 6, (hi + lo) / 2);
     ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath();
     if (kind === 'bus8') {
