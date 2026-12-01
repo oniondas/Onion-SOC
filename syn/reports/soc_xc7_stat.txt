@@ -1,0 +1,36 @@
+
+3. Printing statistics.
+
+=== soc_top ===
+
+   Number of wires:              20603
+   Number of wire bits:         118242
+   Number of public wires:        6662
+   Number of public wire bits:   78868
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              23932
+     BUFG                            2
+     CARRY4                        471
+     DSP48E1                         8
+     FDCE                          110
+     FDCE_1                          1
+     FDPE                            2
+     FDRE                         8049
+     FDSE                          176
+     IBUF                           41
+     INV                           308
+     LUT2                         2521
+     LUT3                         1834
+     LUT4                         2210
+     LUT5                         4579
+     LUT6                         2772
+     OBUF                          111
+     RAM128X1D                      32
+     RAM256X1S                     256
+     RAM32M                        112
+     RAM64M                        288
+     RAMB18E1                       32
+     RAMB36E1                       17
+

@@ -1,0 +1,135 @@
+# OnionSoC by generation
+
+One table, one column per generation. Every number was re-measured from a clean checkout of
+that generation on 2026-12-01 (v1 = commit `20616f2`, v2 = `main`), or is traced to a result
+file named in the row. Nothing here is copied from older write-ups.
+
+**Type** says what kind of evidence a row is:
+**sim** = cycle-accurate Verilator simulation of the full SoC RTL,
+**synth** = logic synthesis only (no placement, no wires),
+**layout** = post-route static timing with extracted parasitics (OpenLane 2, Sky130),
+**model** = a calculation on top of synth + sim (method in the row's note).
+Nothing has run on an FPGA or on silicon yet.
+
+## Summary
+
+| Metric | Type | v1 | v2 | v3 |
+|---|---|---|---|---|
+| ISA | – | RV32IM + Zicsr + Zifencei | RV32IM + **Zba + Zbb** + Zicsr + Zifencei | |
+| CoreMark/MHz, each version's published build | sim | 2.713 | **3.218** (+18.6 %) | |
+| CoreMark/MHz, same binary on both (v2 flags, RV32IM) | sim | 2.965 | **3.145** (+6.1 %) | |
+| Dhrystone DMIPS/MHz (strict `-O2 -fno-inline`) | sim | 0.855 | **0.889** (+4.0 %) | |
+| CPI, CoreMark (published build) | sim | 1.176 | 1.169 | |
+| CPI, CoreMark (same binary, v2 flags, RV32IM) | sim | 1.223 | **1.153** | |
+| Branch mispredict rate, Dhrystone | sim | 23.8 % | **6.3 %** | |
+| Branch mispredict rate, CoreMark (same binary) | sim | 13.0 % | **9.1 %** | |
+| ISA tests passed, RTL vs ISS trace match | sim | 50/50 | **71/71** (+21 Zba/Zbb) | |
+| FIR 16 taps × 256 samples vs software, CPU copies data | sim | 7.84× | 7.93× | |
+| FIR vs software, best path | sim | 7.84× | **32.5×** (DMA, data in scratchpad) | |
+| FIR vs software, data in cached SRAM | sim | 7.84× | **26.8×** (DMA + flush) | |
+| Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | |
+| Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | |
+| Core std-cell area after layout | layout | 0.536 mm² (die 0.896 mm²) | **pending** | |
+| Core area, Sky130 HD | synth | 236 523 µm² | **213 920 µm²** (−9.6 %) | |
+| Core flops / clock gates | synth | 4 413 / 0 | 4 528 / **86** | |
+| Core clock-pin energy, CoreMark | model | 203.4 µW/MHz | **40.9 µW/MHz** (−80 %) | |
+| Whole SoC, Artix-7: logic LUTs / flip-flops | synth | 6 982 / 3 399 | 14 224 / 8 337 | |
+| Whole SoC, Artix-7: LUT-RAM cells / BRAM tiles / DSP48 | synth | 468 / 49 / 8 | 400 / 49 / 8 | |
+| Peripherals | – | UART, GPIO, timer, SPI, interrupt controller, MAC accelerator | + I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad | |
+| Debug | sim | none | RISC-V debug 0.13.2 over JTAG; stock OpenOCD + GDB halt, step, break, memory (35 checks) | |
+| Bus | – | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first I-cache refill | |
+| Unit test suites (cocotb, against Python models) | sim | 15/15 pass | 22/22 pass | |
+| Line + branch coverage | sim | 97.9 % | **90.7 %** | |
+| Toggle coverage, raw / with documented exclusions | sim | 91.0 % / 99.1 % | **81.6 % / 87.2 %** | |
+
+## What the numbers say
+
+**CoreMark: the +18.6 % is three things, and the hardware is the smallest of them at `-O2`.**
+All five runs below are 40 iterations with CoreMark's own "Correct operation validated" check.
+
+| Hardware | Binary | CoreMark/MHz | Step |
+|---|---|---|---|
+| v1 | `-O2`, RV32IM (v1's published build) | 2.713 | |
+| v1 | v2 flags, RV32IM | 2.965 | compiler: **+9.3 %** |
+| v2 | `-O2`, RV32IM | 2.714 | hardware at `-O2`: **+0.0 %** |
+| v2 | v2 flags, RV32IM | 3.145 | hardware with the v2 flags: **+6.1 %** |
+| v2 | v2 flags, RV32IM + Zba/Zbb (v2's published build) | 3.218 | new instructions: **+2.3 %** |
+
+v2 flags = `-O3 -funroll-all-loops -fschedule-insns -fsched-pressure`. 1.093 × 1.061 × 1.023 = 1.186.
+
+Why v2 gains nothing on the `-O2` binary: the return-address stack cuts mispredicts
+(295 k → 240 k), but the pipelined multiplier turns the old 2-cycle multiply stall into a
+use stall (multiply stalls 381 k → 5 k, load/multiply-use stalls 815 k → 1 189 k). The two cancel.
+The win appears only when the compiler schedules instructions apart (`-fschedule-insns`), which
+is why the v2 flags matter on v2 and much less on v1.
+
+**FIR: the 32.5× needs the samples in the scratchpad.** With the CPU copying data, both
+versions are ~7.9× (the accelerator itself did not get faster; its engine is 58× in both).
+DMA is what changed. Samples that must come from cached SRAM pay a cache flush: 26.8×.
+
+**Fmax: no layout gain yet.** The step-4 v2 core snapshot (before clock gating, Zba/Zbb and debug)
+routed at the same speed as v1. The final v2 core is still in place-and-route; its row stays
+**pending** until that run finishes, and the snapshot is not a v2 result.
+
+**Whole-SoC FPGA size doubled.** Most of the growth is not the new peripherals. In v2 the register
+file (992 flops) and the branch predictor (2 490 flops) no longer map to LUT-RAM, because of the
+per-entry write structure that the ASIC clock gates need. That is about 3.5 k flops and ~2.2 k LUTs
+an FPGA build does not have to pay; an FPGA-specific regfile/BTB would recover it. The new blocks
+(I²C, PWM, WDT, DMA, debug, scratchpad glue) add about 2.0 k LUTs. The v1 target of < 15 k LUTs is met by
+logic LUTs (14 224) but not by logic + LUT-RAM (≈15.8 k).
+
+**Coverage went down.** v2 added more RTL than tests. The debug module reads 23 % line coverage
+because the OpenOCD/JTAG test runs on a separate model that does not write coverage, so its
+real figure is unknown, not 23 %. The DMA (72 % toggle) and the new predictor paths are the
+other gaps. v2 does not meet the > 90 % toggle target.
+
+**Area.** The v2 core is smaller than v1 although it adds a RAS, a pipelined multiplier, Zba/Zbb
+and debug, because 86 clock gates replace ~4 300 per-flop enable muxes. Synthesis numbers have no
+wires and no timing repair; the v1 layout has 2.3× the synthesis area in std cells after
+placement, buffering and repair.
+
+## Notes per row
+
+* **CoreMark, Dhrystone, CPI, mispredicts**: `tb/verilator` model, perf counters printed by the
+  testbench (`[perf]` lines). Dhrystone 500 runs. The same-binary rows run one hex file on both models.
+  v1's own `docs` quote 2.711 at 10 iterations; 40 iterations gives 2.713.
+* **ISA tests**: `scripts/run_isa_tests.py`; every test passes on the RTL and on the Python ISS and the
+  two retirement traces match instruction by instruction. v1's 50 = 49 riscv-tests + 1 CSR/trap test.
+* **FIR**: v1 `sw/demo`, v2 `sw/demo` (CPU copies) and `sw/v2demo` (DMA variants A–D, docs/v2/dma.md).
+  Every variant checks the output bit-exact against software.
+* **Fmax and layout area**: v1 from `syn/openlane` results, LibreLane 3.0.17, v2 SDC, 12.5 ns run:
+  tt setup WNS +0.712 ns → 1 / 11.788 ns = 84.8 MHz; ss WNS −9.27 ns → 1 / 21.77 ns ≈ 46 MHz.
+  DRC 0, LVS clean, antenna 0. Single-corner Fmax from WNS, not a sign-off frequency.
+* **Core area**: `syn/area_sky130.sh` (Yosys + ABC, Sky130 HD tt), run on each checkout; on v1 with
+  the v1 core file list. Earlier v2 notes give 237 461 µm² for v1; the re-run on `20616f2` gives
+  236 523 µm² (0.4 % lower).
+* **Clock-pin energy**: `scripts/cg_power.py` on the mapped v2 core and a CoreMark `+cglog` run.
+  Leaf CLK pins only, Liberty energies, no clock tree and no data toggling: a lower bound used to
+  compare the two cores, not a power figure. v1 = 4 413 flops × 46.1 fJ. v2 is 40.9 here vs 39.0 in
+  docs/v2/clock_gating.md because the final core includes debug and the run is 40 iterations.
+* **Artix-7**: `syn/soc_xc7.sh` (Yosys `synth_xilinx -abc9`, clock gates built as enables).
+  Logic LUTs include inverters. BRAM tiles = RAMB36 + RAMB18 (17 + 32 in both). The v2 8 KB
+  scratchpad is not mapped to BRAM by this flow, so v2 BRAM is 2 RAMB36 short of a real build.
+  Not run through Vivado.
+* **Coverage**: Verilator line + toggle coverage, merged by `scripts/coverage_report.py` over unit tests,
+  riscv-tests and system tests (v1: 69 runs, v2: 99 runs). v1's earlier 91.2 % / 99.3 % includes the UART
+  boot test added after `20616f2`.
+
+## Reproduce
+
+```sh
+scripts/fetch_third_party.sh
+make -C sw/bootrom && make -C tb/verilator
+make -C sw/bench/coremark            # v2 build; OPT=-O2 MARCH=rv32im_zicsr for the v1 build
+tb/verilator/obj_dir/Vsoc_top +sram=sw/bench/coremark/build/coremark.hex +uart_div=4 +max_cycles=400000000
+make -C sw/tests && python3 scripts/run_isa_tests.py
+python3 scripts/run_system_tests.py  # demo, v2 peripherals (FIR A-D), JTAG debug, CoreMark, Dhrystone
+sh syn/area_sky130.sh && sh syn/soc_xc7.sh
+make -C tb/verilator COVERAGE=1 && (cd tb/cocotb && python3 run_all.py) && \
+  SIM_OBJ=obj_dir_cov python3 scripts/run_isa_tests.py && SIM_OBJ=obj_dir_cov python3 scripts/run_system_tests.py && \
+  python3 scripts/coverage_report.py
+```
+
+For v1, `git checkout 20616f2` and run the same commands (copy `syn/area_sky130.sh` and
+`syn/soc_xc7.sh` over and set `CORE` to the v1 file list: no `clk_gate`, `mul`, `bmu`).
+Tools: Verilator 5.020, riscv64-unknown-elf-gcc 13.2, Yosys 0.33 + yowasp-yosys, cocotb 1.9.2.
