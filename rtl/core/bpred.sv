@@ -109,8 +109,17 @@ module bpred #(
     else if (upd_valid && upd_is_call) tos <= tos_p1;
     else if (upd_valid && upd_is_ret)  tos <= tos_m1;
   end
-  always_ff @(posedge clk) begin
-    if (upd_valid && upd_is_call) ras[tos_p1] <= upd_link[31:2];
+  // v2 clock gating: one ICG per RAS entry (written only by a call)
+  for (genvar i = 0; i < RAS_N; i++) begin : g_ras
+    logic en, gclk;
+    assign en = upd_valid && upd_is_call && (tos_p1 == RAS_W'(i));
+    logic [29:0] q;
+    clk_gate u_cg (.clk, .en, .gclk);
+    always_ff @(posedge gclk) if (onion_pkg::CG || en) q <= upd_link[31:2];
+    assign ras[i] = q;
+`ifndef SYNTHESIS
+    initial q = '0;
+`endif
   end
 
   // ------------------------------------------------------------------ update
@@ -128,13 +137,52 @@ module bpred #(
   end
 
   // counters / payload: no reset needed (prediction-only state)
-  always_ff @(posedge clk) begin
-    if (upd_valid && upd_is_cond) bht[u_bi] <= ctr_next;
-    if (upd_valid && upd_taken && (upd_is_cond || upd_is_uncond)) begin
-      btb_tag[u_ti] <= upd_pc[31:BTB_BITS+2];
-      btb_tgt[u_ti] <= upd_target[31:2];
-      btb_unc[u_ti] <= upd_is_uncond;
-      btb_ret[u_ti] <= upd_is_ret;
+  // v2 clock gating:
+  //   BTB: one ICG per entry (57 flops), enabled only when that entry is
+  //        (re)written by a taken control transfer.
+  //   BHT: one ICG per row of 16 counters (32 flops); the counter inside the
+  //        row still has its own enable (a 2-flop ICG would cost more than it
+  //        saves).
+  logic btb_we;
+  assign btb_we = upd_valid && upd_taken && (upd_is_cond || upd_is_uncond);
+  for (genvar t = 0; t < BTB_N; t++) begin : g_btb
+    logic en, gclk;
+    assign en = btb_we && (u_ti == BTB_BITS'(t));
+    logic [TAG_W-1:0] tag_q;
+    logic [29:0]      tgt_q;
+    logic             unc_q, ret_q;
+    clk_gate u_cg (.clk, .en, .gclk);
+    always_ff @(posedge gclk) begin
+      if (onion_pkg::CG || en) begin
+        tag_q <= upd_pc[31:BTB_BITS+2];
+        tgt_q <= upd_target[31:2];
+        unc_q <= upd_is_uncond;
+        ret_q <= upd_is_ret;
+      end
+    end
+    assign btb_tag[t] = tag_q;
+    assign btb_tgt[t] = tgt_q;
+    assign btb_unc[t] = unc_q;
+    assign btb_ret[t] = ret_q;
+`ifndef SYNTHESIS
+    initial begin tag_q = '0; tgt_q = '0; unc_q = 1'b0; ret_q = 1'b0; end
+`endif
+  end
+  localparam int ROW_BITS = (BHT_BITS > 4) ? 4 : BHT_BITS;   // 16 counters per row
+  localparam int NROWS    = 1 << (BHT_BITS - ROW_BITS);
+  for (genvar r = 0; r < NROWS; r++) begin : g_bht
+    logic en, gclk;
+    assign en = upd_valid && upd_is_cond && (u_bi[BHT_BITS-1:ROW_BITS] == (BHT_BITS-ROW_BITS)'(r));
+    clk_gate u_cg (.clk, .en, .gclk);
+    for (genvar c = 0; c < (1 << ROW_BITS); c++) begin : g_ctr
+      localparam int IDX = r * (1 << ROW_BITS) + c;
+      logic [1:0] q;
+      always_ff @(posedge gclk)
+        if (en && u_bi[ROW_BITS-1:0] == ROW_BITS'(c)) q <= ctr_next;
+      assign bht[IDX] = q;
+`ifndef SYNTHESIS
+      initial q = 2'b01;                  // weakly not-taken
+`endif
     end
   end
 
@@ -148,13 +196,4 @@ module bpred #(
     end
   end
 
-`ifndef SYNTHESIS
-  initial begin
-    for (int i = 0; i < BHT_N; i++) bht[i] = 2'b01;   // weakly not-taken
-    for (int i = 0; i < BTB_N; i++) begin
-      btb_tag[i] = '0; btb_tgt[i] = '0; btb_unc[i] = 1'b0; btb_ret[i] = 1'b0;
-    end
-    for (int i = 0; i < RAS_N; i++) ras[i] = '0;
-  end
-`endif
 endmodule

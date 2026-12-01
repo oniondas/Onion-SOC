@@ -200,7 +200,7 @@ module decoder
             32'h0000_0073: ctrl.is_ecall  = 1'b1;
             32'h0010_0073: ctrl.is_ebreak = 1'b1;
             32'h3020_0073: ctrl.is_mret   = 1'b1;
-            32'h1050_0073: ;                       // WFI → no-op (legal)
+            32'h1050_0073: ctrl.is_wfi    = 1'b1;  // WFI (v2: sleep, see core.sv)
             default:       ctrl.illegal   = 1'b1;
           endcase
         end else if (f3 == 3'b100) begin

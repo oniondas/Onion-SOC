@@ -1,11 +1,15 @@
-# Build the Verilator system model:  make [COVERAGE=1] [TRACE=1 | TRACE=vcd]
+# Build the Verilator system model:  make [COVERAGE=1] [TRACE=1 | TRACE=vcd] [NOCG=1]
+#   NOCG=1 -> FPGA-style build: no clock gates, plain register enables (+define+ONION_NO_CG)
 #   TRACE=1 -> FST waveforms (small),  TRACE=vcd -> VCD (opens anywhere, used by scripts/demo.sh)
 ROOT    := $(abspath ../..)
-OBJ     := obj_dir$(if $(COVERAGE),_cov)$(if $(TRACE),_trace$(TRACE))
+OBJ     := obj_dir$(if $(COVERAGE),_cov)$(if $(TRACE),_trace$(TRACE))$(if $(NOCG),_nocg)
 VFLAGS  := --cc --exe --build -j 4 -O3 -sv --top-module soc_top -Wno-fatal --timescale 1ns/1ns \
            -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM --x-assign fast --x-initial fast \
            -GBOOTROM_FILE='"$(ROOT)/sw/bootrom/build/bootrom.hex"' \
            -CFLAGS -O2 --Mdir $(OBJ)
+ifdef NOCG
+VFLAGS  += +define+ONION_NO_CG
+endif
 ifdef COVERAGE
 VFLAGS  += --coverage-line --coverage-toggle
 endif

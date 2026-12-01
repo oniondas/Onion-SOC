@@ -140,6 +140,26 @@ int main(void) {
     check("software interrupt", soft_irqs == 1);
     irq_disable();
 
+    // v2: WFI stops the core clock (mcycle stops) until an enabled interrupt is
+    // pending; MIE = 0 here, so the core wakes and continues without a trap.
+    printf("\n-- WFI sleep: core clock gated until the timer fires --\n");
+    {
+        uint32_t m0, m1, c0, c1;
+        csr_set_mie(1u << 7);
+        timer_arm(3000);
+        m0 = TIMER_LO;
+        __asm__ volatile("csrr %0, mcycle" : "=r"(c0));
+        __asm__ volatile("wfi");
+        __asm__ volatile("csrr %0, mcycle" : "=r"(c1));
+        m1 = TIMER_LO;
+        TIMER_CMP_HI = 0xFFFFFFFFu;
+        printf("  mtime +%u, mcycle +%u\n", m1 - m0, c1 - c0);
+        check("WFI waited for the timer", (m1 - m0) >= 2900);
+#ifndef ONION_NO_CG   /* FPGA build has no clock gates: WFI then only waits */
+        check("core clock stopped while asleep (mcycle << mtime)", (c1 - c0) < 200);
+#endif
+    }
+
     printf("\n-- SPI loop-back (MOSI->MISO), mode 0 --\n");
     SPI_CLKDIV = 2; SPI_CTRL = 0; SPI_CS = 0;
     ok = 1;

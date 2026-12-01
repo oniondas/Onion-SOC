@@ -2,6 +2,7 @@ rtl/core/onion_pkg.sv
 rtl/mem/sdp_ram.sv
 rtl/core/decoder.sv
 rtl/core/alu.sv
+rtl/core/clk_gate.sv
 rtl/core/regfile.sv
 rtl/core/mul.sv
 rtl/core/bmu.sv

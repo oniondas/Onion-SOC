@@ -50,6 +50,7 @@ module soc_top #(
   logic [3:0]  dc_be;
   logic        irq_msip, irq_mtip, irq_meip;
   logic [63:0] mtime;
+  logic        core_sleep;
 
   core u_core (
     .clk, .rst,
@@ -57,7 +58,8 @@ module soc_top #(
     .ic_invalidate (ic_inval),
     .dc_addr_next, .dc_req, .dc_we, .dc_be, .dc_addr, .dc_wdata, .dc_flush,
     .dc_rdata, .dc_stall,
-    .irq_msip, .irq_mtip, .irq_meip, .mtime
+    .irq_msip, .irq_mtip, .irq_meip, .mtime,
+    .sleep_o (core_sleep)
   );
 
   localparam int NM = 2;

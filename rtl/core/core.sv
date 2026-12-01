@@ -49,7 +49,8 @@ module core
   input  logic        irq_msip,
   input  logic        irq_mtip,
   input  logic        irq_meip,
-  input  logic [63:0] mtime
+  input  logic [63:0] mtime,
+  output logic        sleep_o         // v2: core clock stopped by WFI
 );
 
   // ===========================================================================
@@ -127,6 +128,29 @@ module core
   assign g_stall = dc_stall;
 
   // ===========================================================================
+  // v2: WFI sleep and the core clock gate
+  // ===========================================================================
+  // WFI commits like a NOP, but if no enabled interrupt is pending (mip & mie,
+  // regardless of mstatus.MIE, as the privileged spec requires) the core then
+  // stops its own clock: every core flop except `sleep_q` is on `cclk`, which
+  // is gated by "not asleep, or an enabled interrupt is pending". On wake the
+  // pipeline simply continues with the instruction after WFI (and takes the
+  // interrupt there if MIE = 1). The caches and the rest of the SoC keep their
+  // clock, so a refill or bus transaction already in flight completes.
+  // WFI only commits when the D-cache is not stalling (ex_advance), so no
+  // load/store is half-done when the clock stops. mcycle does not count while
+  // asleep (the hart executes no cycles).
+  logic sleep_q, irq_wake, cclk, cclk_en;
+  assign cclk_en = !sleep_q || irq_wake || rst;
+  clk_gate u_cg_core (.clk, .en(cclk_en), .gclk(cclk));
+  always_ff @(posedge clk) begin
+    if (rst)               sleep_q <= 1'b0;
+    else if (sleep_q)      sleep_q <= !irq_wake;
+    else if (ex_advance && e_q.c.is_wfi && !irq_wake) sleep_q <= 1'b1;
+  end
+  assign sleep_o = sleep_q;
+
+  // ===========================================================================
   // IF
   // ===========================================================================
   logic        bp_taken;
@@ -143,7 +167,7 @@ module core
   logic [31:0] id_redirect_pc;
 
   bpred u_bpred (
-    .clk, .rst,
+    .clk(cclk), .rst,
     .pc            (pc_f),
     .pred_taken    (bp_taken),
     .pred_target   (bp_target),
@@ -189,12 +213,12 @@ module core
   // architectural next PC: identical to ic_next unless the D-cache stalls
   assign pc_next = (g_stall && !rst) ? pc_f : ic_next;
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge cclk) begin
     if (rst) pc_f <= onion_pkg::RESET_PC;
     else     pc_f <= pc_next;
   end
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge cclk) begin
     if (rst)            redir_q <= 1'b0;
     else if (!g_stall)  redir_q <= ex_redirect && !mem_redirect;
     if (ex_redirect)    redir_pc_q <= ex_redirect_pc;
@@ -204,7 +228,7 @@ module core
   assign ic_addr_cur  = pc_f;
 
   // IF → ID
-  always_ff @(posedge clk) begin
+  always_ff @(posedge cclk) begin
     if (rst) begin
       d_q.valid <= 1'b0;
     end else if (g_stall) begin
@@ -236,7 +260,7 @@ module core
   decoder u_dec (.instr(d_q.instr), .ctrl(d_ctrl));
 
   regfile u_rf (
-    .clk,
+    .clk(cclk),
     .ra1 (d_ctrl.rs1), .ra2 (d_ctrl.rs2),
     .rd1 (rf_rd1),     .rd2 (rf_rd2),
     .we  (w_q.valid && w_q.rf_we),
@@ -348,7 +372,7 @@ module core
   assign mdu_busy    = mdu_req && !mdu_done;    // fetch hold (no trap terms: see ic_next)
 
   mdu u_mdu (
-    .clk, .rst,
+    .clk(cclk), .rst,
     .req    (mdu_req && !g_stall && !take_trap && !mem_redirect),
     .op     (e_q.c.mdu_op),
     .a      (fwd_a),
@@ -429,7 +453,7 @@ module core
   end
 
   csr u_csr (
-    .clk, .rst,
+    .clk(cclk), .rst,
     .csr_valid   (ex_commit && e_q.c.csr_op != onion_pkg::CSR_NONE),
     .csr_op      (e_q.c.csr_op),
     .csr_wr      (e_q.c.csr_wr),
@@ -447,6 +471,7 @@ module core
     .mepc_o      (mepc),
     .irq_msip, .irq_mtip, .irq_meip,
     .irq_pending (irq_pending),
+    .irq_wake    (irq_wake),
     .irq_cause   (irq_cause),
     .instret_inc (ex_advance),
     .mtime
@@ -490,7 +515,7 @@ module core
   end
 
   // ID → EX
-  always_ff @(posedge clk) begin
+  always_ff @(posedge cclk) begin
     if (rst) begin
       e_q.valid <= 1'b0;
     end else if (g_stall || (mdu_stall && !ex_redirect)) begin
@@ -514,7 +539,7 @@ module core
   end
 
   // EX → MEM
-  always_ff @(posedge clk) begin
+  always_ff @(posedge cclk) begin
     if (rst) begin
       m_q.valid <= 1'b0;
     end else if (g_stall) begin
@@ -572,7 +597,7 @@ module core
   end
 
   // MEM → WB
-  always_ff @(posedge clk) begin
+  always_ff @(posedge cclk) begin
     if (rst || g_stall || !m_q.valid) begin
       w_q.valid <= 1'b0;
     end else begin

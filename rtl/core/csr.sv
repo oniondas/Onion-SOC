@@ -39,6 +39,7 @@ module csr
   input  logic        irq_mtip,
   input  logic        irq_meip,
   output logic        irq_pending,
+  output logic        irq_wake,      // v2: enabled interrupt pending, ignoring mstatus.MIE (WFI wake-up)
   output logic [4:0]  irq_cause,
   // counters
   input  logic        instret_inc,
@@ -99,6 +100,7 @@ module csr
   logic [31:0] pend;
   assign pend        = mip_w & mie_q;
   assign irq_pending = mie_bit && (pend != 32'd0);
+  assign irq_wake    = (pend != 32'd0);
   always_comb begin
     if (pend[11])      irq_cause = onion_pkg::IRQ_MEI;
     else if (pend[3])  irq_cause = onion_pkg::IRQ_MSI;
@@ -110,26 +112,49 @@ module csr
   assign mepc_o = mepc_q;
 
   // ------------------------------------------------------------------ state
-  always_ff @(posedge clk) begin
+  // v2 clock gating: the six 32-bit trap/config CSRs change only on reset, a
+  // trap or a CSR write, so they share one ICG (192 flops clocked on a few
+  // cycles per thousand). mcycle/minstret and the two mstatus bits stay on
+  // the free-running clock (mcycle changes every cycle anyway).
+  logic cfg_en, cfg_clk;
+  assign cfg_en = rst || trap_take || do_write;
+  clk_gate u_cg_cfg (.clk, .en(cfg_en), .gclk(cfg_clk));
+
+  always_ff @(posedge cfg_clk) begin
     if (rst) begin
-      mie_bit    <= 1'b0;
-      mpie_bit   <= 1'b0;
       mie_q      <= 32'd0;
       mtvec_q    <= 32'd0;
       mscratch_q <= 32'd0;
       mepc_q     <= 32'd0;
       mcause_q   <= 32'd0;
       mtval_q    <= 32'd0;
+    end else if (trap_take) begin
+      mepc_q   <= {trap_pc[31:2], 2'b00};
+      mcause_q <= {trap_irq, 26'b0, trap_cause};
+      mtval_q  <= trap_tval;
+    end else if (do_write && !mret_take) begin
+      unique case (csr_addr)
+        onion_pkg::CSR_MIE:      mie_q      <= wval & 32'h0000_0888;
+        onion_pkg::CSR_MTVEC:    mtvec_q    <= {wval[31:2], 1'b0, wval[0]};
+        onion_pkg::CSR_MSCRATCH: mscratch_q <= wval;
+        onion_pkg::CSR_MEPC:     mepc_q     <= {wval[31:2], 2'b00};
+        onion_pkg::CSR_MCAUSE:   mcause_q   <= wval;
+        onion_pkg::CSR_MTVAL:    mtval_q    <= wval;
+        default: ;
+      endcase
+    end
+  end
+
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      mie_bit    <= 1'b0;
+      mpie_bit   <= 1'b0;
       mcycle_q   <= 64'd0;
       minstret_q <= 64'd0;
     end else begin
       mcycle_q <= mcycle_q + 64'd1;
       if (instret_inc) minstret_q <= minstret_q + 64'd1;
-
       if (trap_take) begin
-        mepc_q   <= {trap_pc[31:2], 2'b00};
-        mcause_q <= {trap_irq, 26'b0, trap_cause};
-        mtval_q  <= trap_tval;
         mpie_bit <= mie_bit;
         mie_bit  <= 1'b0;
       end else if (mret_take) begin
@@ -138,12 +163,6 @@ module csr
       end else if (do_write) begin
         unique case (csr_addr)
           onion_pkg::CSR_MSTATUS:  begin mie_bit <= wval[3]; mpie_bit <= wval[7]; end
-          onion_pkg::CSR_MIE:      mie_q      <= wval & 32'h0000_0888;
-          onion_pkg::CSR_MTVEC:    mtvec_q    <= {wval[31:2], 1'b0, wval[0]};
-          onion_pkg::CSR_MSCRATCH: mscratch_q <= wval;
-          onion_pkg::CSR_MEPC:     mepc_q     <= {wval[31:2], 2'b00};
-          onion_pkg::CSR_MCAUSE:   mcause_q   <= wval;
-          onion_pkg::CSR_MTVAL:    mtval_q    <= wval;
           onion_pkg::CSR_MCYCLE:   mcycle_q[31:0]    <= wval;
           onion_pkg::CSR_MCYCLEH:  mcycle_q[63:32]   <= wval;
           onion_pkg::CSR_MINSTRET: minstret_q[31:0]  <= wval;

@@ -96,6 +96,7 @@ package onion_pkg;
     logic        is_ebreak;
     logic        is_mret;
     logic        is_fencei;
+    logic        is_wfi;       // v2: WFI sleeps (core clock gated) until an enabled irq is pending
     logic        illegal;
     wbsel_e      wb_sel;
   } ctrl_t;
@@ -140,6 +141,14 @@ package onion_pkg;
 
   // ---------------------------------------------------------------- memory map
   localparam logic [31:0] RESET_PC  = 32'h0000_0000;
+
+  // v2 clock gating: CG = 1 → gated registers have no enable mux (their clock
+  // only ticks when they are written); CG = 0 (FPGA build) → plain enables.
+`ifdef ONION_NO_CG
+  localparam bit CG = 1'b0;
+`else
+  localparam bit CG = 1'b1;
+`endif
   localparam logic [31:0] ROM_BASE  = 32'h0000_0000;
   localparam logic [31:0] SRAM_BASE = 32'h1000_0000;
 

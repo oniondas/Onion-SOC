@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p build reports
-CORE="onion_pkg decoder alu regfile mul bmu mdu bpred csr core"
+CORE="onion_pkg clk_gate decoder alu regfile mul bmu mdu bpred csr core"
 SRCS=""; for f in $CORE; do SRCS="$SRCS ../rtl/core/$f.sv"; done
 yowasp-yosys -q -p "read_verilog -sv -DSYNTHESIS $SRCS; hierarchy -top core; proc; opt_clean; memory -nomap; opt_clean; write_verilog -noattr build/core_flat.v"
 LIB=pdk/sky130_fd_sc_hd__tt_025C_1v80.lib

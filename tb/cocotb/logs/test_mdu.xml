@@ -1,7 +1,7 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796124147" />
-    <testcase name="corners_and_random" classname="test_mdu" file="/home/user/onion-soc/tb/cocotb/test_mdu.py" lineno="36" time="6.339729309082031" sim_time_ns="1224030.001" ratio_time="193072.91231606778" />
-    <testcase name="kill_in_flight" classname="test_mdu" file="/home/user/onion-soc/tb/cocotb/test_mdu.py" lineno="53" time="0.0024220943450927734" sim_time_ns="470.0010000001639" ratio_time="194047.35449401394" />
+    <property name="random_seed" value="1796125058" />
+    <testcase name="corners_and_random" classname="test_mdu" file="/home/user/onion-soc/tb/cocotb/test_mdu.py" lineno="36" time="6.0325915813446045" sim_time_ns="1224030.001" ratio_time="202902.84606457246" />
+    <testcase name="kill_in_flight" classname="test_mdu" file="/home/user/onion-soc/tb/cocotb/test_mdu.py" lineno="53" time="0.002412557601928711" sim_time_ns="470.0010000001639" ratio_time="194814.41588147916" />
   </testsuite>
 </testsuites>
