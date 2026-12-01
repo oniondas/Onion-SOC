@@ -121,6 +121,8 @@ module core
   logic [31:0] ic_next;
   logic [31:0] ex_redirect_pc, mem_redirect_pc;
   logic ex_commit, ex_advance;
+  logic redir_q, mdu_busy;            // v2: registered EX redirect
+  logic [31:0] redir_pc_q;
 
   assign g_stall = dc_stall;
 
@@ -164,11 +166,20 @@ module core
   assign fetch_ok = ic_valid || ic_fault;
 
   // speculative (stall-independent) next PC for the I-cache RAM read
+  // v2: the EX redirect (mispredict / trap / MRET) is REGISTERED (redir_q)
+  // before it steers fetch. In v1 the post-route critical path was
+  //   e_q → forwarding → branch compare → mispredict → next-PC mux → I-cache
+  //   RAM address (36-38 levels, 11.0 ns of 12.5 ns at tt)
+  // Registering cuts it after the compare; the cost is one extra bubble per
+  // EX redirect (2 → 3 cycles). EX still flushes ID/EX combinationally in the
+  // detecting cycle (those paths end at local valid flops), and the
+  // wrong-path instruction fetched during that cycle is dropped one cycle
+  // later by redir_q. Nothing in this mux now depends on the EX compare.
   always_comb begin
     if (rst)                 ic_next = onion_pkg::RESET_PC;
     else if (mem_redirect_u) ic_next = mem_redirect_pc;
-    else if (ex_redirect_u)  ic_next = ex_redirect_pc;
-    else if (mdu_stall_u || ld_use) ic_next = pc_f;
+    else if (redir_q)        ic_next = redir_pc_q;
+    else if (mdu_busy || ld_use) ic_next = pc_f;
     else if (id_redirect_u)  ic_next = id_redirect_pc;
     else if (!fetch_ok)      ic_next = pc_f;
     else if (bp_taken)       ic_next = bp_target;
@@ -183,6 +194,12 @@ module core
     else     pc_f <= pc_next;
   end
 
+  always_ff @(posedge clk) begin
+    if (rst)            redir_q <= 1'b0;
+    else if (!g_stall)  redir_q <= ex_redirect && !mem_redirect;
+    if (ex_redirect)    redir_pc_q <= ex_redirect_pc;
+  end
+
   assign ic_addr_next = ic_next;
   assign ic_addr_cur  = pc_f;
 
@@ -192,7 +209,7 @@ module core
       d_q.valid <= 1'b0;
     end else if (g_stall) begin
       d_q <= d_q;
-    end else if (mem_redirect || ex_redirect) begin
+    end else if (mem_redirect || ex_redirect || redir_q) begin
       d_q.valid <= 1'b0;
     end else if (mdu_stall || ld_use) begin
       d_q <= d_q;
@@ -250,7 +267,9 @@ module core
   assign id_is_ret   = d_ctrl.is_jalr && id_rs1_link && !id_rd_link;
   assign id_try      = d_q.valid && !d_q.pred_taken && !d_q.fault && (d_ctrl.is_jal || id_is_ret);
   assign id_redirect_pc = d_ctrl.is_jal ? (d_q.pc + d_ctrl.imm) : ras_top;
-  assign id_redirect_u  = id_try && !mem_redirect_u && !ex_redirect_u && !mdu_stall_u && !ld_use;
+  // (no ex_redirect term: if EX redirects this cycle it flushes ID/EX anyway,
+  // and redir_q overrides fetch next cycle; keeps the EX compare out of here)
+  assign id_redirect_u  = id_try && !mem_redirect_u && !redir_q && !mdu_busy && !ld_use;
   assign id_redirect    = id_redirect_u && !g_stall;
 
   // ===========================================================================
@@ -322,6 +341,7 @@ module core
   assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2];   // divides only
   assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !mem_redirect_u;
   assign mdu_stall   = mdu_stall_u && !g_stall;
+  assign mdu_busy    = mdu_req && !mdu_done;    // fetch hold (no trap terms: see ic_next)
 
   mdu u_mdu (
     .clk, .rst,
