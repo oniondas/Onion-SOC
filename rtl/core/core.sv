@@ -75,6 +75,7 @@ module core
     logic        pred_taken;
     logic [31:0] pred_target;
     logic        fault;
+    logic        bht_t;      // v2.1: BHT direction bit, read in IF even on a BTB miss
   } if_id_t;
 
   typedef struct packed {
@@ -170,7 +171,7 @@ module core
   // ===========================================================================
   // IF
   // ===========================================================================
-  logic        bp_taken;
+  logic        bp_taken, bp_dir;
   logic [31:0] bp_target;
   logic        fetch_ok;
   logic [31:0] pc_next;
@@ -187,6 +188,7 @@ module core
     .clk(cclk), .rst,
     .pc            (pc_f),
     .pred_taken    (bp_taken),
+    .pred_dir      (bp_dir),
     .pred_target   (bp_target),
     .upd_valid     (bpu_valid),
     .upd_pc        (bpu_pc),
@@ -263,6 +265,7 @@ module core
       d_q.pred_taken  <= bp_taken && !ic_fault;
       d_q.pred_target <= bp_target;
       d_q.fault       <= ic_fault;
+      d_q.bht_t       <= bp_dir;
     end else begin
       d_q.valid <= 1'b0;
     end
@@ -292,9 +295,10 @@ module core
 
   // load-use: the load in EX produces data at the end of MEM, so a consumer in
   // ID must wait one cycle and then receives it via the WB→EX forward.
-  // v2: a multiply's result also appears only at the end of MEM (mul.sv), so
-  // it uses the same interlock.
-  assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || ex_is_mul) && (e_q.c.rd != 5'd0) &&
+  // v2.1: a multiply no longer uses this interlock. Its full product is
+  // already in the EX/MEM register at the start of MEM, so it is forwarded
+  // from MEM like an ALU result (see m_fwd_val below).
+  assign ld_use = d_q.valid && e_q.valid && e_q.c.is_load && (e_q.c.rd != 5'd0) &&
                   ((d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd) ||
                    (d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd));
 
@@ -311,8 +315,18 @@ module core
   assign id_rd_link  = (d_ctrl.rd  == 5'd1) || (d_ctrl.rd  == 5'd5);
   assign id_rs1_link = (d_ctrl.rs1 == 5'd1) || (d_ctrl.rs1 == 5'd5);
   assign id_is_ret   = d_ctrl.is_jalr && id_rs1_link && !id_rd_link;
-  assign id_try      = d_q.valid && !d_q.pred_taken && !d_q.fault && (d_ctrl.is_jal || id_is_ret);
-  assign id_redirect_pc = d_ctrl.is_jal ? (d_q.pc + d_ctrl.imm) : ras_top;
+  // v2.1: also conditional branches that missed the BTB but whose BHT counter
+  // says "taken". The BHT is indexed by pc alone, so IF reads it even on a BTB
+  // miss; the bit rides along in d_q.bht_t. Profiling showed 58 % of v2's
+  // CoreMark mispredicts were exactly this case (taken branch, BTB conflict,
+  // predicted not-taken): each cost the full 3-cycle EX redirect, and now
+  // costs the 1-cycle ID redirect when the BHT is right. If the BHT is wrong
+  // the branch enters EX predicted taken and EX corrects it as before, so the
+  // change only moves cost, it cannot break correctness. Target = pc + imm,
+  // the adder JAL already uses here.
+  assign id_try      = d_q.valid && !d_q.pred_taken && !d_q.fault &&
+                       (d_ctrl.is_jal || id_is_ret || (d_ctrl.is_branch && d_q.bht_t));
+  assign id_redirect_pc = (d_ctrl.is_jal || d_ctrl.is_branch) ? (d_q.pc + d_ctrl.imm) : ras_top;
   // (no ex_redirect term: if EX redirects this cycle it flushes ID/EX anyway,
   // and redir_q overrides fetch next cycle; keeps the EX compare out of here)
   assign id_redirect_u  = id_try && !mem_redirect_u && !redir_q && !mdu_busy && !id_hold;
@@ -325,17 +339,24 @@ module core
   logic [31:0] op_a, op_b, alu_y;
   logic        m_fwd_ok;
 
-  // MEM-stage result is forwardable unless it is a load or a multiply (data
-  // not ready yet)
-  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load && !m_q.is_mul;
+  // MEM-stage result is forwardable unless it is a load (data not ready yet).
+  // v2.1: multiplies ARE forwardable. mul.sv computes the whole 64-bit product
+  // in EX and the EX/MEM register holds it ({addr, result}), so in MEM the
+  // value is a flop output; picking the high or low half is one 2:1 mux on
+  // flop outputs, in parallel with the rd compare that already gates the
+  // forward. v2 stalled every multiply->use pair one cycle instead; at -O2
+  // that cancelled the RAS gain (CoreMark 2.710; with this forward 2.781).
+  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load;
+  logic [31:0] m_fwd_val;
+  assign m_fwd_val = (m_q.is_mul && m_q.mul_hi) ? m_q.addr : m_q.result;
 
   always_comb begin
     fwd_a = e_q.rs1_val;
-    if (m_fwd_ok && m_q.rd == e_q.c.rs1)                    fwd_a = m_q.result;
+    if (m_fwd_ok && m_q.rd == e_q.c.rs1)                    fwd_a = m_fwd_val;
     else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rs1) fwd_a = w_q.data;
     if (e_q.c.rs1 == 5'd0) fwd_a = 32'd0;
     fwd_b = e_q.rs2_val;
-    if (m_fwd_ok && m_q.rd == e_q.c.rs2)                    fwd_b = m_q.result;
+    if (m_fwd_ok && m_q.rd == e_q.c.rs2)                    fwd_b = m_fwd_val;
     else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rs2) fwd_b = w_q.data;
     if (e_q.c.rs2 == 5'd0) fwd_b = 32'd0;
   end
@@ -743,7 +764,11 @@ module core
       if (mispredict && mp_log) $display("[mp] %08x %08x pred=%0d/%08x act=%0d/%08x", e_q.pc, e_q.instr,
                                        e_q.pred_taken, e_q.pred_target, act_taken, act_target);
       if (ex_commit && is_ctrl) perf_ctrl <= perf_ctrl + 1;
-      if (ld_use && !g_stall && !mdu_stall && !ex_redirect && !mem_redirect) perf_lduse <= perf_lduse + 1;
+      if (ld_use && !g_stall && !mdu_stall && !ex_redirect && !mem_redirect) begin
+        perf_lduse <= perf_lduse + 1;
+        // +mplog also lists each load-use stall (load pc, consumer pc, consumer)
+        if (mp_log) $display("[lu] %08x %08x %08x", e_q.pc, d_q.pc, d_q.instr);
+      end
       if (mdu_stall) perf_mdu <= perf_mdu + 1;
       if (g_stall) perf_gstall <= perf_gstall + 1;
       if (!fetch_ok && !g_stall && !mdu_stall && !ld_use) perf_ifbubble <= perf_ifbubble + 1;

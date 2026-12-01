@@ -49,6 +49,7 @@ module bpred #(
   // lookup (IF)
   input  logic [31:0] pc,
   output logic        pred_taken,
+  output logic        pred_dir,        // v2.1: BHT direction alone (valid even on a BTB miss)
   output logic [31:0] pred_target,
   // update (EX)
   input  logic        upd_valid,
@@ -86,6 +87,7 @@ module bpred #(
   assign l_ti  = pc[BTB_BITS+1:2];
   assign l_hit = btb_vld[l_ti] && (btb_tag[l_ti] == pc[31:BTB_BITS+2]);
   assign pred_taken  = l_hit && (btb_unc[l_ti] || bht[l_bi][1]);
+  assign pred_dir    = bht[l_bi][1];
   logic [29:0] ras_top;
   assign pred_target = (RAS_DEPTH > 0 && btb_ret[l_ti]) ? {ras_top, 2'b00} : {btb_tgt[l_ti], 2'b00};
 
