@@ -1,0 +1,39 @@
+Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
+     0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796128751
+     0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.tap_walk
+     0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.ids
+     0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.dmi_random
+     0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.dmi_busy
+     0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.dmi_fail
+     0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.trst
+     0.00ns INFO     cocotb.regression                  running tap_walk (1/6)
+121240.00ns INFO     cocotb.regression                  tap_walk passed
+121240.00ns INFO     cocotb.regression                  running ids (2/6)
+128190.00ns INFO     cocotb.regression                  ids passed
+128190.00ns INFO     cocotb.regression                  running dmi_random (3/6)
+1353000.00ns INFO     cocotb.regression                  dmi_random passed
+1353000.00ns INFO     cocotb.regression                  running dmi_busy (4/6)
+1746930.00ns INFO     cocotb.jtag_dtm                    busy retries 8, idle grew to 32
+1756030.00ns INFO     cocotb.regression                  dmi_busy passed
+1756030.00ns INFO     cocotb.regression                  running dmi_fail (5/6)
+1770040.00ns INFO     cocotb.regression                  dmi_fail passed
+1770040.00ns INFO     cocotb.regression                  running trst (6/6)
+1772570.01ns INFO     cocotb.regression                  trst passed
+1772570.01ns INFO     cocotb.regression                  **************************************************************************************
+                                                         ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                         **************************************************************************************
+                                                         ** test_jtag_dtm.tap_walk         PASS      121240.00           1.33      90967.06  **
+                                                         ** test_jtag_dtm.ids              PASS        6950.00           0.05     127885.80  **
+                                                         ** test_jtag_dtm.dmi_random       PASS     1224810.00           8.46     144769.58  **
+                                                         ** test_jtag_dtm.dmi_busy         PASS      403030.00           3.08     130901.06  **
+                                                         ** test_jtag_dtm.dmi_fail         PASS       14010.00           0.09     153222.89  **
+                                                         ** test_jtag_dtm.trst             PASS        2530.00           0.02     138292.43  **
+                                                         **************************************************************************************
+                                                         ** TESTS=6 PASS=6 FAIL=0 SKIP=0            1772570.01          13.14     134881.59  **
+                                                         **************************************************************************************
+                                                         
+- :0: Verilog $finish

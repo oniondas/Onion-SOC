@@ -42,16 +42,21 @@ module soc_top #(
   // PWM
   output logic [3:0]  pwm_o,
   output logic [3:0]  pwm_n_o,
+  // JTAG debug port (RISC-V debug: OpenOCD / GDB)
+  input  logic        jtag_tck,
+  input  logic        jtag_tms,
+  input  logic        jtag_tdi,
+  output logic        jtag_tdo,
   // simulation control (unused in hardware)
   output logic        sim_exit_valid,
   output logic [30:0] sim_exit_code
 );
   // ------------------------------------------------------------ reset sync
-  logic rst_s1, por, rst, wdt_rst;
+  logic rst_s1, por, rst, wdt_rst, ndmreset;
   always_ff @(posedge clk) begin
     rst_s1 <= ~rst_ni;
     por    <= rst_s1;
-    rst    <= rst_s1 | wdt_rst;      // registered: no combinational reset path
+    rst    <= rst_s1 | wdt_rst | ndmreset;   // registered: no combinational reset path
   end
 
   // ------------------------------------------------------------ core + caches
@@ -63,6 +68,11 @@ module soc_top #(
   logic        irq_msip, irq_mtip, irq_meip;
   logic [63:0] mtime;
   logic        core_sleep;
+  // debug: core <-> Debug Module
+  logic        dbg_haltreq, dbg_resumereq, dbg_halted, dbg_resumeack;
+  logic        dbg_reg_req, dbg_reg_we, dbg_reg_err;
+  logic [15:0] dbg_reg_addr;
+  logic [31:0] dbg_reg_wdata, dbg_reg_rdata;
 
   core u_core (
     .clk, .rst,
@@ -71,12 +81,14 @@ module soc_top #(
     .dc_addr_next, .dc_req, .dc_we, .dc_be, .dc_addr, .dc_wdata, .dc_flush,
     .dc_rdata, .dc_stall,
     .irq_msip, .irq_mtip, .irq_meip, .mtime,
-    .sleep_o (core_sleep)
+    .sleep_o (core_sleep),
+    .dbg_haltreq, .dbg_resumereq, .dbg_halted, .dbg_resumeack,
+    .dbg_reg_req, .dbg_reg_we, .dbg_reg_addr, .dbg_reg_wdata, .dbg_reg_rdata, .dbg_reg_err
   );
 
-  localparam int NM = 3;
+  localparam int NM = 4;
   localparam int NS = 13;
-  // master 0 = D-cache, master 1 = I-cache, master 2 = DMA
+  // master 0 = D-cache, master 1 = I-cache, master 2 = DMA, master 3 = debug SBA
   logic [NM-1:0]    m_awvalid, m_awready, m_wvalid, m_wready, m_bvalid, m_bready;
   logic [NM-1:0]    m_arvalid, m_arready, m_rvalid, m_rready;
   logic [NM*32-1:0] m_awaddr, m_wdata, m_araddr, m_rdata;
@@ -208,7 +220,7 @@ module soc_top #(
   i2c     u_i2c   (.clk, .rst, `SLV(9), .irq(irq_i2c), .scl_i(i2c_scl_i), .sda_i(i2c_sda_i),
                    .scl_oe(i2c_scl_oe), .sda_oe(i2c_sda_oe));
   pwm     u_pwm   (.clk, .rst, `SLV(10), .irq(irq_pwm), .pwm_o, .pwm_n_o);
-  wdt     u_wdt   (.clk, .rst(por), .halt(1'b0), `SLV(11), .irq(irq_wdt), .rst_o(wdt_rst));
+  wdt     u_wdt   (.clk, .rst(por), .halt(dbg_halted), `SLV(11), .irq(irq_wdt), .rst_o(wdt_rst));
   dma     u_dma   (.clk, .rst, `SLV(12), .irq(irq_dma),
     .m_awvalid (m_awvalid[2]), .m_awready (m_awready[2]), .m_awaddr (m_awaddr[95:64]),
     .m_awlen   (m_awlen[23:16]), .m_awburst (m_awburst[5:4]),
@@ -221,4 +233,39 @@ module soc_top #(
     .m_rresp   (m_rresp[5:4]), .m_rlast   (m_rlast[2]));
 
 `undef SLV
+
+  // ------------------------------------------------------------ debug (v2)
+  // JTAG TAP/DTM → DMI → Debug Module; both are reset by power-on only, so a
+  // debugger survives ndmreset / watchdog resets of the rest of the SoC.
+  logic        dmi_req, dmi_resp;
+  logic [6:0]  dmi_addr;
+  logic [31:0] dmi_wdata, dmi_rdata;
+  logic [1:0]  dmi_op, dmi_resp_op;
+  jtag_dtm u_dtm (
+    .tck(jtag_tck), .tms(jtag_tms), .tdi(jtag_tdi), .tdo(jtag_tdo), .trst(~rst_ni),
+    .clk, .rst(por),
+    .dmi_req, .dmi_addr, .dmi_wdata, .dmi_op, .dmi_resp, .dmi_rdata, .dmi_resp_op
+  );
+  dm u_dm (
+    .clk, .rst(por),
+    .dmi_req, .dmi_addr, .dmi_wdata, .dmi_op, .dmi_resp, .dmi_rdata, .dmi_resp_op,
+    .hart_rst  (rst),
+    .haltreq   (dbg_haltreq), .resumereq (dbg_resumereq),
+    .halted    (dbg_halted),  .resumeack (dbg_resumeack),
+    .reg_req   (dbg_reg_req), .reg_we (dbg_reg_we), .reg_addr (dbg_reg_addr),
+    .reg_wdata (dbg_reg_wdata), .reg_rdata (dbg_reg_rdata), .reg_err (dbg_reg_err),
+    .ndmreset_o (ndmreset),
+    .m_awvalid (m_awvalid[3]), .m_awready (m_awready[3]), .m_awaddr (m_awaddr[127:96]),
+    .m_wvalid  (m_wvalid[3]),  .m_wready  (m_wready[3]),  .m_wdata  (m_wdata[127:96]),
+    .m_wstrb   (m_wstrb[15:12]),
+    .m_bvalid  (m_bvalid[3]),  .m_bready  (m_bready[3]),  .m_bresp  (m_bresp[7:6]),
+    .m_arvalid (m_arvalid[3]), .m_arready (m_arready[3]), .m_araddr (m_araddr[127:96]),
+    .m_rvalid  (m_rvalid[3]),  .m_rready  (m_rready[3]),  .m_rdata  (m_rdata[127:96]),
+    .m_rresp   (m_rresp[7:6])
+  );
+  assign m_awlen[31:24]   = 8'd0;
+  assign m_arlen[31:24]   = 8'd0;
+  assign m_awburst[7:6]   = 2'b01;
+  assign m_arburst[7:6]   = 2'b01;
+  assign m_wlast[3]       = 1'b1;
 endmodule

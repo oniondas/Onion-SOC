@@ -50,7 +50,19 @@ module core
   input  logic        irq_mtip,
   input  logic        irq_meip,
   input  logic [63:0] mtime,
-  output logic        sleep_o         // v2: core clock stopped by WFI
+  output logic        sleep_o,        // v2: core clock stopped by WFI
+  // ---- v2 debug (RISC-V External Debug Support 0.13: halt / resume / step,
+  //      abstract register access; driven by rtl/debug/dm.sv)
+  input  logic        dbg_haltreq,
+  input  logic        dbg_resumereq,  // level, held by the DM until dbg_resumeack
+  output logic        dbg_halted,     // halted, pipeline drained, D-cache written back
+  output logic        dbg_resumeack,  // one-cycle pulse when the hart resumes
+  input  logic        dbg_reg_req,    // register access, only while dbg_halted
+  input  logic        dbg_reg_we,
+  input  logic [15:0] dbg_reg_addr,   // abstract regno: 0x1000+i GPR, 0x0000-0x0FFF CSR
+  input  logic [31:0] dbg_reg_wdata,
+  output logic [31:0] dbg_reg_rdata,  // combinational, same cycle as dbg_reg_req
+  output logic        dbg_reg_err     // unknown register / read-only CSR written
 );
 
   // ===========================================================================
@@ -124,6 +136,11 @@ module core
   logic ex_commit, ex_advance;
   logic redir_q, mdu_busy;            // v2: registered EX redirect
   logic [31:0] redir_pc_q;
+  // v2 debug state (see the "Debug" section below)
+  logic        halted_q, flushed_q, step_armed_q, step_done_q, ebreakm_q, step_q;
+  logic [2:0]  dcause_q;
+  logic [31:0] dpc_q;
+  logic        dbg_take_u, dbg_take, resume_go, id_hold;
 
   assign g_stall = dc_stall;
 
@@ -141,12 +158,12 @@ module core
   // load/store is half-done when the clock stops. mcycle does not count while
   // asleep (the hart executes no cycles).
   logic sleep_q, irq_wake, cclk, cclk_en;
-  assign cclk_en = !sleep_q || irq_wake || rst;
+  assign cclk_en = !sleep_q || irq_wake || dbg_haltreq || rst;
   clk_gate u_cg_core (.clk, .en(cclk_en), .gclk(cclk));
   always_ff @(posedge clk) begin
     if (rst)               sleep_q <= 1'b0;
-    else if (sleep_q)      sleep_q <= !irq_wake;
-    else if (ex_advance && e_q.c.is_wfi && !irq_wake) sleep_q <= 1'b1;
+    else if (sleep_q)      sleep_q <= !irq_wake && !dbg_haltreq;
+    else if (ex_advance && e_q.c.is_wfi && !irq_wake && !dbg_haltreq && !step_armed_q) sleep_q <= 1'b1;
   end
   assign sleep_o = sleep_q;
 
@@ -203,7 +220,7 @@ module core
     if (rst)                 ic_next = onion_pkg::RESET_PC;
     else if (mem_redirect_u) ic_next = mem_redirect_pc;
     else if (redir_q)        ic_next = redir_pc_q;
-    else if (mdu_busy || ld_use) ic_next = pc_f;
+    else if (mdu_busy || id_hold) ic_next = pc_f;
     else if (id_redirect_u)  ic_next = id_redirect_pc;
     else if (!fetch_ok)      ic_next = pc_f;
     else if (bp_taken)       ic_next = bp_target;
@@ -235,7 +252,7 @@ module core
       d_q <= d_q;
     end else if (mem_redirect || ex_redirect || redir_q) begin
       d_q.valid <= 1'b0;
-    end else if (mdu_stall || ld_use) begin
+    end else if (mdu_stall || id_hold) begin
       d_q <= d_q;
     end else if (id_redirect) begin
       d_q.valid <= 1'b0;      // the instruction in IF is the wrong path
@@ -259,13 +276,18 @@ module core
 
   decoder u_dec (.instr(d_q.instr), .ctrl(d_ctrl));
 
+  // debug: while halted, ID is frozen, so read port 1 and the write port are
+  // lent to the Debug Module (abstract command "access register")
+  logic dbg_gpr, dbg_gpr_we;
+  assign dbg_gpr    = halted_q && dbg_reg_req && dbg_reg_addr[15:5] == 11'h080;   // 0x1000..0x101F
+  assign dbg_gpr_we = dbg_gpr && dbg_reg_we;
   regfile u_rf (
     .clk(cclk),
-    .ra1 (d_ctrl.rs1), .ra2 (d_ctrl.rs2),
+    .ra1 (halted_q ? dbg_reg_addr[4:0] : d_ctrl.rs1), .ra2 (d_ctrl.rs2),
     .rd1 (rf_rd1),     .rd2 (rf_rd2),
-    .we  (w_q.valid && w_q.rf_we),
-    .wa  (w_q.rd),
-    .wd  (w_q.data)
+    .we  ((w_q.valid && w_q.rf_we) || dbg_gpr_we),
+    .wa  (dbg_gpr_we ? dbg_reg_addr[4:0] : w_q.rd),
+    .wd  (dbg_gpr_we ? dbg_reg_wdata : w_q.data)
   );
 
   // load-use: the load in EX produces data at the end of MEM, so a consumer in
@@ -293,7 +315,7 @@ module core
   assign id_redirect_pc = d_ctrl.is_jal ? (d_q.pc + d_ctrl.imm) : ras_top;
   // (no ex_redirect term: if EX redirects this cycle it flushes ID/EX anyway,
   // and redir_q overrides fetch next cycle; keeps the EX compare out of here)
-  assign id_redirect_u  = id_try && !mem_redirect_u && !redir_q && !mdu_busy && !ld_use;
+  assign id_redirect_u  = id_try && !mem_redirect_u && !redir_q && !mdu_busy && !id_hold;
   assign id_redirect    = id_redirect_u && !g_stall;
 
   // ===========================================================================
@@ -367,17 +389,17 @@ module core
   assign ex_is_mul = e_q.c.is_mdu && !e_q.c.mdu_op[2];
   mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .product(mul_p), .want_hi(mul_hi));
   assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2];   // divides only
-  assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !mem_redirect_u;
+  assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !dbg_take_u && !mem_redirect_u;
   assign mdu_stall   = mdu_stall_u && !g_stall;
   assign mdu_busy    = mdu_req && !mdu_done;    // fetch hold (no trap terms: see ic_next)
 
   mdu u_mdu (
     .clk(cclk), .rst,
-    .req    (mdu_req && !g_stall && !take_trap && !mem_redirect),
+    .req    (mdu_req && !g_stall && !take_trap && !dbg_take && !mem_redirect),
     .op     (e_q.c.mdu_op),
     .a      (fwd_a),
     .b      (fwd_b),
-    .kill   (!g_stall && (take_trap || mem_redirect)),
+    .kill   (!g_stall && (take_trap || dbg_take || mem_redirect)),
     .ack    (ex_advance),
     .done   (mdu_done),
     .result (mdu_res)
@@ -429,9 +451,16 @@ module core
 
   logic ex_act_u, ex_commit_u;
   assign ex_act_u    = e_q.valid && !mem_redirect_u;
-  assign take_trap_u = ex_act_u && (exc || irq_pending);
-  assign mret_u      = ex_act_u && !take_trap_u && e_q.c.is_mret;
-  assign ex_commit_u = ex_act_u && !take_trap_u;
+  // debug entry has priority over exceptions and interrupts (the instruction
+  // in EX is not executed and becomes dpc); interrupts are masked while
+  // single-stepping (dcsr.stepie = 0)
+  assign dbg_take_u  = ex_act_u && !halted_q &&
+                       (dbg_haltreq || step_done_q || (e_q.c.is_ebreak && ebreakm_q));
+  assign dbg_take    = dbg_take_u && !g_stall;
+  assign take_trap_u = ex_act_u && !dbg_take_u &&
+                       (exc || (irq_pending && !step_armed_q && !step_done_q));
+  assign mret_u      = ex_act_u && !take_trap_u && !dbg_take_u && e_q.c.is_mret;
+  assign ex_commit_u = ex_act_u && !take_trap_u && !dbg_take_u;
   assign take_trap   = take_trap_u && !g_stall;
   assign mret_take   = mret_u && !g_stall;
   assign ex_commit   = ex_commit_u && !g_stall;
@@ -444,21 +473,28 @@ module core
               : e_q.pred_taken);
   assign mispredict    = mispredict_u && !g_stall;
 
-  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u;
+  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u;
   assign ex_redirect   = ex_redirect_u && !g_stall;
   always_comb begin
-    if (take_trap_u)    ex_redirect_pc = trap_vector;
+    if (dbg_take_u)     ex_redirect_pc = e_q.pc;      // refetched after resume anyway
+    else if (take_trap_u) ex_redirect_pc = trap_vector;
     else if (mret_u)    ex_redirect_pc = mepc;
     else                ex_redirect_pc = act_taken ? act_target : pc_plus4;
   end
 
+  // debug: while halted (EX holds a bubble) the CSR port is lent to the DM
+  logic dbg_csr, dbg_dcsr, dbg_dpc;
+  assign dbg_dcsr = dbg_reg_addr == 16'h07B0;
+  assign dbg_dpc  = dbg_reg_addr == 16'h07B1;
+  assign dbg_csr  = halted_q && dbg_reg_req && dbg_reg_addr[15:12] == 4'h0 && !dbg_dcsr && !dbg_dpc;
   csr u_csr (
     .clk(cclk), .rst,
-    .csr_valid   (ex_commit && e_q.c.csr_op != onion_pkg::CSR_NONE),
-    .csr_op      (e_q.c.csr_op),
-    .csr_wr      (e_q.c.csr_wr),
-    .csr_addr    (e_q.c.csr_addr),
-    .csr_operand (e_q.c.csr_imm ? {27'b0, e_q.c.rs1} : fwd_a),
+    .csr_valid   (dbg_csr ? dbg_reg_we : (ex_commit && e_q.c.csr_op != onion_pkg::CSR_NONE)),
+    .csr_op      (dbg_csr ? (dbg_reg_we ? onion_pkg::CSR_RW : onion_pkg::CSR_RS) : e_q.c.csr_op),
+    .csr_wr      (dbg_csr ? dbg_reg_we : e_q.c.csr_wr),
+    .csr_addr    (dbg_csr ? dbg_reg_addr[11:0] : e_q.c.csr_addr),
+    .csr_operand (dbg_csr ? (dbg_reg_we ? dbg_reg_wdata : 32'd0) :
+                  (e_q.c.csr_imm ? {27'b0, e_q.c.rs1} : fwd_a)),
     .csr_rdata   (csr_rdata),
     .csr_illegal (csr_illegal),
     .trap_take   (take_trap),
@@ -523,7 +559,7 @@ module core
       // lost when those stages move on (see docs/modules/core.md §hazards)
       e_q.rs1_val <= fwd_a;
       e_q.rs2_val <= fwd_b;
-    end else if (mem_redirect || ex_redirect || ld_use || !d_q.valid) begin
+    end else if (mem_redirect || ex_redirect || id_hold || !d_q.valid) begin
       e_q.valid <= 1'b0;
     end else begin
       e_q.valid       <= 1'b1;
@@ -577,12 +613,86 @@ module core
   assign dc_be        = m_q.be;
   assign dc_addr      = m_q.addr;
   assign dc_wdata     = m_q.wdata;
-  assign dc_flush     = m_q.valid && m_q.is_fencei;
+  // debug: once halted and MEM is empty, write back + invalidate the D-cache
+  // (as FENCE.I does), so the DM's system-bus accesses see true memory
+  logic dbg_fl_go;
+  assign dbg_fl_go    = halted_q && !flushed_q && !m_q.valid;
+  assign dc_flush     = (m_q.valid && m_q.is_fencei) || dbg_fl_go;
 
-  assign mem_redirect_u  = m_q.valid && m_q.is_fencei;
+  // resume = a FENCE.I-like redirect to dpc: refetches with the I-cache
+  // invalidated, so instructions or software breakpoints the debugger wrote
+  // to memory are picked up
+  assign resume_go       = dbg_halted && dbg_resumereq;
+  assign mem_redirect_u  = (m_q.valid && m_q.is_fencei) || resume_go;
   assign mem_redirect    = mem_redirect_u && !g_stall;
-  assign mem_redirect_pc = m_q.pc + 32'd4;
+  assign mem_redirect_pc = resume_go ? dpc_q : m_q.pc + 32'd4;
   assign ic_invalidate   = mem_redirect;
+
+  // ===========================================================================
+  // Debug (v2): halt, resume, single step, ebreak → debug mode
+  // ===========================================================================
+  // Entry happens in EX like a trap: the instruction in EX is not executed,
+  // its PC becomes dpc, EX and younger stages are flushed. Then IF/ID are
+  // frozen (id_hold), older instructions drain from MEM/WB, the D-cache is
+  // flushed, and only then is the hart reported halted to the DM.
+  // Step: after resume with dcsr.step, the first instruction that completes
+  // in EX (or traps) arms step_done, and the NEXT instruction to reach EX
+  // enters debug mode with cause 4 (so exactly one instruction executes, and
+  // a trap during the step halts at the handler's first instruction).
+  assign id_hold       = ld_use || halted_q;
+  assign dbg_halted    = halted_q && flushed_q && !w_q.valid;
+  assign dbg_resumeack = resume_go;
+
+  logic [31:0] dcsr_val;
+  assign dcsr_val = {4'd4, 12'd0, ebreakm_q, 3'b000, 3'b000, dcause_q, 3'b000, step_q, 2'b11};
+
+  always_ff @(posedge cclk) begin
+    if (rst) begin
+      halted_q     <= 1'b0;
+      flushed_q    <= 1'b0;
+      step_armed_q <= 1'b0;
+      step_done_q  <= 1'b0;
+      ebreakm_q    <= 1'b0;
+      step_q       <= 1'b0;
+      dcause_q     <= 3'd0;
+      dpc_q        <= 32'd0;
+    end else begin
+      if (dbg_take) begin
+        halted_q     <= 1'b1;
+        dpc_q        <= e_q.pc;
+        dcause_q     <= (e_q.c.is_ebreak && ebreakm_q) ? 3'd1 : dbg_haltreq ? 3'd3 : 3'd4;
+        step_armed_q <= 1'b0;
+        step_done_q  <= 1'b0;
+      end else if (step_armed_q && !g_stall && (ex_advance || take_trap)) begin
+        step_armed_q <= 1'b0;
+        step_done_q  <= 1'b1;
+      end
+      if (dbg_fl_go && !dc_stall) flushed_q <= 1'b1;
+      if (resume_go && !g_stall) begin
+        halted_q     <= 1'b0;
+        flushed_q    <= 1'b0;
+        step_armed_q <= step_q;
+      end
+      if (dbg_halted && dbg_reg_req && dbg_reg_we) begin
+        if (dbg_dcsr) begin
+          ebreakm_q <= dbg_reg_wdata[15];
+          step_q    <= dbg_reg_wdata[2];
+        end
+        if (dbg_dpc) dpc_q <= {dbg_reg_wdata[31:2], 2'b00};
+      end
+    end
+  end
+
+  always_comb begin
+    dbg_reg_err = 1'b0;
+    if (dbg_reg_addr[15:5] == 11'h080)  dbg_reg_rdata = rf_rd1;
+    else if (dbg_dcsr)                   dbg_reg_rdata = dcsr_val;
+    else if (dbg_dpc)                    dbg_reg_rdata = dpc_q;
+    else begin
+      dbg_reg_rdata = csr_rdata;
+      dbg_reg_err   = dbg_reg_addr[15:12] != 4'h0 || csr_illegal;
+    end
+  end
 
   // load alignment: shift the addressed byte/half down to bit 0, then extend
   logic [31:0] ld_shift, ld_data, m_data;

@@ -11,14 +11,24 @@
 //     (v2; same behaviour as model/i2c_model.py MemTarget, no clock stretching)
 //   * PWM: counts high cycles of pwm_o[0]/pwm_n_o[0] and any cycle where both
 //     pins of channel 0 are active ("shoot-through"); printed at exit (v2)
+//   * +jtag_rbb=<port>: JTAG pins driven by an OpenOCD "remote_bitbang" client
+//     over TCP (v2 debug). One bit-bang command is applied per SoC clock, so
+//     TCK runs at most at f_clk/2 and is asynchronous-looking to the DTM.
 //   * +leds: print gpio_o[7:0] as a row of LEDs whenever it changes
 //   * +wave (build with TRACE=1): dump every signal to +wave_file (default wave.vcd/.fst)
 // Exit status: 0 on EXIT code 0, 1 otherwise / timeout.
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <string>
 #include <vector>
 #include "Vsoc_top.h"
 #include "verilated.h"
@@ -87,6 +97,58 @@ struct I2cEeprom {
     bool ptr_next = false;
 };
 
+// ---- OpenOCD remote_bitbang server (protocol: '0'..'7' = write {tck,tms,tdi},
+// 'R' = read TDO, 'r'..'u' = reset lines (ignored), 'B'/'b' = LED, 'Q' = quit)
+struct RemoteBitbang {
+    int lfd = -1, cfd = -1;
+    char buf[4096]; int n = 0, pos = 0;
+    std::string out;
+    bool quit = false;
+    long cmds = 0;
+    bool start(int port) {
+        lfd = socket(AF_INET, SOCK_STREAM, 0);
+        int one = 1;
+        setsockopt(lfd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+        sockaddr_in a{}; a.sin_family = AF_INET; a.sin_port = htons(port);
+        a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        if (bind(lfd, (sockaddr *)&a, sizeof a) < 0 || listen(lfd, 1) < 0) { perror("rbb"); return false; }
+        fcntl(lfd, F_SETFL, O_NONBLOCK);
+        printf("[tb] JTAG remote_bitbang listening on 127.0.0.1:%d\n", port); fflush(stdout);
+        return true;
+    }
+    void flush() {
+        if (cfd >= 0 && !out.empty()) {
+            ssize_t w = write(cfd, out.data(), out.size());
+            if (w > 0) out.erase(0, w);
+        }
+    }
+    // apply at most one pin-changing command; returns after it
+    void step(uint8_t &tck, uint8_t &tms, uint8_t &tdi, int tdo) {
+        if (cfd < 0) {
+            if (lfd < 0) return;
+            cfd = accept(lfd, nullptr, nullptr);
+            if (cfd < 0) return;
+            fcntl(cfd, F_SETFL, O_NONBLOCK);
+            int one = 1; setsockopt(cfd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
+            printf("[tb] JTAG client connected\n"); fflush(stdout);
+        }
+        while (true) {
+            if (pos == n) {
+                flush();
+                n = read(cfd, buf, sizeof buf); pos = 0;
+                if (n == 0) { close(cfd); cfd = -1; n = 0; printf("[tb] JTAG client left\n"); return; }
+                if (n < 0) { n = 0; return; }
+            }
+            char c = buf[pos++];
+            cmds++;
+            if (c >= '0' && c <= '7') { int v = c - '0'; tck = (v >> 2) & 1; tms = (v >> 1) & 1; tdi = v & 1; return; }
+            if (c == 'R') { out.push_back(tdo ? '1' : '0'); if (out.size() > 512) flush(); continue; }
+            if (c == 'Q') { quit = true; flush(); return; }
+            // 'B','b','r','s','t','u': nothing to do
+        }
+    }
+};
+
 static long plusarg_long(VerilatedContext *ctx, const char *name, long dflt) {
     const char *m = ctx->commandArgsPlusMatch(name);
     if (!m || !*m) return dflt;
@@ -149,6 +211,10 @@ int main(int argc, char **argv) {
     top->spi_miso_i = 0;
     top->i2c_scl_i = 1;
     top->i2c_sda_i = 1;
+    top->jtag_tck = 0; top->jtag_tms = 1; top->jtag_tdi = 0;
+    RemoteBitbang rbb;
+    long rbb_port = plusarg_long(ctx.get(), "jtag_rbb", 0);
+    if (rbb_port && !rbb.start((int)rbb_port)) return 2;
     I2cEeprom eep;
     // PWM ch0: widths of high-side pulses, low-side pulses and of the gaps where
     // neither pin is active (dead time); any overlap counts. The first and last
@@ -184,6 +250,12 @@ int main(int argc, char **argv) {
             top->uart_rx_i = 1;
         }
         top->spi_miso_i = top->spi_mosi_o;
+        if (rbb_port) {
+            uint8_t tck = top->jtag_tck, tms = top->jtag_tms, tdi = top->jtag_tdi;
+            rbb.step(tck, tms, tdi, top->jtag_tdo);
+            top->jtag_tck = tck; top->jtag_tms = tms; top->jtag_tdi = tdi;
+            if (rbb.quit) { printf("\n[tb] JTAG client sent Q after %ld cycles\n", cyc); rc = 0; break; }
+        }
         {   // I2C wired-AND: chip pulls low via *_oe, the EEPROM via sda_low
             int scl = !top->i2c_scl_oe;
             int sda = !top->i2c_sda_oe && !eep.sda_low;
@@ -243,7 +315,7 @@ int main(int argc, char **argv) {
         // let the EXIT store itself retire through WB before stopping
         if (exit_at >= 0 && cyc >= exit_at + 4) break;
     }
-    if (exit_at < 0) printf("\n[tb] TIMEOUT after %ld cycles\n", cyc);
+    if (exit_at < 0 && !rbb.quit) printf("\n[tb] TIMEOUT after %ld cycles\n", cyc);
     printf("[tb] i2c eeprom: %ld bytes written, %ld bytes read\n", eep.bytes_rx, eep.bytes_tx);
     auto rng = [](const std::vector<long> &v, long &mn, long &mx) {
         mn = 1L << 40; mx = 0;

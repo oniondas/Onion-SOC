@@ -26,6 +26,8 @@ rtl/periph/i2c.sv
 rtl/periph/pwm.sv
 rtl/periph/wdt.sv
 rtl/periph/dma.sv
+rtl/debug/jtag_dtm.sv
+rtl/debug/dm.sv
 rtl/periph/intc.sv
 rtl/periph/simctrl.sv
 rtl/accel/mac_accel.sv

@@ -28,6 +28,7 @@ TESTS = [
     ("test_pwm", "pwm", "", ""),
     ("test_wdt", "wdt", "", ""),
     ("test_dma", "dma", "", ""),
+    ("test_jtag_dtm", "jtag_dtm", "", ""),
     ("test_intc", "intc", "", ""),
     ("test_accel", "mac_accel", "", ""),
     ("test_fifo", "fifo", "", ""),

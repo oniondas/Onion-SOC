@@ -8,6 +8,7 @@
 Set SIM_OBJ=obj_dir_cov to collect coverage into build/syscov/*.dat."""
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -53,6 +54,15 @@ fir = re.search(r"FIR speed-up: (\S+)x end-to-end with DMA", p.stdout)
 results["v2 peripherals"] = ("PASS" if v2ok else "FAIL") + \
     f" (WDT x2 resets, I2C EEPROM, PWM pins {'ok' if pwm_ok else 'BAD'}, DMA; FIR {fir.group(1) if fir else '?'}x with DMA)"
 ok_all &= v2ok
+
+# JTAG debug: OpenOCD-style bit-banging of the TAP/DTM/DM against the running SoC
+gdb = ["--gdb"] if shutil.which("openocd") and shutil.which("gdb-multiarch") else []
+p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/debug_test.py")] + gdb,
+                   capture_output=True, text=True, cwd=ROOT)
+npass = p.stdout.count("  PASS  ")
+results["jtag debug"] = ("PASS" if p.returncode == 0 else "FAIL") + \
+    f" ({npass} checks{', incl. OpenOCD+GDB' if gdb else ''})"
+ok_all &= p.returncode == 0
 
 p = run("toggle", ["+sram=sw/cov/build/toggle.hex", "+uart_div=4", "+max_cycles=5000000"])
 results["toggle test"] = "PASS" if p.returncode == 0 and "TOGGLE TEST PASSED" in p.stdout else "FAIL"

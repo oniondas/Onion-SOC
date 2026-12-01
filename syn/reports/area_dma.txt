@@ -1,0 +1,71 @@
+
+7. Printing statistics.
+
+=== dma ===
+
+   Number of wires:               7338
+   Number of wire bits:           9673
+   Number of public wires:         318
+   Number of public wire bits:    2499
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               8791
+     sky130_fd_sc_hd__a211oi_1      66
+     sky130_fd_sc_hd__a21boi_0       3
+     sky130_fd_sc_hd__a21o_1        60
+     sky130_fd_sc_hd__a21oi_1     1043
+     sky130_fd_sc_hd__a221o_1        2
+     sky130_fd_sc_hd__a221oi_1     138
+     sky130_fd_sc_hd__a222oi_1      13
+     sky130_fd_sc_hd__a22o_1        18
+     sky130_fd_sc_hd__a22oi_1      109
+     sky130_fd_sc_hd__a2bb2oi_1      5
+     sky130_fd_sc_hd__a31o_1         1
+     sky130_fd_sc_hd__a31oi_1       13
+     sky130_fd_sc_hd__a32o_1         2
+     sky130_fd_sc_hd__a32oi_1      124
+     sky130_fd_sc_hd__and2_0        25
+     sky130_fd_sc_hd__and3_1        77
+     sky130_fd_sc_hd__and3b_1        2
+     sky130_fd_sc_hd__and4_1         2
+     sky130_fd_sc_hd__clkinv_1      60
+     sky130_fd_sc_hd__dfxtp_1     1510
+     sky130_fd_sc_hd__lpflow_inputiso1p_1     13
+     sky130_fd_sc_hd__lpflow_isobufsrc_1     17
+     sky130_fd_sc_hd__maj3_1        21
+     sky130_fd_sc_hd__mux2_1       704
+     sky130_fd_sc_hd__mux2i_1     1094
+     sky130_fd_sc_hd__mux4_2       176
+     sky130_fd_sc_hd__nand2_1     1725
+     sky130_fd_sc_hd__nand2b_1      29
+     sky130_fd_sc_hd__nand3_1      134
+     sky130_fd_sc_hd__nand3b_1       3
+     sky130_fd_sc_hd__nand4_1       16
+     sky130_fd_sc_hd__nor2_1       464
+     sky130_fd_sc_hd__nor2b_1        8
+     sky130_fd_sc_hd__nor3_1        87
+     sky130_fd_sc_hd__nor3b_1        2
+     sky130_fd_sc_hd__nor4_1        21
+     sky130_fd_sc_hd__o2111ai_1      2
+     sky130_fd_sc_hd__o211ai_1      12
+     sky130_fd_sc_hd__o21a_1         5
+     sky130_fd_sc_hd__o21ai_0      744
+     sky130_fd_sc_hd__o21bai_1      28
+     sky130_fd_sc_hd__o221ai_1      16
+     sky130_fd_sc_hd__o22a_1         5
+     sky130_fd_sc_hd__o22ai_1       26
+     sky130_fd_sc_hd__o2bb2ai_1      1
+     sky130_fd_sc_hd__o31a_1         1
+     sky130_fd_sc_hd__o31ai_1        3
+     sky130_fd_sc_hd__o32a_1         1
+     sky130_fd_sc_hd__o32ai_1        1
+     sky130_fd_sc_hd__o41ai_1        2
+     sky130_fd_sc_hd__or3_1         20
+     sky130_fd_sc_hd__or4_1          5
+     sky130_fd_sc_hd__xnor2_1       86
+     sky130_fd_sc_hd__xnor3_1        1
+     sky130_fd_sc_hd__xor2_1        45
+
+   Chip area for module '\dma': 79787.772800
+
