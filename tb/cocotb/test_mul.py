@@ -1,7 +1,9 @@
-"""Pipelined multiplier (rtl/core/mul.sv) vs. rv32.mdu: all four MUL ops on RISC-V
-corner operands and 20 000 random pairs. The core-level behaviour (product carried
-in EX/MEM, selected in MEM, load-use style interlock) is covered by rv32um in
-lockstep with the ISS and by the pipeline-hazard firmware tests."""
+"""Multiplier front end (rtl/core/mul.sv, v2.1: Booth + carry-save tree) vs. rv32.mdu:
+all four MUL ops on RISC-V corner operands and 20 000 random pairs. The module returns
+two vectors S and C; the product is (S + C) mod 2^64, the add the core does in MEM.
+The core-level behaviour (S/C carried in EX/MEM, added and selected in MEM, load-use
+style interlock) is covered by rv32um in lockstep with the ISS and by the
+pipeline-hazard firmware tests."""
 import random
 import cocotb
 from cocotb.triggers import Timer
@@ -15,7 +17,7 @@ async def check(dut, op, a, b):
     dut.op.value = MDU_OPS.index(op)
     dut.a.value, dut.b.value = a, b
     await Timer(1, "ns")
-    p = int(dut.product.value)
+    p = (int(dut.sum.value) + int(dut.carry.value)) & 0xFFFF_FFFF_FFFF_FFFF
     got = (p >> 32) if int(dut.want_hi.value) else (p & 0xFFFF_FFFF)
     exp = mdu(op, a, b)
     assert got == exp, f"{op} {a:#x},{b:#x}: rtl={got:#x} model={exp:#x}"

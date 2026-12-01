@@ -107,6 +107,7 @@ module core
     logic        is_fencei;
     logic        is_mul;     // v2: product in {addr, result}, selected in MEM
     logic        mul_hi;
+    logic [63:0] mul_c;      // v2.1: carry vector; {addr, result} holds the sum vector
   } ex_mem_t;
 
   typedef struct packed {
@@ -298,7 +299,7 @@ module core
   // v2.1: a multiply no longer uses this interlock. Its full product is
   // already in the EX/MEM register at the start of MEM, so it is forwarded
   // from MEM like an ALU result (see m_fwd_val below).
-  assign ld_use = d_q.valid && e_q.valid && e_q.c.is_load && (e_q.c.rd != 5'd0) &&
+  assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || ex_is_mul) && (e_q.c.rd != 5'd0) &&
                   ((d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd) ||
                    (d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd));
 
@@ -346,9 +347,9 @@ module core
   // flop outputs, in parallel with the rd compare that already gates the
   // forward. v2 stalled every multiply->use pair one cycle instead; at -O2
   // that cancelled the RAS gain (CoreMark 2.710; with this forward 2.781).
-  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load;
+  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load && !m_q.is_mul;
   logic [31:0] m_fwd_val;
-  assign m_fwd_val = (m_q.is_mul && m_q.mul_hi) ? m_q.addr : m_q.result;
+  assign m_fwd_val = m_q.result;
 
   always_comb begin
     fwd_a = e_q.rs1_val;
@@ -406,9 +407,9 @@ module core
   logic [31:0] mdu_res;
   logic        mdu_req;
   logic        mul_hi;
-  logic [63:0] mul_p;
+  logic [63:0] mul_s, mul_c;
   assign ex_is_mul = e_q.c.is_mdu && !e_q.c.mdu_op[2];
-  mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .product(mul_p), .want_hi(mul_hi));
+  mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .sum(mul_s), .carry(mul_c), .want_hi(mul_hi));
   assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2];   // divides only
   assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !dbg_take_u && !mem_redirect_u;
   assign mdu_stall   = mdu_stall_u && !g_stall;
@@ -607,17 +608,18 @@ module core
       m_q.instr        <= e_q.instr;
       m_q.rf_we        <= e_q.c.rf_we;
       m_q.rd           <= e_q.c.rd;
-      m_q.result       <= ex_is_mul ? mul_p[31:0] : ex_result;
+      m_q.result       <= ex_is_mul ? mul_s[31:0] : ex_result;
       m_q.is_load      <= e_q.c.is_load;
       m_q.is_store     <= e_q.c.is_store;
       m_q.mem_size     <= e_q.c.mem_size;
       m_q.mem_unsigned <= e_q.c.mem_unsigned;
-      m_q.addr         <= ex_is_mul ? mul_p[63:32] : ls_addr;
+      m_q.addr         <= ex_is_mul ? mul_s[63:32] : ls_addr;
       m_q.wdata        <= st_data;
       m_q.be           <= st_be;
       m_q.is_fencei    <= e_q.c.is_fencei;
       m_q.is_mul       <= ex_is_mul;
       m_q.mul_hi       <= mul_hi;
+      m_q.mul_c        <= mul_c;
     end else begin
       m_q.valid <= 1'b0;
     end
@@ -717,6 +719,9 @@ module core
 
   // load alignment: shift the addressed byte/half down to bit 0, then extend
   logic [31:0] ld_shift, ld_data, m_data;
+  // v2.1: the multiply's carry-propagate add (mul.sv): product = S + C
+  logic [63:0] mul_p;
+  assign mul_p = {m_q.addr, m_q.result} + m_q.mul_c;
   assign ld_shift = dc_rdata >> {m_q.addr[1:0], 3'b000};
   always_comb begin
     unique case (m_q.mem_size)
@@ -724,7 +729,7 @@ module core
       2'd1:    ld_data = m_q.mem_unsigned ? {16'b0, ld_shift[15:0]} : {{16{ld_shift[15]}}, ld_shift[15:0]};
       default: ld_data = dc_rdata;
     endcase
-    m_data = m_q.is_load ? ld_data : (m_q.is_mul && m_q.mul_hi) ? m_q.addr : m_q.result;
+    m_data = m_q.is_load ? ld_data : m_q.is_mul ? (m_q.mul_hi ? mul_p[63:32] : mul_p[31:0]) : m_q.result;
   end
 
   // MEM → WB
