@@ -51,5 +51,6 @@ for power and motor-control roles.
   * no shoot-through on any complementary channel;
   * measured duty equals the formula, in both modes;
   * every dead-time gap equals DEADTIME.
+* A register walk (all-ones, alternating and all-zeros patterns, counter run near 0xFFFF) toggles every stored bit in lockstep with the model.
 * Mutation check: adding one clock to the model's dead time makes both tests fail at
   the first affected cycle.

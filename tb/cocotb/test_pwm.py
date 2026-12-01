@@ -130,3 +130,21 @@ async def duty_and_deadtime(dut):
             gaps.append(gap)
             gap = 0
     assert gaps and set(gaps) == {4}, f"dead-time gaps {gaps}"
+
+
+@cocotb.test()
+async def register_walk(dut):
+    """All-ones / all-zeros through every register (and a counter running near
+    0xFFFF) in lockstep with the model: toggles every stored bit."""
+    await start(dut)
+    ls = Lockstep(dut)
+    regs = [PRESC, TOP, COUNT, DT, CHCTRL, CMP, CMP + 4, CMP + 8, CMP + 12]
+    for pat in (0xFFFF_FFFF, 0x5555_5555, 0xAAAA_AAAA, 0):
+        for r in regs:
+            await ls.clock(write=(r, pat))
+            await ls.clock(read=r)
+    for w in ((TOP, 0xFFFF), (CMP, 0xFFF0), (CHCTRL, 0x7), (DT, 0xFF), (CTRL, 1), (COUNT, 0xFFE0)):
+        await ls.clock(write=w)
+    for _ in range(600):
+        await ls.clock()
+    await ls.clock(read=COUNT)
