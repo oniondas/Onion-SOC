@@ -1,132 +1,194 @@
 # OnionSoC
 
-A RISC-V system-on-chip written from scratch in SystemVerilog: an RV32IM + Zba/Zbb five-stage
-pipelined core with branch prediction, caches and clock gating, a self-written AXI4 burst
-interconnect, DMA, JTAG debug, eight peripherals, a fixed-point MAC/convolution accelerator,
-bare-metal firmware and a Python golden-model verification flow. Every RTL line is hand-written;
-every block was built as Python model → RTL → cocotb test against the model.
+A RISC-V system-on-chip designed from scratch in SystemVerilog: a five-stage RV32IM + Zba/Zbb
+core with branch prediction, caches and clock gating, a self-written AXI4 interconnect, DMA,
+RISC-V JTAG debug, nine peripherals and a fixed-point MAC accelerator, taken from a Python golden
+model through cocotb verification to a routed Sky130 layout of the core.
 
-**Try it in the browser:** [OnionSoC virtual dev board](https://oniondas.github.io/Onion-SOC/board/)
-runs the real RTL (Verilator → WebAssembly) cycle by cycle: LEDs, 7-segment display, switches,
-a UART shell, a real-time FIR on the accelerator into an SPI DAC, a PWM RGB LED, an I²C EEPROM
-and the watchdog. Pick the v1.0 or v2.1 chip; **Show chip live** opens the figures below, driven
-by the RTL's own signals: every AXI handshake on the crossbar, the instruction in each pipeline
-stage, forwarding and stalls, and the state of every state machine, cycle by cycle. Tap a block
-for its live registers. Built by `web/build.sh`.
+Every RTL line is hand-written. Every block followed the same flow: Python reference model first,
+then RTL, then a cocotb test that checks the RTL against the model.
 
-**One-command demo** (Verilator, `riscv64-unknown-elf-gcc`, Python 3):
-
-```
-scripts/demo.sh
-```
+- **Run it in your browser:** the [OnionSoC virtual dev board](https://oniondas.github.io/Onion-SOC/board/)
+  runs the actual RTL, compiled with Verilator to WebAssembly.
+- **Run it locally:** `scripts/demo.sh` builds the firmware and the simulator, boots the SoC and
+  writes a waveform ([details](#demo)).
+- **Read the design:** [design and verification report](docs/report/REPORT.md), one
+  [document per block](docs/modules/), one [document per v2 change](docs/v2/).
 
 ![OnionSoC v2 top-level block diagram](docs/figures/soc_top.svg)
 
-## v1 → v2
+## v1 and v2 at a glance
 
-| | v1 (tag `v1.0`) | v2 (`main`) |
+v1 is commit `20616f2`; v2 is `main`. Every number was re-measured on a clean checkout of each.
+The full table, with the evidence type and method for every row, is
+[docs/GENERATIONS.md](docs/GENERATIONS.md).
+
+| | v1 | v2 |
 |---|---|---|
-| ISA | RV32IM + Zicsr + Zifencei | RV32IM **+ Zba + Zbb** + Zicsr + Zifencei |
-| CoreMark/MHz | 2.711 | **3.218** (+18.7 %) |
-| Dhrystone DMIPS/MHz (strict `-O2 -fno-inline`) | 0.855 | **0.889** |
-| Dhrystone branch mispredicts | 23.8 % | **6.3 %** (return-address stack) |
-| Branch prediction | BHT 256 × 2 b + BTB 32 | + **RAS (4)**, ID-stage redirect for JAL / returns |
-| Multiply | 2-cycle MDU | **pipelined** across EX/MEM, divider separate |
-| Bus | AXI4-Lite, 2 masters × 9 slaves | **AXI4 bursts**, 4 masters × 14 slaves, critical-word-first I-cache refill |
-| Peripherals | UART, GPIO, timer, SPI, INTC | + **I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad** |
-| Debug | none | **RISC-V debug 0.13.2 + JTAG**: OpenOCD and GDB work (halt, step, breakpoints, memory) |
-| Clock gating | none | **86 clock gates** + WFI sleep: core clock-pin energy 39 µW/MHz (v1 203) |
-| Core area (Sky130 HD, synthesis) | 237 461 µm² | **213 920 µm²** (−10 %), including debug |
-| FIR on the accelerator, end to end | 7.8× software | **32.5×** (DMA + scratchpad + packed view) |
-| riscv-tests in ISS lockstep | 49/49 (+ CSR) | **71/71** (+21 Zba/Zbb) |
-| Post-route (OpenLane 2, Sky130) | core 84.8 MHz tt, DRC 0, LVS clean | runs in progress |
+| ISA | RV32IM + Zicsr + Zifencei | RV32IM + Zba + Zbb + Zicsr + Zifencei |
+| CoreMark/MHz (each version's own build) | 2.713 | 3.218 |
+| CoreMark/MHz (same binary on both) | 2.965 | 3.145 (+6.1 %) |
+| Dhrystone DMIPS/MHz (`-O2 -fno-inline`) | 0.855 | 0.889 |
+| Branch mispredicts, Dhrystone | 23.8 % | 6.3 % |
+| Bus | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first refill |
+| Added blocks | | I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad, JTAG debug |
+| FIR on the accelerator vs software | 7.8× | 32.5× (DMA, data in scratchpad) |
+| Core area, Sky130 HD synthesis | 236 523 µm² | 213 920 µm² (−9.6 %) |
+| Clock gates / core clock-pin energy | 0 / 203 µW/MHz | 86 / 41 µW/MHz |
+| Core Fmax after layout, tt / ss | 84.8 / 46 MHz | pending |
+| riscv-tests, RTL vs ISS trace match | 50/50 | 71/71 |
 
-Every v2 step is measured on its own commit: [docs/v2/RESULTS.md](docs/v2/RESULTS.md), with one
-document per change in [docs/v2/](docs/v2/).
+How to read the CoreMark gain: of the +18.6 % from v1's build to v2's, the compiler flags give
++9.3 %, the v2 hardware +6.1 % and the Zba/Zbb instructions +2.3 %. On a plain `-O2` binary
+the v2 hardware is no faster than v1, because the pipelined multiplier trades the old multiply
+stall for a use stall that only instruction scheduling hides. The v2 core is still in
+place-and-route, so its Fmax row stays empty until that run finishes.
 
-![Core layout on Sky130 (v1 core, OpenLane 2)](docs/figures/layout/core_layout_full.jpg)
+Nothing has run on an FPGA or on silicon yet. Results are cycle-accurate RTL simulation,
+synthesis, and post-route static timing.
 
-*v1 core after place-and-route on Sky130 (941 × 952 µm, 84.8 MHz post-route at tt, DRC 0, LVS clean).*
+![Core layout on Sky130, OpenLane 2](docs/figures/layout/core_layout_full.jpg)
 
-**Start here:** [docs/report/REPORT.md](docs/report/REPORT.md), the design and verification report.
-As one PDF with every module document, every v2 document and every figure inline:
-`node docs/report/make_pdf.js`. All figures in one PDF: `make -C docs/figures pdf`.
+*v1 core after place-and-route on Sky130 HD: 941 × 952 µm die, 84.8 MHz at the typical corner,
+DRC 0, LVS clean, antenna 0.*
 
-## Layout
+## Virtual dev board
+
+[oniondas.github.io/Onion-SOC/board](https://oniondas.github.io/Onion-SOC/board/) clocks the
+Verilator model of the full SoC cycle by cycle in the browser. The board has LEDs, a 7-segment
+display, switches and buttons, a UART shell, a real-time FIR on the accelerator feeding an SPI DAC,
+a PWM RGB LED, an I²C EEPROM and the watchdog. Switch between the v1 and v2 chips, and open the
+live block diagram: it is driven by the RTL's own signals and shows pipeline stage contents and
+stalls, cache hits, every AXI handshake and the interrupt lines. Click any block for its registers.
+Source in [web/](web/), built by `web/build.sh`.
+
+## Architecture
+
+**Core** (`rtl/core/`, [core.md](docs/modules/core.md)). Five stages, IF ID EX MEM WB, with full
+forwarding and a load-use interlock. Branches resolve in EX with a 2-cycle mispredict penalty;
+a 256-entry 2-bit BHT and a 32-entry BTB predict in IF, so most taken branches cost nothing, and
+a 4-entry return-address stack plus an ID-stage redirect handle calls, returns and `jal`.
+The multiplier is pipelined across EX and MEM; the divider is separate (34 cycles). Machine mode
+with precise traps, `wfi` sleep, and a RISC-V debug 0.13.2 run-control and register port.
+86 clock gates replace about 4 300 per-flop enable muxes.
+
+**Memory system.** 4 KB direct-mapped I-cache with critical-word-first burst refill, 4 KB
+write-back D-cache, 4 KB boot ROM, 64 KB SRAM, 8 KB uncached scratchpad. Cacheability depends
+only on `addr[31:29]`, so the cache control path is a 3-bit compare.
+
+**Interconnect** (`rtl/bus/`, [interconnect.md](docs/modules/interconnect.md)). A shared-path
+AXI4 interconnect with bursts, an address decoder and a round-robin arbiter for four masters
+(D-cache, I-cache, DMA, debug system bus) and 14 slaves.
+
+**Peripherals and accelerator** (`rtl/periph/`, `rtl/accel/`).
+
+| Address | Block | Notes |
+|---|---|---|
+| `0x0000_0000` | Boot ROM, 4 KB | jumps to SRAM, or loads firmware over UART (picked by a GPIO pin) |
+| `0x1000_0000` | SRAM, 64 KB | cached |
+| `0x2000_0000` | UART | 16-entry FIFOs, programmable baud |
+| `0x2000_1000` | GPIO | 32 pins, edge interrupts, set/clear |
+| `0x2000_2000` | Timer | CLINT-style `mtime`/`mtimecmp`, software interrupt |
+| `0x2000_3000` | SPI master | modes 0 to 3 |
+| `0x2000_4000` | Interrupt controller | enable and pending per source, fixed priority |
+| `0x2000_5000` | MAC accelerator | 4-lane fixed-point FIR, dot product, 1-D convolution; done interrupt |
+| `0x2000_6000` | I²C master | |
+| `0x2000_7000` | PWM | 4 channels |
+| `0x2000_8000` | Watchdog | windowed |
+| `0x2000_9000` | DMA | 2 channels, AXI4 bursts |
+| `0x2001_0000` | Scratchpad, 8 KB | uncached, shared by CPU, DMA and accelerator |
+
+The full register-level map is in [memory_map.md](docs/spec/memory_map.md) (v1) and the
+per-block v2 documents. Block diagrams, every state machine and timing diagrams are in
+[docs/figures/](docs/figures/README.md).
+
+## Verification
+
+Each block has a Python reference model in `model/`. The core's reference is an instruction-set
+simulator (`model/iss.py`).
+
+- **Unit tests:** 22 cocotb suites run each block's RTL against its model
+  (`tb/cocotb/`, results in `tb/cocotb/logs/`).
+- **ISA compliance:** 71 riscv-tests (rv32ui, rv32um, Zba, Zbb) run on the full SoC; every retired
+  instruction (PC, register write, CSR reads, traps) is compared with the ISS.
+- **System tests:** the demo, UART boot, v2 peripherals with all four DMA/FIR variants,
+  JTAG debug through stock OpenOCD and GDB, CoreMark and Dhrystone.
+- **Coverage:** Verilator line and toggle coverage merged over all runs: 90.7 % line,
+  81.6 % raw toggle. The JTAG test runs on a separate model without coverage, so the debug module's
+  figure is a known gap. Plan and method: [verification.md](docs/verification.md).
+
+## Demo
+
+`scripts/demo.sh` needs Verilator 5, `riscv64-unknown-elf-gcc` and Python 3. It builds the
+firmware and the Verilator model, runs the SoC and writes `build/demo/onion_demo.fst`. Everything
+below is printed by the chip's own UART; the testbench decodes the `uart_tx_o` pin.
+
+| Console line | What it shows |
+|---|---|
+| `misa=40001100 (RV32IM)` | the core boots, runs C from SRAM and reads its CSRs |
+| `software : 56432 cycles`, `accel : 7189 cycles`, `speed-up : 7.84x` | the accelerator runs the FIR, checked bit-exact against software |
+| `[PASS] 3 machine-timer interrupts`, `accelerator-done external interrupt`, `software interrupt` | timer, interrupt controller and trap handling |
+| `[PASS] 8 bytes echoed` | SPI master, MOSI looped back to MISO |
+| `out=00c0ffee in=c0ffee00` and the LED chaser | GPIO outputs and inputs |
+| `DEMO PASSED`, `[tb] EXIT code=0` | every check passed |
+
+Open the waveform with the prepared signal groups:
+`gtkwave build/demo/onion_demo.fst tb/verilator/demo.gtkw`.
+
+![GTKWave, whole demo run](docs/figures/demo/gtkwave_full.png)
+
+## Repository map
 
 ```
-docs/spec/        architecture.md, memory_map.md (written first)
-docs/modules/     one document per block: what/why, maths, trade-offs, timing diagrams
-docs/report/      REPORT.md (v1 report) and the PDF build
-docs/v2/          one document per v2 change, RESULTS.md
-docs/figures/     block diagrams, state machines, timing diagrams (SVG, generated from source)
-rtl/core/         the CPU core on its own: pipeline, decoder, ALU, BMU, MUL, divider, CSR, predictor, clock gates
-rtl/              rest of the SoC (cache/ bus/ mem/ periph/ accel/ debug/ top/), files.f, lint.vlt
-model/            Python golden models: ISS, ALU/MDU, caches, branch predictor, accelerator, UART
-tb/cocotb/        unit tests (RTL vs model)      tb/verilator/  SoC testbench (C++)
-sw/               boot ROM, crt0 + linker script + lib, riscv-tests env, CoreMark/Dhrystone ports, demo
-scripts/          ISA/system regressions, trace compare, coverage merge, elf2hex
-syn/              Yosys scripts (generic, Artix-7 + STA, Sky130), reports/, openlane/ (Sky130 RTL-to-GDSII of the core + results)
-constraints/      soc.sdc
-web/              browser virtual dev board (Verilator → WebAssembly), firmware for it
+rtl/core/         CPU core: pipeline, decoder, ALU, bit-manipulation unit, multiplier, divider,
+                  CSRs, branch predictor, register file, clock gates
+rtl/cache/        I-cache, D-cache
+rtl/bus/          AXI4 interconnect, AXI to register bridge
+rtl/mem/          boot ROM, SRAM, dual-port RAM
+rtl/periph/       UART, GPIO, timer, SPI, I²C, PWM, watchdog, DMA, interrupt controller
+rtl/accel/        MAC / convolution accelerator
+rtl/debug/        JTAG DTM and RISC-V debug module
+rtl/top/          soc_top; rtl/files.f is the file list
+model/            Python golden models and the ISS
+tb/cocotb/        unit tests, RTL against the models
+tb/verilator/     full-SoC testbench
+sw/               boot ROM, crt0 and runtime, riscv-tests environment, CoreMark and
+                  Dhrystone ports, demo and test firmware
+scripts/          regressions, trace compare, coverage, power estimate, demo
+syn/              Yosys flows (Artix-7, Sky130), area reports
+syn/openlane/     Sky130 RTL-to-GDSII flow for the core, and its results
+constraints/      SDC
+web/              virtual dev board source (Verilator to WebAssembly)
+docs/spec/        architecture and memory map, written before the RTL
+docs/modules/     one document per block: purpose, maths, trade-offs, timing
+docs/v2/          one document per v2 change, and step-by-step results
+docs/report/      design and verification report, PDF build
+docs/figures/     diagrams, generated from source
+docs/board/       the hosted board (GitHub Pages)
 ```
 
-## Quick start
+## Building
 
-Requirements: Verilator ≥ 5.0, Python 3 with cocotb 1.9, `riscv64-unknown-elf-gcc`, and
-optionally `yowasp-yosys` for synthesis.
+Requirements: Verilator 5.0 or newer, Python 3 with cocotb 1.9, `riscv64-unknown-elf-gcc`, and
+`yowasp-yosys` or Yosys for synthesis.
 
-```
-scripts/fetch_third_party.sh          # riscv-tests + CoreMark (pinned commits, not committed)
+```sh
+scripts/fetch_third_party.sh            # riscv-tests and CoreMark at pinned commits
 make -C sw/bootrom && make -C sw/tests && make -C sw/demo
 make -C sw/bench/coremark && make -C sw/bench/dhrystone
 make -C tb/verilator
-python3 scripts/run_isa_tests.py      # 71 riscv-tests (rv32ui/um + Zba/Zbb), trace-compared against the ISS
-python3 scripts/run_system_tests.py   # demo, UART boot, CoreMark, Dhrystone
-(cd tb/cocotb && python3 run_all.py)  # unit tests
-```
-Run the demo directly: `tb/verilator/obj_dir/Vsoc_top +sram=sw/demo/build/demo.hex +uart_div=4 +leds`.
 
-## See it working yourself (no FPGA needed)
+python3 scripts/run_isa_tests.py        # 71 riscv-tests, trace-compared against the ISS
+python3 scripts/run_system_tests.py     # demo, peripherals, JTAG debug, CoreMark, Dhrystone
+(cd tb/cocotb && python3 run_all.py)    # unit tests
 
-`scripts/demo.sh` builds the firmware and the Verilator model, runs the SoC and writes a waveform:
-
-```
-scripts/demo.sh                 # add SCREENSHOT=1 to also render GTKWave screenshots
+sh syn/area_sky130.sh                   # core area, Sky130 HD
 ```
 
-What to look for in the console. All of it is printed by the chip's own UART: the testbench decodes
-the `uart_tx_o` pin.
-
-| You see | It proves |
-|---|---|
-| `misa=40001100 (RV32IM)` | the core boots, runs C code from SRAM, and reads its CSRs |
-| `software : 56432 cycles` / `accel : 7189 cycles` / `speed-up : 7.84x end-to-end, 58x engine-only` | the MAC accelerator works, and the FIR output is checked bit-exact against the software result |
-| `[PASS] 3 machine-timer interrupts`, `accelerator-done external interrupt`, `software interrupt` | timer, interrupt controller and trap handling |
-| `[PASS] 8 bytes echoed` | SPI master (MOSI looped back to MISO on the virtual board) |
-| `out=00c0ffee in=c0ffee00` and the LED chaser `○○○●○○○○` | GPIO outputs and inputs (the board model rotates outputs by 8 back into the inputs) |
-| `DEMO PASSED` and `[tb] EXIT code=0` | every check above passed |
-
-The waveform `build/demo/onion_demo.fst` holds every signal in the SoC (1 cycle = 10 ns). Open it
-with the prepared view, which groups core, caches, accelerator, interrupts and pins:
-
-```
-gtkwave build/demo/onion_demo.fst tb/verilator/demo.gtkw      # or: surfer build/demo/onion_demo.fst
-```
-
-The whole demo run (1.3 ms). The accelerator jobs show as `busy_q` pulses, the interrupts fire
-in sequence, and UART, SPI and GPIO activity appears at the bottom:
-![GTKWave, whole demo](docs/figures/demo/gtkwave_full.png)
-
-Zoomed in on the FIR job: `busy_q` is high for 9.66 µs and `cycles_q` ends at 966, the
-engine-only cycle count printed on the console:
-![GTKWave, accelerator FIR job](docs/figures/demo/gtkwave_accel.png)
-
-To check the CPU against the reference model instruction by instruction, run
-`python3 scripts/run_isa_tests.py`. It compares every retired instruction (PC, register write,
-CSR reads, traps) with the Python ISS for every riscv-test.
+The OpenLane flow is in [syn/openlane/](syn/openlane/README.md). The report builds to a single
+PDF with `node docs/report/make_pdf.js`.
 
 ## License
 
-Apache-2.0, see [LICENSE](LICENSE). Third-party test content (riscv-tests, CoreMark) is
-downloaded by script and keeps its own licenses.
+Apache-2.0, see [LICENSE](LICENSE). riscv-tests and CoreMark are downloaded by script and keep
+their own licenses.
