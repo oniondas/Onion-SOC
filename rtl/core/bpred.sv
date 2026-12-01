@@ -83,13 +83,18 @@ module bpred #(
   logic [BHT_BITS-1:0] l_bi;
   logic [BTB_BITS-1:0] l_ti;
   logic                l_hit;
+  // lookup read data (from flops in the ASIC form, LUT-RAM in the FPGA form)
+  logic [TAG_W-1:0]    l_tag;
+  logic [29:0]         l_tgt;
+  logic                l_unc, l_ret;
+  logic [1:0]          l_bht;
   assign l_bi  = pc[BHT_BITS+1:2];
   assign l_ti  = pc[BTB_BITS+1:2];
-  assign l_hit = btb_vld[l_ti] && (btb_tag[l_ti] == pc[31:BTB_BITS+2]);
-  assign pred_taken  = l_hit && (btb_unc[l_ti] || bht[l_bi][1]);
-  assign pred_dir    = bht[l_bi][1];
+  assign l_hit = btb_vld[l_ti] && (l_tag == pc[31:BTB_BITS+2]);
+  assign pred_taken  = l_hit && (l_unc || l_bht[1]);
+  assign pred_dir    = l_bht[1];
   logic [29:0] ras_top;
-  assign pred_target = (RAS_DEPTH > 0 && btb_ret[l_ti]) ? {ras_top, 2'b00} : {btb_tgt[l_ti], 2'b00};
+  assign pred_target = (RAS_DEPTH > 0 && l_ret) ? {ras_top, 2'b00} : {l_tgt, 2'b00};
 
   // ------------------------------------------------------------------ RAS
   localparam int RAS_N = (RAS_DEPTH > 0) ? RAS_DEPTH : 1;
@@ -130,7 +135,6 @@ module bpred #(
   logic [1:0]          ctr, ctr_next;
   assign u_bi = upd_pc[BHT_BITS+1:2];
   assign u_ti = upd_pc[BTB_BITS+1:2];
-  assign ctr  = bht[u_bi];
 
   always_comb begin
     ctr_next = ctr;
@@ -147,6 +151,36 @@ module bpred #(
   //        saves).
   logic btb_we;
   assign btb_we = upd_valid && upd_taken && (upd_is_cond || upd_is_uncond);
+`ifdef ONION_NO_CG
+  // v2.1, FPGA build: BTB payload and BHT written as plain arrays with one
+  // synchronous write port and asynchronous reads, so they map to LUT-RAM
+  // (BTB 32 x 57 bits ~ 29 RAM32M; BHT 256 x 2 bits, read at the lookup pc
+  // and at the update pc ~ 4 RAM64M-class cells) instead of the 2 490 enable
+  // flops the per-entry clock-gate form below turns into when the gates are
+  // removed. Only btb_vld stays in flops: it needs a reset.
+  // The BHT update is a read-modify-write of one counter (ctr = bht[u_bi],
+  // ctr_next written back), the same as the ASIC form.
+  logic [TAG_W+31:0] btb_ram [BTB_N];     // {tag, target[31:2], unc, ret}
+  logic [1:0]        bht_ram [BHT_N];
+  always_ff @(posedge clk) begin
+    if (btb_we) btb_ram[u_ti] <= {upd_pc[31:BTB_BITS+2], upd_target[31:2], upd_is_uncond, upd_is_ret};
+    if (upd_valid && upd_is_cond) bht_ram[u_bi] <= ctr_next;
+  end
+  logic [TAG_W+31:0] btb_rd;
+  assign btb_rd = btb_ram[l_ti];
+  assign l_tag  = btb_rd[TAG_W+31:32];
+  assign l_tgt  = btb_rd[31:2];
+  assign l_unc  = btb_rd[1];
+  assign l_ret  = btb_rd[0];
+  assign l_bht  = bht_ram[l_bi];
+  assign ctr    = bht_ram[u_bi];
+`ifndef SYNTHESIS
+  initial begin
+    for (int i = 0; i < BTB_N; i++) btb_ram[i] = '0;
+    for (int i = 0; i < BHT_N; i++) bht_ram[i] = 2'b01;
+  end
+`endif
+`else
   for (genvar t = 0; t < BTB_N; t++) begin : g_btb
     logic en, gclk;
     assign en = btb_we && (u_ti == BTB_BITS'(t));
@@ -187,6 +221,14 @@ module bpred #(
 `endif
     end
   end
+
+  assign l_tag = btb_tag[l_ti];
+  assign l_tgt = btb_tgt[l_ti];
+  assign l_unc = btb_unc[l_ti];
+  assign l_ret = btb_ret[l_ti];
+  assign l_bht = bht[l_bi];
+  assign ctr   = bht[u_bi];
+`endif
 
   // valid bits must reset so that power-up garbage never redirects fetch
   always_ff @(posedge clk) begin

@@ -11,6 +11,9 @@ mkdir -p build reports
 SRCS=$(sed 's#^#../#' ../rtl/files.f | tr '\n' ' ')
 yowasp-yosys -q -p "read_verilog -sv -DSYNTHESIS -DONION_NO_CG $SRCS; hierarchy -check -top soc_top; proc; opt_clean; write_verilog -noattr build/soc_flat_xc7.v"
 yosys -q -p "read_verilog build/soc_flat_xc7.v; synth_xilinx -family xc7 -top soc_top -flatten -abc9; tee -o reports/soc_xc7_stat.txt stat" >/dev/null
-awk '$2 ~ /^LUT[1-6]$/ {l+=$1} $2 ~ /^FD[CPRS]E?$/ {f+=$1} $2 ~ /^RAM(32|64)M$/ {r+=$1}
-     $2 ~ /^RAMB18/ {b18+=$1} $2 ~ /^RAMB36/ {b36+=$1} $2 ~ /^DSP48/ {d+=$1}
-     END {printf "LUTs %d  FFs %d  LUT-RAM cells %d  RAMB36 %d  RAMB18 %d  DSP48 %d\n", l, f, r, b36, b18, d}' reports/soc_xc7_stat.txt
+# stat lines are "<cell> <count>" in Yosys >= 0.10 ("<count> <cell>" in older builds): take whichever field is numeric
+awk '{ if ($1 ~ /^[0-9]+$/) { n = $1; c = $2 } else { n = $2; c = $1 } }
+     c ~ /^LUT[1-6]$/ {l+=n} c ~ /^FD[CPRS]E(_1)?$/ || c ~ /^FD[CPRS](_1)?$/ {f+=n}
+     c ~ /^RAM(32|64)M$/ || c ~ /^RAM(32|64|128|256)X1[SD]$/ {r+=n}
+     c ~ /^RAMB18/ {b18+=n} c ~ /^RAMB36/ {b36+=n} c ~ /^DSP48/ {d+=n} c ~ /^CARRY4$/ {cy+=n}
+     END {printf "LUTs %d  FFs %d  LUT-RAM cells %d  RAMB36 %d  RAMB18 %d  DSP48 %d  CARRY4 %d\n", l, f, r, b36, b18, d, cy}' reports/soc_xc7_stat.txt
