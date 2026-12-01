@@ -1,13 +1,8 @@
 // =============================================================================
-// mdu.sv — RV32M multiply/divide unit (multi-cycle, lives in EX)
+// mdu.sv — RV32M divide unit (multi-cycle, lives in EX)
 // -----------------------------------------------------------------------------
-// MUL*  : one 33×33 signed multiply, registered; result muxed out in the
-//         next cycle → 2 EX cycles (1 stall cycle).
-//         Sign handling: operands are extended to 33 bits with their sign
-//         (signed operand) or a zero (unsigned operand), so a single signed
-//         multiplier covers MUL, MULH, MULHSU and MULHU:
-//             P = sx(a)·sx(b) (66 bits), MUL = P[31:0], MULH* = P[63:32]
-//         Maps onto 4 DSP48E1 slices on Artix-7.
+// v2: multiplies moved out to mul.sv (pipelined across EX/MEM, no stall), so
+// this unit only sees DIV/DIVU/REM/REMU (`req` is only raised for those).
 // DIV*  : restoring division on magnitudes, 1 quotient bit per cycle
 //         (32 iterations + 1 setup + 1 result = 34 cycles), then sign fix:
 //             q = (sa<0) xor (sb<0) ? −|q| : |q|   (skipped if b == 0)
@@ -34,29 +29,20 @@ module mdu
   output logic        done,
   output logic [31:0] result
 );
-  typedef enum logic [1:0] { S_IDLE, S_MUL, S_DIV, S_DONE } state_e;
+  typedef enum logic [1:0] { S_IDLE, S_DIV, S_DONE } state_e;
   state_e state;
 
-  logic        is_div;
   logic        a_signed, b_signed;
-  logic [32:0] a_ext, b_ext;
-  logic signed [65:0] prod_full;
-  logic [63:0] prod_q;
 
   logic [32:0] rem_q;
   logic [31:0] quo_q;
   logic [31:0] divisor_q;
   logic [5:0]  count_q;
-  logic        neg_q, neg_r, want_rem, want_hi;
+  logic        neg_q, neg_r, want_rem;
   logic [31:0] res_q;
-  logic [31:0] mul_res;
 
-  assign is_div   = op[2];
-  assign a_signed = (op == onion_pkg::MDU_MULH) || (op == onion_pkg::MDU_MULHSU) || (op == onion_pkg::MDU_DIV) || (op == onion_pkg::MDU_REM);
-  assign b_signed = (op == onion_pkg::MDU_MULH) || (op == onion_pkg::MDU_DIV) || (op == onion_pkg::MDU_REM);
-  assign a_ext    = {a_signed & a[31], a};
-  assign b_ext    = {b_signed & b[31], b};
-  assign prod_full = $signed(a_ext) * $signed(b_ext);
+  assign a_signed = (op == onion_pkg::MDU_DIV) || (op == onion_pkg::MDU_REM);
+  assign b_signed = a_signed;
 
   // one restoring step
   logic [32:0] shifted, trial;
@@ -73,25 +59,14 @@ module mdu
     end else begin
       unique case (state)
         S_IDLE: if (req) begin
-          if (!is_div) begin
-            prod_q  <= prod_full[63:0];
-            want_hi <= (op != onion_pkg::MDU_MUL);
-            state   <= S_MUL;
-          end else begin
-            rem_q     <= 33'd0;
-            quo_q     <= abs_a;
-            divisor_q <= abs_b;
-            count_q   <= 6'd32;
-            want_rem  <= op[1];
-            neg_q     <= a_signed && (a[31] != b[31]) && (b != 32'd0);
-            neg_r     <= a_signed && a[31];
-            state     <= S_DIV;
-          end
-        end
-        S_MUL: begin
-          // result is already visible combinationally this cycle
-          res_q <= mul_res;
-          state <= ack ? S_IDLE : S_DONE;
+          rem_q     <= 33'd0;
+          quo_q     <= abs_a;
+          divisor_q <= abs_b;
+          count_q   <= 6'd32;
+          want_rem  <= op[1];
+          neg_q     <= a_signed && (a[31] != b[31]) && (b != 32'd0);
+          neg_r     <= a_signed && a[31];
+          state     <= S_DIV;
         end
         S_DIV: begin
           if (count_q != 6'd0) begin
@@ -115,7 +90,6 @@ module mdu
     end
   end
 
-  assign mul_res = want_hi ? prod_q[63:32] : prod_q[31:0];
-  assign done    = (state == S_DONE) || (state == S_MUL);
-  assign result  = (state == S_MUL) ? mul_res : res_q;
+  assign done    = (state == S_DONE);
+  assign result  = res_q;
 endmodule

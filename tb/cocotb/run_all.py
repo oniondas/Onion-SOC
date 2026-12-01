@@ -12,6 +12,7 @@ TESTS = [
     # (module, toplevel, extra sources, params)
     ("test_alu", "alu", "", ""),
     ("test_mdu", "mdu", "", ""),
+    ("test_mul", "mul", "", ""),
     ("test_regfile", "regfile", "", ""),
     ("test_decoder", "decoder_wrap", "wrappers/decoder_wrap.sv", ""),
     ("test_bpred", "bpred", "", ""),

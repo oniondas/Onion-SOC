@@ -1,16 +1,17 @@
-"""MDU (multi-cycle multiply/divide) vs. rv32.mdu, incl. RISC-V corner cases,
+"""MDU (multi-cycle divide; v2 moved multiplies to mul.sv) vs. rv32.mdu, incl. RISC-V corner cases,
 kill-in-flight and back-to-back operations; also measures latency."""
 import random
 import cocotb
 from cocotb.triggers import RisingEdge, ReadOnly
 from common import start
-from rv32 import mdu, MDU_OPS
+from rv32 import mdu, MDU_OPS as ALL_OPS
+MDU_OPS = [o for o in ALL_OPS if o.startswith("DIV") or o.startswith("REM")]
 
 CORNERS = [0, 1, 0xFFFF_FFFF, 0x8000_0000, 0x7FFF_FFFF, 2, 3, 0xFFFF_FFFE, 12345, 0xDEAD_BEEF]
 
 
 async def run_op(dut, op, a, b):
-    dut.op.value = MDU_OPS.index(op)
+    dut.op.value = ALL_OPS.index(op)
     dut.a.value, dut.b.value = a, b
     dut.req.value = 1
     cycles = 0
@@ -55,7 +56,7 @@ async def kill_in_flight(dut):
     dut.kill.value = 0
     dut.ack.value = 0
     await start(dut)
-    dut.op.value = MDU_OPS.index("DIV")
+    dut.op.value = ALL_OPS.index("DIV")
     dut.a.value, dut.b.value = 1000, 7
     dut.req.value = 1
     for _ in range(5):
@@ -68,4 +69,4 @@ async def kill_in_flight(dut):
     assert int(dut.done.value) == 0
     await RisingEdge(dut.clk)
     # unit must be reusable immediately
-    await run_op(dut, "MUL", 6, 7)
+    await run_op(dut, "DIVU", 42, 7)

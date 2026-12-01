@@ -91,6 +91,8 @@ module core
     logic [31:0] wdata;      // lane-replicated store data
     logic [3:0]  be;
     logic        is_fencei;
+    logic        is_mul;     // v2: product in {addr, result}, selected in MEM
+    logic        mul_hi;
   } ex_mem_t;
 
   typedef struct packed {
@@ -133,7 +135,7 @@ module core
   // branch-predictor update signals from EX
   logic        bpu_valid, bpu_cond, bpu_uncond, bpu_taken, bpu_inval;
   logic [31:0] bpu_pc, bpu_target;
-  logic        bpu_call, bpu_ret, ex_is_call, ex_is_ret;
+  logic        bpu_call, bpu_ret, ex_is_call, ex_is_ret, ex_is_mul;
   logic [31:0] pc_plus4, ras_top;
   logic        id_redirect_u, id_redirect;
   logic [31:0] id_redirect_pc;
@@ -227,7 +229,9 @@ module core
 
   // load-use: the load in EX produces data at the end of MEM, so a consumer in
   // ID must wait one cycle and then receives it via the WB→EX forward.
-  assign ld_use = d_q.valid && e_q.valid && e_q.c.is_load && (e_q.c.rd != 5'd0) &&
+  // v2: a multiply's result also appears only at the end of MEM (mul.sv), so
+  // it uses the same interlock.
+  assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || ex_is_mul) && (e_q.c.rd != 5'd0) &&
                   ((d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd) ||
                    (d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd));
 
@@ -256,8 +260,9 @@ module core
   logic [31:0] op_a, op_b, alu_y;
   logic        m_fwd_ok;
 
-  // MEM-stage result is forwardable unless it is a load (data not ready yet)
-  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load;
+  // MEM-stage result is forwardable unless it is a load or a multiply (data
+  // not ready yet)
+  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load && !m_q.is_mul;
 
   always_comb begin
     fwd_a = e_q.rs1_val;
@@ -310,7 +315,11 @@ module core
   logic        mdu_done;
   logic [31:0] mdu_res;
   logic        mdu_req;
-  assign mdu_req   = e_q.valid && e_q.c.is_mdu;
+  logic        mul_hi;
+  logic [63:0] mul_p;
+  assign ex_is_mul = e_q.c.is_mdu && !e_q.c.mdu_op[2];
+  mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .product(mul_p), .want_hi(mul_hi));
+  assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2];   // divides only
   assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !mem_redirect_u;
   assign mdu_stall   = mdu_stall_u && !g_stall;
 
@@ -491,15 +500,17 @@ module core
       m_q.instr        <= e_q.instr;
       m_q.rf_we        <= e_q.c.rf_we;
       m_q.rd           <= e_q.c.rd;
-      m_q.result       <= ex_result;
+      m_q.result       <= ex_is_mul ? mul_p[31:0] : ex_result;
       m_q.is_load      <= e_q.c.is_load;
       m_q.is_store     <= e_q.c.is_store;
       m_q.mem_size     <= e_q.c.mem_size;
       m_q.mem_unsigned <= e_q.c.mem_unsigned;
-      m_q.addr         <= ls_addr;
+      m_q.addr         <= ex_is_mul ? mul_p[63:32] : ls_addr;
       m_q.wdata        <= st_data;
       m_q.be           <= st_be;
       m_q.is_fencei    <= e_q.c.is_fencei;
+      m_q.is_mul       <= ex_is_mul;
+      m_q.mul_hi       <= mul_hi;
     end else begin
       m_q.valid <= 1'b0;
     end
@@ -532,7 +543,7 @@ module core
       2'd1:    ld_data = m_q.mem_unsigned ? {16'b0, ld_shift[15:0]} : {{16{ld_shift[15]}}, ld_shift[15:0]};
       default: ld_data = dc_rdata;
     endcase
-    m_data = m_q.is_load ? ld_data : m_q.result;
+    m_data = m_q.is_load ? ld_data : (m_q.is_mul && m_q.mul_hi) ? m_q.addr : m_q.result;
   end
 
   // MEM → WB
