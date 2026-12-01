@@ -1,0 +1,7 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1796126778" />
+    <testcase name="lockstep_random" classname="test_wdt" file="/home/user/onion-soc/tb/cocotb/test_wdt.py" lineno="49" time="1.7434813976287842" sim_time_ns="199350.001" ratio_time="114340.19386219163" />
+    <testcase name="directed" classname="test_wdt" file="/home/user/onion-soc/tb/cocotb/test_wdt.py" lineno="86" time="0.01288461685180664" sim_time_ns="1460.0010000000184" ratio_time="113313.49754457787" />
+  </testsuite>
+</testsuites>

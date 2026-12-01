@@ -26,6 +26,7 @@ TESTS = [
     ("test_spi", "spi", "", ""),
     ("test_i2c", "i2c", "", ""),
     ("test_pwm", "pwm", "", ""),
+    ("test_wdt", "wdt", "", ""),
     ("test_intc", "intc", "", ""),
     ("test_accel", "mac_accel", "", ""),
     ("test_fifo", "fifo", "", ""),

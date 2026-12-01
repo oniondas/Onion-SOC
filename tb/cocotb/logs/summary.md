@@ -1,3 +1,3 @@
 | test | DUT | passed | failed | status |
 |---|---|---|---|---|
-| test_pwm | pwm | 3 | 0 | PASS |
+| test_wdt | wdt | 2 | 0 | PASS |
