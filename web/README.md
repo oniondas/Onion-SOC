@@ -20,7 +20,7 @@ Board pin map: `gpio_o[7:0]` LEDs, `gpio_o[15:8]` / `[23:16]` 7-segment HEX0 / H
 
 ## Inside the chip, live
 **Show chip live** (or a click on the chip) opens the project's own figures from `docs/figures/`
-(`soc_top.svg`, `core_pipeline.svg`, `fsm_all.svg`; the v1 chip gets the ones from tag `v1.0`), unchanged.
+(`soc_top.svg`, `core_pipeline.svg`, `fsm_all.svg`; the v1 chip gets the ones from tag `v1.0`) in one scrolling view, recoloured for the dark page (same layout, each colour mapped to the same hue on a dark ground).
 The page finds the blocks and wires in each figure by their titles, labels and where the wires end,
 and lays highlights over them. Every highlight comes from the running RTL:
 - **SoC**: one dot per `ARVALID & ARREADY` / `AWVALID & AWREADY` on a crossbar master port, logged

@@ -121,7 +121,7 @@ details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",mono
 .flow span{background:#1f2824;border:1px solid #34413b;border-radius:6px;padding:5px 9px}
 .flow em{color:var(--mute);font-style:normal}
 
-/* ---------- live view (overlay over the board; the figures are the project's own, on white paper) */
+/* ---------- live view (overlay over the board; the project's own figures, recoloured for the dark page) */
 :root{--rd:var(--cb);--wr:#ff9f5a;--ink3:#86a094;--mono:"IBM Plex Mono",ui-monospace,monospace}
 button.lvb{border-color:var(--ya);color:var(--ya);font-weight:600}
 button.lvb:hover{background:#2c2a14}
@@ -139,16 +139,18 @@ body.lvopen{overflow:hidden}
 .lvtabs{display:flex;border:1px solid #3a4842;border-radius:8px;overflow:hidden}
 .lvtabs button{border:0;border-radius:0;background:#1a211e;min-height:38px;padding:6px 14px;font-size:14px}
 .lvtabs button+button{border-left:1px solid #3a4842}
-.lvtabs button[aria-selected=true]{background:var(--ya);color:#1a1600;font-weight:600}
+.lvtabs button[aria-current=true]{background:var(--ya);color:#1a1600;font-weight:600}
 .lvl{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
 .lvl select{max-width:16em}
 .lvz{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#181e1bdd;box-shadow:0 2px 10px #0006}
 .lvz button{min-width:40px;padding:6px 8px}
 .lvz .z{min-width:64px;font:13px var(--mono)}
 .lvnow{font:12.5px/1.5 var(--mono);color:var(--mute);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lvnow b{color:var(--ya);font-weight:600}.lvnow span{color:var(--ink)}
+.lvnow b{color:var(--ya);font-weight:600}.lvnow i{font-style:normal}.lvnow span{color:var(--ink)}
 .lvbody{position:relative;flex:1;min-height:0;display:flex}
-.paper{flex:1;min-width:0;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.paper{flex:1;min-width:0;overflow:auto;background:#0e1311;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.paper .fig{padding:6px 0 18px}
+.paper .fig+.fig{border-top:1px solid var(--line)}
 .paper svg{display:block;height:auto;margin:0 auto}
 .lvinsp{width:430px;flex:none;overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:12px;position:relative}
 .lvinsp[hidden]{display:none}
@@ -162,7 +164,8 @@ body.lvopen{overflow:hidden}
   .lvl{font-size:0;gap:0}.lvl select{max-width:7.6em;font-size:14px;padding:6px 6px}
   .lvrow button{padding:6px 9px;font-size:14px;min-height:38px}.lv button.pri{min-width:0}
   .lvnow{white-space:normal;font-size:11.5px}
-  .lvkey{font-size:12px;max-height:5.4em;overflow:auto}
+  .lvkey{font-size:11.5px;max-height:3.1em;overflow:auto}
+  .lvnow .msg{display:none}
 }
 /* ---------- phone: the board page */
 @media(max-width:600px){
@@ -366,9 +369,9 @@ body.lvopen{overflow:hidden}
   <div class="lvtop">
     <div class="lvrow">
       <b id="lvTitle">Inside the chip, live</b>
-      <div class="lvtabs" id="lvTabs" role="tablist" aria-label="Figure">
-        <button role="tab" data-t="soc">SoC</button><button role="tab" data-t="core">Core pipeline</button><button role="tab" data-t="fsm">State machines</button>
-      </div>
+      <nav class="lvtabs" id="lvTabs" aria-label="Jump to figure">
+        <button data-t="soc">SoC</button><button data-t="core">Core pipeline</button><button data-t="fsm">State machines</button>
+      </nav>
       <button id="lvClose" class="lvx">Close</button>
     </div>
     <div class="lvrow">
@@ -703,7 +706,8 @@ function paint(force) {
 // state of every FSM, all read from the simulated chip.
 const SVGNS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent, text) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-const HL = '#ffd23f', C_RD = '#0072b2', C_WR = '#cc79a7', C_ON = '#f0b400', C_FWD = '#009e73', C_CTL = '#d55e00';
+const HL = '#ffd23f', C_RD = '#56b4e9', C_WR = '#f08cc8', C_ON = '#ffd23f', C_FWD = '#2fd1a0', C_CTL = '#ff8a3d';
+const FIG_CTL = '#d55e00', FIG_FWD = '#009e73';         // the figures' own colours for control and forwarding wires
 const LV = { open: false, tab: 'soc', zoom: null, figs: {}, cur: null, sel: null };
 let selBlock = null;
 const lw = new Float64Array(A.N);          // activity since the live view last painted
@@ -786,7 +790,7 @@ function setWire(w, level, col, exact) {
 function setBox(b, level, col, exact) {
   b.lv = exact ? level : Math.max(level, (b.lv || 0) * 0.75); if (b.lv < 0.04) b.lv = 0;
   b.hi.setAttribute('stroke', col); b.hi.setAttribute('fill', col);
-  b.hi.setAttribute('fill-opacity', (b.lv ? 0.06 + 0.14 * b.lv : 0).toFixed(3)); b.hi.setAttribute('opacity', (b.lv ? 0.35 + 0.65 * b.lv : 0).toFixed(2));
+  b.hi.setAttribute('fill-opacity', (b.lv ? 0.05 + 0.1 * b.lv : 0).toFixed(3)); b.hi.setAttribute('opacity', (b.lv ? 0.35 + 0.65 * b.lv : 0).toFixed(2));
 }
 const lvl = f => f > 0 ? Math.min(1, 0.35 + 0.65 * Math.sqrt(Math.min(1, f))) : 0;
 
@@ -824,7 +828,7 @@ function setupSoc(F) {
   for (const w of F.wires) {
     const r = LAB.find(([re]) => re.test(w.lab));
     if (r) { F.lab.push({w: hiWire(F, w), f: r[1], col: r[2]}); continue; }
-    if (w.lab || w.col !== C_CTL) continue;
+    if (w.lab || w.col !== FIG_CTL) continue;
     for (const end of [w.a, w.b]) if (end && IRQ_OF[end.key] !== undefined && end.key !== 'intc' && end.key !== 'timer') { F.irqW.push({w: hiWire(F, w), k: IRQ_OF[end.key]}); break; }
   }
   F.boxes.filter(b => b.key).forEach(b => hiBox(F, b));
@@ -875,7 +879,7 @@ function animDots(F, now) {
     const e = mp[mp.length - 1], s0 = sp[0];
     const pts = mp.concat([[F.xc, e[1]], [F.xc, s0[1]]], sp);
     let L = 0; const seg = []; for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); seg.push(d); L += d; }
-    const c = el('circle', {r: q.len ? 6 : 4.5, fill: q.wr ? C_WR : C_RD, stroke: '#fff', 'stroke-width': 1.5}, F.over);
+    const c = el('circle', {r: q.len ? 6 : 4.5, fill: q.wr ? C_WR : C_RD, stroke: '#0e1311', 'stroke-width': 1.5}, F.over);
     F.dots.push({c, pts, seg, L, t0: now, dur: 500 + L * 0.7});
     if (F.dots.length > 80) F.dots.shift().c.remove();
   }
@@ -905,11 +909,11 @@ function setupCore(F) {
   // forwarding taps into the rs1 mux: unlabelled green wires that start on a forwarding trunk
   F.tap = {fm: [], fw: []};
   for (const w of F.wires) {
-    if (w.lab || w.col !== C_FWD) continue;
+    if (w.lab || w.col !== FIG_FWD) continue;
     for (const k of ['fm', 'fw']) for (const t of F.w[k]) if (onPoly(t.pts, w.pts[0][0], w.pts[0][1])) F.tap[k].push(hiWire(F, w));
   }
   const haz = F.u.haz;
-  F.stallW = haz ? F.wires.filter(w => !w.lab && w.col === C_CTL && (w.a === haz || w.b === haz)).map(w => hiWire(F, w)) : [];
+  F.stallW = haz ? F.wires.filter(w => !w.lab && w.col === FIG_CTL && (w.a === haz || w.b === haz)).map(w => hiWire(F, w)) : [];
   // the instruction in each stage, under the stage names
   const H = F.vb.height;
   F.svg.setAttribute('viewBox', `0 0 ${F.vb.width} ${H + 58}`);
@@ -917,8 +921,8 @@ function setupCore(F) {
   F.stg = ['IF', 'ID', 'EX', 'MEM', 'WB'].map(n => {
     const t = F.texts.filter(t => t.s === n).sort((a, z) => z.y - a.y)[0];
     const x = t ? t.x : 0;
-    return {pc: el('text', {x, y: H + 18, 'text-anchor': 'middle', 'font-size': 11, fill: '#57606a', 'font-family': 'IBM Plex Mono, monospace'}, F.over, ''),
-      ins: el('text', {x, y: H + 38, 'text-anchor': 'middle', 'font-size': 13, fill: '#1f2328', 'font-weight': 600, 'font-family': 'IBM Plex Mono, monospace'}, F.over, '')};
+    return {pc: el('text', {x, y: H + 18, 'text-anchor': 'middle', 'font-size': 11, fill: '#9fb0a6', 'font-family': 'IBM Plex Mono, monospace'}, F.over, ''),
+      ins: el('text', {x, y: H + 38, 'text-anchor': 'middle', 'font-size': 13, fill: '#e9efe9', 'font-weight': 600, 'font-family': 'IBM Plex Mono, monospace'}, F.over, '')};
   });
   if (haz) F.cause = el('text', {x: haz.x + haz.w - 14, y: haz.y + 22, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 700, fill: C_CTL, 'font-family': 'IBM Plex Sans, sans-serif'}, F.over, '');
 }
@@ -976,7 +980,7 @@ function paintCore(F, s, cyc) {
   const txt = (k, pcv, ins) => { F.stg[k].pc.textContent = pcv; F.stg[k].ins.textContent = ins; };
   txt(0, hex8(pcf), icv ? 'fetching' : (ics ? 'I-cache refill' : 'waiting'));
   st.forEach((x, k) => txt(k + 1, x.v ? hex8(x.pc) : '', x.v ? dis(x.ins | 0, x.pc) : 'bubble'));
-  F.stg.forEach((t, k) => t.ins.setAttribute('fill', (k === 0 ? 1 : st[k - 1].v) ? '#1f2328' : '#8c959f'));
+  F.stg.forEach((t, k) => t.ins.setAttribute('fill', (k === 0 ? 1 : st[k - 1].v) ? '#e9efe9' : '#6f8078'));
   if (F.cause) F.cause.textContent = cause ? 'now: ' + CAUSE[cause] : '';
 }
 
@@ -1031,10 +1035,10 @@ function setupFsm(F) {
       tk.k = idx(tk);
       if (!tk.k.length) continue;
       const b0 = tk.sp.getBBox(), b = {x: b0.x, y: b0.y, w: b0.width, h: b0.height};   // in the text's own coordinates
-      tk.pill = el('rect', {x: b.x - 3, y: b.y - 1, width: b.w + 6, height: b.h + 2, rx: 3, fill: HL, opacity: 0});
+      tk.pill = el('rect', {x: b.x - 3, y: b.y - 1, width: b.w + 6, height: b.h + 2, rx: 3, fill: HL, opacity: 0, 'data-keep': 1});
       tk.text.parentNode.insertBefore(tk.pill, tk.text);
     }
-    const cap = el('text', {x: box.x + box.w - 8, y: box.y + box.h - 7, 'text-anchor': 'end', 'font-size': 10.5, fill: '#57606a', 'font-family': 'IBM Plex Mono, monospace'}, F.over, '');
+    const cap = el('text', {x: box.x + box.w - 8, y: box.y + box.h - 7, 'text-anchor': 'end', 'font-size': 10.5, fill: '#9fb0a6', 'font-family': 'IBM Plex Mono, monospace'}, F.over, '');
     F.m.push({d, box, toks: toks.filter(t => t.pill), cap});
   }
   const LABW = [[/^ar \(m1\)/, s => s[A.MAR + 1] + s[A.MR + 1], C_RD], [/^m0$/, s => s[A.MAR] + s[A.MR] + s[A.MAW] + s[A.MW], C_RD],
@@ -1058,8 +1062,8 @@ function paintFsm(F, s, cyc) {
     for (const tk of m.toks) {
       const cur = tk.k.includes(now), was = tk.k.some(k => (seen >> k) & 1);
       tk.pill.setAttribute('opacity', cur ? 0.95 : was ? 0.35 : 0);
-      tk.sp.setAttribute('font-weight', cur ? 700 : null);
-      if (!cur) tk.sp.removeAttribute('font-weight');
+      if (cur) { tk.sp.setAttribute('font-weight', 700); tk.sp.setAttribute('fill', '#1a1600'); }
+      else { tk.sp.removeAttribute('font-weight'); tk.sp.removeAttribute('fill'); }
     }
     setBox(m.box, now !== 0 && d.f !== 6 ? 1 : 0, d.f === 1 ? C_CTL : C_ON);
     let cap = '';
@@ -1069,47 +1073,95 @@ function paintFsm(F, s, cyc) {
     m.cap.textContent = cap;
   }
   for (const x of F.lw) setWire(x.w, lvl(x.f(s, z) / cyc * 4), x.col);
-  M._sim_fsm_clear();
 }
 
-// ---------------- the view itself
-const TABS = {soc: ['SoC', 'soc_top'], core: ['Core pipeline', 'core_pipeline'], fsm: ['State machines', 'fsm_all']};
-const KEYTXT = {
-  soc: 'Each dot is one real AXI address handshake, drawn from the master that made it to the slave its address decodes to (blue read, pink write, bigger for a burst). Tinted blocks were busy since the last screen update; orange lines are interrupt lines that were high.',
-  core: 'The clock cycle the chip is on now: the instruction each pipeline register holds, the EX unit it uses, forwarding chosen by core.sv\'s rule, redirects and the stall cause. At full speed each screen update is a different cycle; slow down or step one clock to follow an instruction through.',
-  fsm: 'Yellow: the state each machine is in now. Pale yellow: states it passed through since the last screen update (every cycle is counted, not sampled). Lines light when the handshake between two machines happened.'};
-function mountTab(tab) {
-  LV.tab = tab;
-  document.querySelectorAll('#lvTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
-  const key = ver + tab, paper = $('lvPaper');
+// ---------------- dark version of a figure: every colour mapped to the same hue on a dark ground
+function rgbOf(c) {
+  c = (c || '').trim().toLowerCase();
+  if (c === 'white') return [255, 255, 255]; if (c === 'black') return [0, 0, 0];
+  let m = /^#([0-9a-f]{3})$/.exec(c); if (m) return m[1].split('').map(h => parseInt(h + h, 16));
+  m = /^#([0-9a-f]{6})$/.exec(c); if (m) return [0, 2, 4].map(k => parseInt(m[1].slice(k, k + 2), 16));
+  return null;
+}
+function hsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hex([h, s, l]) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [r, g, b].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+}
+const darkFill = c => { const v = rgbOf(c); if (!v) return c; const [h, s, l] = hsl(v); if (l > 0.97 && s < 0.2) return '#0e1311'; return l > 0.5 ? hex([h, s * 0.55, 0.075 + (1 - l) * 1.15]) : darkInk(c); };
+const darkInk = c => { const v = rgbOf(c); if (!v) return c; const [h, s, l] = hsl(v); return hex([h, Math.min(1, s * 1.05), l < 0.6 ? Math.min(0.9, 0.92 - l * 0.55) : 1.08 - l]); };
+function darken(F) {
+  const skip = e => e.closest('[data-keep]') || (F.over && F.over.contains(e)) || (F.under && F.under.contains(e));
+  for (const e of F.svg.querySelectorAll('*')) {
+    if (skip(e)) continue;
+    const t = e.tagName, f = e.getAttribute('fill'), st = e.getAttribute('stroke');
+    const ink = t === 'text' || t === 'tspan' || !!e.closest('marker') || (t === 'circle' && f && f === st);
+    if (t === 'text' && !f) e.setAttribute('fill', '#e9efe9');                  // graphviz leaves text black by default
+    else if (f) e.setAttribute('fill', ink ? darkInk(f) : darkFill(f));
+    if (st) e.setAttribute('stroke', darkInk(st));
+  }
+}
+
+// ---------------- the view: all three figures in one scroll
+const ORDER = [['soc', 'soc_top', 'SoC'], ['core', 'core_pipeline', 'Core pipeline'], ['fsm', 'fsm_all', 'State machines']];
+const KEYTXT = 'Dots: real AXI handshakes, master to slave (blue read, pink write). Tint: busy since the last screen update. Orange: interrupt or stall lines active. Core: the clock cycle the chip is on now. State machines: bright = state now, dim = states passed through (every cycle counted).';
+function mountAll() {
+  const paper = $('lvPaper');
   paper.textContent = '';
-  if (!LV.figs[key]) {
-    paper.innerHTML = FIGS[ver][TABS[tab][1]];
-    const svg = paper.querySelector('svg');
-    svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `${TABS[tab][0]} figure of OnionSoC ${VERS[ver].label}, with live highlights`);
-    const F = indexFig(svg);
-    (tab === 'soc' ? setupSoc : tab === 'core' ? setupCore : setupFsm)(F);
-    F.tab = tab; LV.figs[key] = F;
-  } else paper.appendChild(LV.figs[key].svg);
-  LV.cur = LV.figs[key];
-  $('lvKey').textContent = KEYTXT[tab];
+  LV.list = [];
+  for (const [tab, file, name] of ORDER) {
+    const sec = document.createElement('section'); sec.className = 'fig'; sec.id = 'fig_' + tab; sec.dataset.t = tab;
+    sec.setAttribute('aria-label', name); paper.appendChild(sec);
+    const key = ver + tab;
+    if (!LV.figs[key]) {
+      sec.innerHTML = FIGS[ver][file];
+      const svg = sec.querySelector('svg');
+      svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', `${name} figure of OnionSoC ${VERS[ver].label}, with live highlights`);
+      svg.style.width = Math.min(paper.clientWidth, svg.viewBox.baseVal.width) + 'px';
+      const F = indexFig(svg);
+      (tab === 'soc' ? setupSoc : tab === 'core' ? setupCore : setupFsm)(F);
+      darken(F);
+      F.tab = tab; F.sec = sec; LV.figs[key] = F;
+    } else { sec.appendChild(LV.figs[key].svg); LV.figs[key].sec = sec; }
+    LV.list.push(LV.figs[key]);
+  }
+  LV.cur = LV.list[0];
+  $('lvKey').textContent = KEYTXT;
   applyZoom();
   if (M) M._sim_hist_enable(1);
   paintLive(performance.now(), true);
 }
+function jumpTo(tab) { const sec = $('fig_' + tab); if (sec) $('lvPaper').scrollTo({top: sec.offsetTop - 4, behavior: reduceMotion.matches ? 'auto' : 'smooth'}); }
+function markTab() {
+  const top = $('lvPaper').scrollTop + 80; let cur = 'soc';
+  for (const F of LV.list || []) if (F.sec.offsetTop <= top) cur = F.tab;
+  document.querySelectorAll('#lvTabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === cur ? 'true' : 'false'));
+}
+function visible(F) { const p = $('lvPaper'), t = F.sec.offsetTop - p.scrollTop; return t < p.clientHeight && t + F.sec.offsetHeight > 0; }
 function applyZoom() {
-  const F = LV.cur; if (!F) return;
-  const box = $('lvPaper'), vb = F.svg.viewBox.baseVal;
-  const fit = innerWidth < 700 ? 0.7 : Math.min((box.clientWidth - 2) / vb.width, (box.clientHeight - 2) / vb.height);
-  const z = LV.zoom === null ? fit : LV.zoom;
-  F.svg.style.width = Math.round(vb.width * z) + 'px';
-  $('lvZ').textContent = LV.zoom === null ? 'Fit' : Math.round(z * 100) + ' %';
+  if (!LV.list) return;
+  const w = $('lvPaper').clientWidth - 2;
+  for (const F of LV.list) {
+    const vb = F.svg.viewBox.baseVal, fit = innerWidth < 700 ? 0.7 : Math.min(1, w / vb.width);
+    F.svg.style.width = Math.round(vb.width * (LV.zoom === null ? fit : LV.zoom)) + 'px';
+  }
+  $('lvZ').textContent = LV.zoom === null ? 'Fit' : Math.round(LV.zoom * 100) + ' %';
+  markTab();
 }
 function openLive(tab) {
   LV.open = true; $('live').hidden = false; document.body.classList.add('lvopen');
   syncLiveCtl();
-  mountTab(tab || LV.tab);
+  mountAll();
+  if (tab) jumpTo(tab);
   $('lvClose').focus();
 }
 function closeLive() {
@@ -1120,23 +1172,27 @@ function closeLive() {
 function syncLiveCtl() { $('lvRun').textContent = running ? 'Pause' : 'Run'; $('lvSpd').value = $('spd').value; }
 let lvTick = 0, lvMsg = '';
 function paintLive(now, force) {
-  const G = LV.cur; if (!LV.open || !G || !M) return;
-  if (G.tab === 'soc') animDots(G, now);
+  if (!LV.open || !LV.list || !M) return;
+  const soc = LV.list[0];
+  if (visible(soc)) animDots(soc, now);
   if (!force && ++lvTick % 2) return;
   const cyc = lw[A.CYC] || 1;
-  if (G.tab === 'soc') paintSoc(G, lw, cyc); else if (G.tab === 'core') paintCore(G, lw, cyc); else paintFsm(G, lw, cyc);
-  if (G.tab !== 'fsm' && M._sim_fsm_clear) M._sim_fsm_clear();
+  for (const G of LV.list) {
+    if (!force && !visible(G)) continue;
+    if (G.tab === 'soc') paintSoc(G, lw, cyc); else if (G.tab === 'core') paintCore(G, lw, cyc); else paintFsm(G, lw, cyc);
+  }
+  if (M._sim_fsm_clear) M._sim_fsm_clear();
   // what the program is doing: the instruction retiring now, in its function
   const w = stage('u_core.w_q'), c = M._sim_cycle();
   const ret = w && w.v ? `<b>${hex8(w.pc)}</b> ${esc(sym(w.pc, syms))} <span>${esc(dis(w.ins | 0, w.pc))}</span>` : '<span>no instruction retiring this cycle</span>';
-  $('lvNow').innerHTML = `cycle ${fmtN(c)} · ${fmtT(c / F)} · retiring ${ret}${G.tab === 'soc' && lvMsg ? ' · ' + esc(lvMsg) : ''}`;
+  $('lvNow').innerHTML = `cycle ${fmtN(c)} · ${fmtT(c / F)} · retiring ${ret}${lvMsg ? '<i class="msg"> · ' + esc(lvMsg) + '</i>' : ''}`;
   lw.fill(0);
   if (LV.sel) renderInspector(false);
 }
-function liveFrame(now, frameMs) { if (LV.open && LV.cur && LV.cur.tab === 'soc') lvMsg = queueDots(LV.cur, now, frameMs) || lvMsg; }
+function liveFrame(now, frameMs) { if (LV.open && LV.list && visible(LV.list[0])) lvMsg = queueDots(LV.list[0], now, frameMs) || lvMsg; }
 // click a block: its live registers
 function pickAt(ev) {
-  const F = LV.cur; if (!F) return null;
+  const F = (LV.list || []).find(G => G.svg.contains(ev.target)); if (!F) return null;
   const p = F.svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
   const q = p.matrixTransform(F.svg.getScreenCTM().inverse());
   let best = null;
@@ -1395,22 +1451,24 @@ $('rst').addEventListener('click', () => load());
 $('prog').addEventListener('change', e => { prog = e.target.value; sw = 0; btn = 0; syncSwitches(); load(); });
 $('ver').addEventListener('change', e => switchVersion(e.target.value));
 $('openLive').addEventListener('click', () => openLive());
-$('chipBtn').addEventListener('click', () => openLive('soc'));
-$('chipBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLive('soc'); } });
+$('chipBtn').addEventListener('click', () => openLive());
+$('chipBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLive(); } });
 $('lvClose').addEventListener('click', closeLive);
 $('live').addEventListener('keydown', e => { if (e.key === 'Escape') { if (LV.sel) closeInsp(); else closeLive(); } });
-$('lvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { closeInsp(); mountTab(b.dataset.t); } });
+$('lvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) jumpTo(b.dataset.t); });
+$('lvPaper').addEventListener('scroll', markTab, {passive: true});
 $('lvRun').addEventListener('click', () => { $('run').click(); syncLiveCtl(); });
 $('lvSpd').innerHTML = $('spd').innerHTML;
 $('lvSpd').addEventListener('change', e => { $('spd').value = e.target.value; $('spd').dispatchEvent(new Event('change')); });
 $('lvS1').addEventListener('click', () => $('s1').click());
 $('lvSi').addEventListener('click', () => $('si').click());
-$('lvZi').addEventListener('click', () => { const G = LV.cur; if (!G) return; LV.zoom = Math.min(2, (parseFloat(G.svg.style.width) / G.svg.viewBox.baseVal.width) * 1.25); applyZoom(); });
-$('lvZo').addEventListener('click', () => { const G = LV.cur; if (!G) return; LV.zoom = Math.max(0.2, (parseFloat(G.svg.style.width) / G.svg.viewBox.baseVal.width) / 1.25); applyZoom(); });
+const curZ = () => { const G = LV.list && LV.list[0]; return G ? parseFloat(G.svg.style.width) / G.svg.viewBox.baseVal.width : 1; };
+$('lvZi').addEventListener('click', () => { LV.zoom = Math.min(2, curZ() * 1.25); applyZoom(); });
+$('lvZo').addEventListener('click', () => { LV.zoom = Math.max(0.2, curZ() / 1.25); applyZoom(); });
 $('lvZ').addEventListener('click', () => { LV.zoom = null; applyZoom(); });
 addEventListener('resize', () => LV.open && applyZoom());
 $('lvPaper').addEventListener('click', e => { const p = pickAt(e); if (p) openInsp(p.g); });
-$('lvPaper').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const G = LV.cur; if (G) G.svg.style.cursor = pickAt(e) ? 'pointer' : ''; });
+$('lvPaper').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const G = (LV.list || []).find(G => G.svg.contains(e.target)); if (G) G.svg.style.cursor = pickAt(e) ? 'pointer' : ''; });
 $('lvInspX').addEventListener('click', closeInsp);
 $('spec').innerHTML = `<thead><tr><th></th><th>v1.0</th><th>v2.1</th></tr></thead><tbody>${SPEC.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody>`;
 $('clk').addEventListener('change', e => { F = +e.target.value * 1e6; load(); });
@@ -1438,7 +1496,7 @@ async function switchVersion(v) {
   readProbes();
   closeInsp();
   load();
-  if (LV.open) mountTab(LV.tab);
+  if (LV.open) mountAll();
 }
 const [hv, hp] = (location.hash || '').slice(1).split('/');
 if (VERS[hv]) ver = hv;
