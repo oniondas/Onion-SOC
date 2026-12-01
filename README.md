@@ -66,9 +66,10 @@ DRC 0, LVS clean, antenna 0.
 [oniondas.github.io/Onion-SOC/board](https://oniondas.github.io/Onion-SOC/board/) clocks the
 Verilator model of the full SoC cycle by cycle in the browser. The board has LEDs, a 7-segment
 display, switches and buttons, a UART shell, a real-time FIR on the accelerator feeding an SPI DAC,
-a PWM RGB LED, an I²C EEPROM and the watchdog. Switch between the v1 and v2 chips, and open the
-live block diagram: it is driven by the RTL's own signals and shows pipeline stage contents and
-stalls, cache hits, every AXI handshake and the interrupt lines. Click any block for its registers.
+a PWM RGB LED, an I²C EEPROM and the watchdog. Switch between the v1 and v2 chips, then press
+**Show chip live**: the block diagrams are driven by the RTL's own signals and show every AXI
+handshake on the crossbar, the instruction in each pipeline stage, forwarding and stalls, and the
+state of every state machine, cycle by cycle. Tap any block for its live registers.
 Source in [web/](web/), built by `web/build.sh`.
 
 ## Architecture
