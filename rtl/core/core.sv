@@ -88,6 +88,9 @@ module core
     logic        pred_taken;
     logic [31:0] pred_target;
     logic        fault;
+    logic        late;       // v2.1: branch whose operand comes from the load ahead of it
+    logic        late_a;     //       rs1 / rs2 is that load's rd
+    logic        late_b;
   } id_ex_t;
 
   typedef struct packed {
@@ -108,6 +111,11 @@ module core
     logic        is_mul;     // v2: product in {addr, result}, selected in MEM
     logic        mul_hi;
     logic [63:0] mul_c;      // v2.1: carry vector; {addr, result} holds the sum vector
+    logic        late;       // v2.1: late branch, resolved in MEM: result = pc+4,
+    logic        late_a;     //       addr = taken target, wdata = the operand that is
+    logic        late_b;     //       not the load's (late_a/b: which one IS the load's)
+    logic        pred_taken; //       prediction it was fetched with
+    logic        tgt_ok;     //       predicted target == pc + imm (checked in EX)
   } ex_mem_t;
 
   typedef struct packed {
@@ -128,6 +136,8 @@ module core
   // control wires (declared early; driven below)
   logic g_stall, mem_redirect, take_trap, mret_take, mispredict, mdu_stall, ld_use;
   logic ex_redirect;
+  logic m_late_v, mis_m_u, mis_m, late_hold_u, late_hold, y_replay_u;   // v2.1 late branches
+  logic [31:0] m_redirect_pc;
   // "_u" = the same decision assuming the D-cache is NOT stalling. The real
   // signal is `_u && !g_stall`. The I-cache address is driven from the _u
   // versions so the D-cache hit/miss logic is not in the I-cache RAM address
@@ -223,7 +233,7 @@ module core
     if (rst)                 ic_next = onion_pkg::RESET_PC;
     else if (mem_redirect_u) ic_next = mem_redirect_pc;
     else if (redir_q)        ic_next = redir_pc_q;
-    else if (mdu_busy || id_hold) ic_next = pc_f;
+    else if (mdu_busy || id_hold || late_hold_u) ic_next = pc_f;
     else if (id_redirect_u)  ic_next = id_redirect_pc;
     else if (!fetch_ok)      ic_next = pc_f;
     else if (bp_taken)       ic_next = bp_target;
@@ -255,7 +265,7 @@ module core
       d_q <= d_q;
     end else if (mem_redirect || ex_redirect || redir_q) begin
       d_q.valid <= 1'b0;
-    end else if (mdu_stall || id_hold) begin
+    end else if (mdu_stall || id_hold || late_hold) begin
       d_q <= d_q;
     end else if (id_redirect) begin
       d_q.valid <= 1'b0;      // the instruction in IF is the wrong path
@@ -299,9 +309,22 @@ module core
   // v2.1: a multiply no longer uses this interlock. Its full product is
   // already in the EX/MEM register at the start of MEM, so it is forwarded
   // from MEM like an ALU result (see m_fwd_val below).
+  logic lu_a, lu_b, late_ok;
+  assign lu_a   = d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd;
+  assign lu_b   = d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd;
+  // v2.1: a conditional branch fed by the load directly ahead of it does NOT
+  // wait here. It enters EX marked `late`, rides through EX unresolved, and is
+  // resolved one stage later in MEM, where the load's data is already in the
+  // MEM/WB register (see "Late branches" below). Profiling: 66 % of v2's
+  // CoreMark load-use stall cycles were exactly this pair (`lw; beqz`).
+  // Excluded (they stall as before): a branch whose target is misaligned
+  // (it would have to trap if taken, which needs the direction in EX), an
+  // illegal encoding, a fetch fault, and single-step mode.
+  assign late_ok = d_q.valid && e_q.valid && e_q.c.is_load && (e_q.c.rd != 5'd0) && (lu_a || lu_b) &&
+                   d_ctrl.is_branch && !d_ctrl.illegal && !d_ctrl.imm[1] && !d_q.fault &&
+                   !step_armed_q && !step_done_q;
   assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || ex_is_mul) && (e_q.c.rd != 5'd0) &&
-                  ((d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd) ||
-                   (d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd));
+                  (lu_a || lu_b) && !late_ok;
 
   // ---- v2: ID-stage redirect for JAL and returns the BTB did not predict
   // A JAL's target (pc + imm) and a return's target (RAS top) are known in ID,
@@ -330,7 +353,7 @@ module core
   assign id_redirect_pc = (d_ctrl.is_jal || d_ctrl.is_branch) ? (d_q.pc + d_ctrl.imm) : ras_top;
   // (no ex_redirect term: if EX redirects this cycle it flushes ID/EX anyway,
   // and redir_q overrides fetch next cycle; keeps the EX compare out of here)
-  assign id_redirect_u  = id_try && !mem_redirect_u && !redir_q && !mdu_busy && !id_hold;
+  assign id_redirect_u  = id_try && !mem_redirect_u && !redir_q && !mdu_busy && !id_hold && !late_hold_u;
   assign id_redirect    = id_redirect_u && !g_stall;
 
   // ===========================================================================
@@ -410,7 +433,7 @@ module core
   logic [63:0] mul_s, mul_c;
   assign ex_is_mul = e_q.c.is_mdu && !e_q.c.mdu_op[2];
   mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .sum(mul_s), .carry(mul_c), .want_hi(mul_hi));
-  assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2];   // divides only
+  assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2] && !late_hold_u;   // divides only
   assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !dbg_take_u && !mem_redirect_u;
   assign mdu_stall   = mdu_stall_u && !g_stall;
   assign mdu_busy    = mdu_req && !mdu_done;    // fetch hold (no trap terms: see ic_next)
@@ -421,7 +444,7 @@ module core
     .op     (e_q.c.mdu_op),
     .a      (fwd_a),
     .b      (fwd_b),
-    .kill   (!g_stall && (take_trap || dbg_take || mem_redirect)),
+    .kill   (!g_stall && (take_trap || dbg_take || mem_redirect || mis_m)),
     .ack    (ex_advance),
     .done   (mdu_done),
     .result (mdu_res)
@@ -472,17 +495,20 @@ module core
   end
 
   logic ex_act_u, ex_commit_u;
-  assign ex_act_u    = e_q.valid && !mem_redirect_u;
+  assign ex_act_u    = e_q.valid && !mem_redirect_u && !late_hold_u;
   // debug entry has priority over exceptions and interrupts (the instruction
   // in EX is not executed and becomes dpc); interrupts are masked while
   // single-stepping (dcsr.stepie = 0)
-  assign dbg_take_u  = ex_act_u && !halted_q &&
+  assign dbg_take_u  = ex_act_u && !halted_q && !m_late_v &&
                        (dbg_haltreq || step_done_q || (e_q.c.is_ebreak && ebreakm_q));
   assign dbg_take    = dbg_take_u && !g_stall;
-  assign take_trap_u = ex_act_u && !dbg_take_u &&
+  assign take_trap_u = ex_act_u && !dbg_take_u && !m_late_v &&
                        (exc || (irq_pending && !step_armed_q && !step_done_q));
+  // v2.1: an instruction behind an unresolved late branch that would trap is
+  // flushed and refetched (it traps for real once the branch has resolved).
+  assign y_replay_u  = ex_act_u && m_late_v && exc;
   assign mret_u      = ex_act_u && !take_trap_u && !dbg_take_u && e_q.c.is_mret;
-  assign ex_commit_u = ex_act_u && !take_trap_u && !dbg_take_u;
+  assign ex_commit_u = ex_act_u && !take_trap_u && !dbg_take_u && !mis_m_u && !y_replay_u;
   assign take_trap   = take_trap_u && !g_stall;
   assign mret_take   = mret_u && !g_stall;
   assign ex_commit   = ex_commit_u && !g_stall;
@@ -490,15 +516,16 @@ module core
 
   // mispredict: wrong direction, wrong target, or a non-control instruction
   // that the BTB claimed was a taken branch.
-  assign mispredict_u = ex_commit_u && (
+  assign mispredict_u = ex_commit_u && !e_q.late && (
       is_ctrl ? ((act_taken != e_q.pred_taken) || (act_taken && act_target != e_q.pred_target))
               : e_q.pred_taken);
   assign mispredict    = mispredict_u && !g_stall;
 
-  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u;
+  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u || mis_m_u || y_replay_u;
   assign ex_redirect   = ex_redirect_u && !g_stall;
   always_comb begin
-    if (dbg_take_u)     ex_redirect_pc = e_q.pc;      // refetched after resume anyway
+    if (mis_m_u)        ex_redirect_pc = m_redirect_pc;   // older than anything in EX
+    else if (dbg_take_u || y_replay_u) ex_redirect_pc = e_q.pc;  // refetched later
     else if (take_trap_u) ex_redirect_pc = trap_vector;
     else if (mret_u)    ex_redirect_pc = mepc;
     else                ex_redirect_pc = act_taken ? act_target : pc_plus4;
@@ -536,13 +563,18 @@ module core
   );
 
   // branch predictor training
-  assign bpu_valid  = ex_commit && (is_ctrl || e_q.pred_taken);
-  assign bpu_pc     = e_q.pc;
-  assign bpu_cond   = e_q.c.is_branch;
-  assign bpu_uncond = e_q.c.is_jal || e_q.c.is_jalr;
-  assign bpu_taken  = act_taken;
-  assign bpu_target = act_target;
-  assign bpu_inval  = !is_ctrl && e_q.pred_taken;
+  // v2.1: a late branch trains the predictor from MEM when it resolves. The
+  // port is free in that cycle: the instruction then in EX is either held
+  // (late_hold) or a non-control instruction that was not predicted taken,
+  // and neither of those writes the predictor.
+  logic act_m;
+  assign bpu_valid  = (m_late_v && !g_stall) || (ex_commit && !e_q.late && (is_ctrl || e_q.pred_taken));
+  assign bpu_pc     = m_late_v ? m_q.pc   : e_q.pc;
+  assign bpu_cond   = m_late_v ? 1'b1     : e_q.c.is_branch;
+  assign bpu_uncond = m_late_v ? 1'b0     : (e_q.c.is_jal || e_q.c.is_jalr);
+  assign bpu_taken  = m_late_v ? act_m    : act_taken;
+  assign bpu_target = m_late_v ? m_q.addr : act_target;
+  assign bpu_inval  = !m_late_v && !is_ctrl && e_q.pred_taken;
   // call/return hints (RISC-V unprivileged spec, JALR hint table): link
   // registers are x1 (ra) and x5 (t0). A JALR with rd = link and rs1 = link
   // (co-routine swap) is treated as a call only.
@@ -551,8 +583,8 @@ module core
   assign ex_rs1_link = (e_q.c.rs1 == 5'd1) || (e_q.c.rs1 == 5'd5);
   assign ex_is_call  = (e_q.c.is_jal || e_q.c.is_jalr) && ex_rd_link;
   assign ex_is_ret   = e_q.c.is_jalr && ex_rs1_link && !ex_rd_link;
-  assign bpu_call    = ex_is_call;
-  assign bpu_ret     = ex_is_ret;
+  assign bpu_call    = ex_is_call && !m_late_v;
+  assign bpu_ret     = ex_is_ret && !m_late_v;
 
   // ---- EX result & store formatting
   logic [31:0] ex_result, st_data;
@@ -576,7 +608,7 @@ module core
   always_ff @(posedge cclk) begin
     if (rst) begin
       e_q.valid <= 1'b0;
-    end else if (g_stall || (mdu_stall && !ex_redirect)) begin
+    end else if (g_stall || ((mdu_stall || late_hold) && !ex_redirect)) begin
       // hold, but refresh operands so values forwarded from MEM/WB are not
       // lost when those stages move on (see docs/modules/core.md §hazards)
       e_q.rs1_val <= fwd_a;
@@ -593,6 +625,9 @@ module core
       e_q.pred_taken  <= d_q.pred_taken || id_redirect;
       e_q.pred_target <= id_redirect ? id_redirect_pc : d_q.pred_target;
       e_q.fault       <= d_q.fault;
+      e_q.late        <= late_ok;
+      e_q.late_a      <= late_ok && lu_a;
+      e_q.late_b      <= late_ok && lu_b;
     end
   end
 
@@ -620,6 +655,16 @@ module core
       m_q.is_mul       <= ex_is_mul;
       m_q.mul_hi       <= mul_hi;
       m_q.mul_c        <= mul_c;
+      m_q.late         <= e_q.late;
+      m_q.late_a       <= e_q.late_a;
+      m_q.late_b       <= e_q.late_b;
+      m_q.pred_taken   <= e_q.pred_taken;
+      m_q.tgt_ok       <= (br_target == e_q.pred_target);
+      if (e_q.late) begin
+        m_q.result     <= pc_plus4;
+        m_q.addr       <= br_target;
+        m_q.wdata      <= e_q.late_a ? fwd_b : fwd_a;   // the operand that is ready
+      end
     end else begin
       m_q.valid <= 1'b0;
     end
@@ -650,6 +695,58 @@ module core
   assign mem_redirect    = mem_redirect_u && !g_stall;
   assign mem_redirect_pc = resume_go ? dpc_q : m_q.pc + 32'd4;
   assign ic_invalidate   = mem_redirect;
+
+  // ===========================================================================
+  // v2.1: Late branches (resolved in MEM)
+  // ===========================================================================
+  // A conditional branch whose operand is the result of the load directly
+  // ahead of it skips the load-use stall. When it reaches MEM, that load is in
+  // WB and its (aligned, extended) data is the flop w_q.data, so the compare
+  // here starts at a register: w_q.data → 32-bit compare → redirect, shorter
+  // than EX's own branch path (which starts behind the forwarding mux).
+  //   * the target (pc + imm) and its check against the predicted target were
+  //     done in EX; only the direction is decided here.
+  //   * a mispredict is handled exactly like an EX one (mis_m_u is OR-ed into
+  //     ex_redirect_u, registered redirect, IF/ID/EX flushed), so it costs one
+  //     cycle more than an EX mispredict (4 instead of 3).
+  //   * the instruction Y behind the branch is in EX during this cycle and is
+  //     allowed to proceed speculatively only if everything it does in EX can
+  //     be undone by not writing EX/MEM: an ALU op, a load, a store, a
+  //     multiply, with no prediction attached. Control transfers, CSR and
+  //     system instructions, divides, illegal/faulting instructions and
+  //     anything the BTB predicted taken wait one cycle in EX (late_hold),
+  //     decided from EX's flops only so the fetch-hold path stays short.
+  //     Interrupts and debug halts are not taken during this cycle; a Y that
+  //     raises an exception (misaligned load/store) is flushed and refetched.
+  // Gain, CoreMark: the 1-cycle stall disappears for every load→branch pair;
+  // the price is the extra mispredict cycle and the occasional late_hold.
+  logic [31:0] lb_a, lb_b;
+  logic        lb_eq, lb_lt, lb_ltu, lb_cond;
+  assign m_late_v = m_q.valid && m_q.late;
+  assign lb_a   = m_q.late_a ? w_q.data : m_q.wdata;
+  assign lb_b   = m_q.late_b ? w_q.data : m_q.wdata;
+  assign lb_eq  = (lb_a == lb_b);
+  assign lb_lt  = ($signed(lb_a) < $signed(lb_b));
+  assign lb_ltu = (lb_a < lb_b);
+  always_comb begin
+    unique case (m_q.instr[14:12])
+      3'b000:  lb_cond = lb_eq;
+      3'b001:  lb_cond = !lb_eq;
+      3'b100:  lb_cond = lb_lt;
+      3'b101:  lb_cond = !lb_lt;
+      3'b110:  lb_cond = lb_ltu;
+      default: lb_cond = !lb_ltu;
+    endcase
+  end
+  assign act_m         = lb_cond;
+  assign mis_m_u       = m_late_v && ((act_m != m_q.pred_taken) || (act_m && !m_q.tgt_ok));
+  assign mis_m         = mis_m_u && !g_stall;
+  assign m_redirect_pc = act_m ? m_q.addr : m_q.result;
+  assign late_hold_u   = m_late_v && e_q.valid && (
+      e_q.c.is_branch || e_q.c.is_jal || e_q.c.is_jalr || e_q.c.csr_op != onion_pkg::CSR_NONE ||
+      e_q.c.is_ecall || e_q.c.is_ebreak || e_q.c.is_mret || e_q.c.is_wfi || e_q.c.is_fencei ||
+      (e_q.c.is_mdu && e_q.c.mdu_op[2]) || e_q.c.illegal || e_q.fault || e_q.pred_taken);
+  assign late_hold     = late_hold_u && !g_stall;
 
   // ===========================================================================
   // Debug (v2): halt, resume, single step, ebreak → debug mode
@@ -753,19 +850,22 @@ module core
   int    trace_fd = 0;
   bit    mp_log = 0;
   longint unsigned perf_cycles, perf_instret, perf_mispred, perf_ctrl, perf_lduse,
-                   perf_mdu, perf_gstall, perf_ifbubble, perf_traps, perf_idred;
+                   perf_mdu, perf_gstall, perf_ifbubble, perf_traps, perf_idred, perf_late, perf_lhold;
   initial begin
     string fn;
     if ($value$plusargs("trace=%s", fn)) trace_fd = $fopen(fn, "w");
     mp_log = $test$plusargs("mplog");
     perf_cycles = 0; perf_instret = 0; perf_mispred = 0; perf_ctrl = 0; perf_lduse = 0;
     perf_mdu = 0; perf_gstall = 0; perf_ifbubble = 0; perf_traps = 0; perf_idred = 0;
+    perf_late = 0; perf_lhold = 0;
   end
   always_ff @(posedge clk) begin
     if (!rst) begin
       perf_cycles <= perf_cycles + 1;
       if (w_q.valid) perf_instret <= perf_instret + 1;
-      if (mispredict) perf_mispred <= perf_mispred + 1;
+      if (mispredict || mis_m) perf_mispred <= perf_mispred + 1;
+      if (m_late_v && !g_stall) perf_late <= perf_late + 1;
+      if (late_hold) perf_lhold <= perf_lhold + 1;
       if (mispredict && mp_log) $display("[mp] %08x %08x pred=%0d/%08x act=%0d/%08x", e_q.pc, e_q.instr,
                                        e_q.pred_taken, e_q.pred_target, act_taken, act_target);
       if (ex_commit && is_ctrl) perf_ctrl <= perf_ctrl + 1;
@@ -792,7 +892,7 @@ module core
              perf_ctrl, perf_mispred,
              perf_ctrl != 0 ? 100.0 * real'(perf_mispred) / real'(perf_ctrl) : 0.0,
              perf_lduse, perf_mdu, perf_gstall, perf_ifbubble, perf_traps);
-    $display("[perf] id_redirect=%0d", perf_idred);
+    $display("[perf] id_redirect=%0d late_branch=%0d late_hold=%0d", perf_idred, perf_late, perf_lhold);
   end
 `endif
 
