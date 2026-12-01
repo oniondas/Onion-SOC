@@ -2,7 +2,7 @@
 
 ## 1. Principle: a model first, then the RTL is checked against it
 
-![verification flow](figures/verification_flow.svg)
+![verification flow](../figures/verification_flow.svg)
 
 | Level | Golden reference | Comparison | Where |
 |---|---|---|---|

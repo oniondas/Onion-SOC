@@ -26,7 +26,7 @@ Python golden model → hand-written RTL → cocotb test against the model.*
 | Lint | Verilator clean | `verilator --lint-only -Wall`: 0 warnings (documented waivers in `rtl/lint.vlt`) | ✅ |
 | Latches | none | Yosys `proc` + `select -assert-none t:$dlatch t:$adlatch t:$dlatchsr` on the whole SoC (`syn/synth_generic.ys`): 0 latches | ✅ |
 | Code coverage | > 90 % | line+branch **97.9 %**, all synthesizable logic ≥ 92 % in every file; toggle **91.2 %** raw, **99.3 %** with documented constant-by-construction exclusions | ✅ (2 files below 90 % line only because of simulation `initial` blocks, §6) |
-| SDC | provided | `constraints/soc.sdc` | ✅ |
+| SDC | provided | `syn/constraints/soc.sdc` | ✅ |
 | Docs | every module | `docs/spec/*`, `docs/modules/*` (what/why, maths, trade-offs, timing) | ✅ |
 
 **CV line.** *Designed a from-scratch RV32IM 5-stage pipelined RISC-V SoC in SystemVerilog:
@@ -101,7 +101,7 @@ predictor, accelerator, UART).
 2. **Unit tests.** One cocotb test per block (§5), always against the Python model.
 3. **System.** Benchmarks with known-good CRCs, a self-checking demo, and UART boot.
 
-Full details: [verification.md](../verification.md).
+Full details: [verification.md](../spec/verification.md).
 
 ## 5. Verification results (final RTL)
 

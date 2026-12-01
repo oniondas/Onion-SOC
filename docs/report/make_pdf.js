@@ -20,7 +20,7 @@ const PARTS = [
   ['Module design', ['modules/core.md', 'modules/core_units.md', 'modules/bpred.md', 'modules/cache.md',
                      'modules/interconnect.md', 'modules/peripherals.md', 'modules/accel.md',
                      'modules/memory_top_fw.md']],
-  ['Verification plan', ['verification.md']],
+  ['Verification plan', ['spec/verification.md']],
   ['v2: changes and measured results', ['v2/RESULTS.md', 'v2/compiler_flags.md', 'v2/ras.md', 'v2/pipelined_mul.md',
                      'v2/axi_bursts.md', 'v2/zba_zbb.md', 'v2/clock_gating.md', 'v2/i2c.md', 'v2/pwm.md',
                      'v2/wdt.md', 'v2/dma.md', 'v2/debug.md']],

@@ -124,7 +124,7 @@ simulator (`model/iss.py`).
   JTAG debug through stock OpenOCD and GDB, CoreMark and Dhrystone.
 - **Coverage:** Verilator line and toggle coverage merged over all runs: 90.7 % line,
   81.6 % raw toggle. The JTAG test runs on a separate model without coverage, so the debug module's
-  figure is a known gap. Plan and method: [verification.md](docs/verification.md).
+  figure is a known gap. Plan and method: [verification.md](docs/spec/verification.md).
 
 ## Demo
 
@@ -166,9 +166,9 @@ sw/               boot ROM, crt0 and runtime, riscv-tests environment, CoreMark 
 scripts/          regressions, trace compare, coverage, power estimate, demo
 syn/              Yosys flows (Artix-7, Sky130), area reports
 syn/openlane/     Sky130 RTL-to-GDSII flow for the core, and its results
-constraints/      SDC
+syn/constraints/  SDC timing constraints
 web/              virtual dev board source (Verilator to WebAssembly)
-docs/spec/        architecture and memory map, written before the RTL
+docs/spec/        architecture, memory map and verification plan
 docs/modules/     one document per block: purpose, maths, trade-offs, timing
 docs/v2/          one document per v2 change, and step-by-step results
 docs/report/      design and verification report, PDF build
