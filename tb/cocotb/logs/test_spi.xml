@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1795994843" />
-    <testcase name="all_modes" classname="test_spi" file="/home/user/onion-soc/tb/cocotb/test_spi.py" lineno="55" time="0.3226337432861328" sim_time_ns="37500.001" ratio_time="116230.8710119714" />
+    <property name="random_seed" value="1796122654" />
+    <testcase name="all_modes" classname="test_spi" file="/home/user/onion-soc/tb/cocotb/test_spi.py" lineno="55" time="0.1952834129333496" sim_time_ns="37500.001" ratio_time="192028.60312974342" />
   </testsuite>
 </testsuites>

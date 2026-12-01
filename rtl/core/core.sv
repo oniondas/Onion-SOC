@@ -133,6 +133,10 @@ module core
   // branch-predictor update signals from EX
   logic        bpu_valid, bpu_cond, bpu_uncond, bpu_taken, bpu_inval;
   logic [31:0] bpu_pc, bpu_target;
+  logic        bpu_call, bpu_ret, ex_is_call, ex_is_ret;
+  logic [31:0] pc_plus4, ras_top;
+  logic        id_redirect_u, id_redirect;
+  logic [31:0] id_redirect_pc;
 
   bpred u_bpred (
     .clk, .rst,
@@ -145,7 +149,14 @@ module core
     .upd_is_uncond (bpu_uncond),
     .upd_taken     (bpu_taken),
     .upd_target    (bpu_target),
-    .upd_invalidate(bpu_inval)
+    .upd_invalidate(bpu_inval),
+    .upd_is_call   (bpu_call),
+    .upd_is_ret    (bpu_ret),
+    .upd_link      (pc_plus4),
+    .ex_call       (e_q.valid && ex_is_call),
+    .ex_ret        (e_q.valid && ex_is_ret),
+    .ex_link       (pc_plus4),
+    .ras_top_o     (ras_top)
   );
 
   assign fetch_ok = ic_valid || ic_fault;
@@ -155,7 +166,9 @@ module core
     if (rst)                 ic_next = onion_pkg::RESET_PC;
     else if (mem_redirect_u) ic_next = mem_redirect_pc;
     else if (ex_redirect_u)  ic_next = ex_redirect_pc;
-    else if (mdu_stall_u || ld_use || !fetch_ok) ic_next = pc_f;
+    else if (mdu_stall_u || ld_use) ic_next = pc_f;
+    else if (id_redirect_u)  ic_next = id_redirect_pc;
+    else if (!fetch_ok)      ic_next = pc_f;
     else if (bp_taken)       ic_next = bp_target;
     else                     ic_next = pc_f + 32'd4;
   end
@@ -181,6 +194,8 @@ module core
       d_q.valid <= 1'b0;
     end else if (mdu_stall || ld_use) begin
       d_q <= d_q;
+    end else if (id_redirect) begin
+      d_q.valid <= 1'b0;      // the instruction in IF is the wrong path
     end else if (fetch_ok) begin
       d_q.valid       <= 1'b1;
       d_q.pc          <= pc_f;
@@ -216,6 +231,24 @@ module core
                   ((d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd) ||
                    (d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd));
 
+  // ---- v2: ID-stage redirect for JAL and returns the BTB did not predict
+  // A JAL's target (pc + imm) and a return's target (RAS top) are known in ID,
+  // one cycle before EX. If IF did not already predict them taken (BTB miss,
+  // usually a conflict in the 32-entry direct-mapped BTB), redirect fetch from
+  // ID: 1 bubble instead of the 2 an EX redirect costs. The instruction then
+  // enters EX marked "predicted taken" with that target, so EX's mispredict
+  // check still guards it (a wrong RAS entry is caught and corrected there).
+  // Only done when ID actually advances this cycle (no ld_use / MDU stall /
+  // older redirect), so there is no "redirect already done" state to keep.
+  logic id_rd_link, id_rs1_link, id_is_ret, id_try;
+  assign id_rd_link  = (d_ctrl.rd  == 5'd1) || (d_ctrl.rd  == 5'd5);
+  assign id_rs1_link = (d_ctrl.rs1 == 5'd1) || (d_ctrl.rs1 == 5'd5);
+  assign id_is_ret   = d_ctrl.is_jalr && id_rs1_link && !id_rd_link;
+  assign id_try      = d_q.valid && !d_q.pred_taken && !d_q.fault && (d_ctrl.is_jal || id_is_ret);
+  assign id_redirect_pc = d_ctrl.is_jal ? (d_q.pc + d_ctrl.imm) : ras_top;
+  assign id_redirect_u  = id_try && !mem_redirect_u && !ex_redirect_u && !mdu_stall_u && !ld_use;
+  assign id_redirect    = id_redirect_u && !g_stall;
+
   // ===========================================================================
   // EX
   // ===========================================================================
@@ -250,7 +283,7 @@ module core
 
   // ---- branch / jump resolution
   logic        br_cond, act_taken, is_ctrl;
-  logic [31:0] br_target, act_target, pc_plus4;
+  logic [31:0] br_target, act_target;
   logic        eq, lt, ltu;
 
   assign eq  = (fwd_a == fwd_b);
@@ -394,6 +427,16 @@ module core
   assign bpu_taken  = act_taken;
   assign bpu_target = act_target;
   assign bpu_inval  = !is_ctrl && e_q.pred_taken;
+  // call/return hints (RISC-V unprivileged spec, JALR hint table): link
+  // registers are x1 (ra) and x5 (t0). A JALR with rd = link and rs1 = link
+  // (co-routine swap) is treated as a call only.
+  logic ex_rd_link, ex_rs1_link;
+  assign ex_rd_link  = (e_q.c.rd  == 5'd1) || (e_q.c.rd  == 5'd5);
+  assign ex_rs1_link = (e_q.c.rs1 == 5'd1) || (e_q.c.rs1 == 5'd5);
+  assign ex_is_call  = (e_q.c.is_jal || e_q.c.is_jalr) && ex_rd_link;
+  assign ex_is_ret   = e_q.c.is_jalr && ex_rs1_link && !ex_rd_link;
+  assign bpu_call    = ex_is_call;
+  assign bpu_ret     = ex_is_ret;
 
   // ---- EX result & store formatting
   logic [31:0] ex_result, st_data;
@@ -430,8 +473,8 @@ module core
       e_q.c           <= d_ctrl;
       e_q.rs1_val     <= rf_rd1;
       e_q.rs2_val     <= rf_rd2;
-      e_q.pred_taken  <= d_q.pred_taken;
-      e_q.pred_target <= d_q.pred_target;
+      e_q.pred_taken  <= d_q.pred_taken || id_redirect;
+      e_q.pred_target <= id_redirect ? id_redirect_pc : d_q.pred_target;
       e_q.fault       <= d_q.fault;
     end
   end
@@ -511,25 +554,30 @@ module core
   // ===========================================================================
 `ifndef SYNTHESIS
   int    trace_fd = 0;
+  bit    mp_log = 0;
   longint unsigned perf_cycles, perf_instret, perf_mispred, perf_ctrl, perf_lduse,
-                   perf_mdu, perf_gstall, perf_ifbubble, perf_traps;
+                   perf_mdu, perf_gstall, perf_ifbubble, perf_traps, perf_idred;
   initial begin
     string fn;
     if ($value$plusargs("trace=%s", fn)) trace_fd = $fopen(fn, "w");
+    mp_log = $test$plusargs("mplog");
     perf_cycles = 0; perf_instret = 0; perf_mispred = 0; perf_ctrl = 0; perf_lduse = 0;
-    perf_mdu = 0; perf_gstall = 0; perf_ifbubble = 0; perf_traps = 0;
+    perf_mdu = 0; perf_gstall = 0; perf_ifbubble = 0; perf_traps = 0; perf_idred = 0;
   end
   always_ff @(posedge clk) begin
     if (!rst) begin
       perf_cycles <= perf_cycles + 1;
       if (w_q.valid) perf_instret <= perf_instret + 1;
       if (mispredict) perf_mispred <= perf_mispred + 1;
+      if (mispredict && mp_log) $display("[mp] %08x %08x pred=%0d/%08x act=%0d/%08x", e_q.pc, e_q.instr,
+                                       e_q.pred_taken, e_q.pred_target, act_taken, act_target);
       if (ex_commit && is_ctrl) perf_ctrl <= perf_ctrl + 1;
       if (ld_use && !g_stall && !mdu_stall && !ex_redirect && !mem_redirect) perf_lduse <= perf_lduse + 1;
       if (mdu_stall) perf_mdu <= perf_mdu + 1;
       if (g_stall) perf_gstall <= perf_gstall + 1;
       if (!fetch_ok && !g_stall && !mdu_stall && !ld_use) perf_ifbubble <= perf_ifbubble + 1;
       if (take_trap) perf_traps <= perf_traps + 1;
+      if (id_redirect) perf_idred <= perf_idred + 1;
       if (trace_fd != 0 && w_q.valid)
         $fwrite(trace_fd, "%08x %08x %02d %08x\n", w_q.pc, w_q.instr,
                 w_q.rf_we ? w_q.rd : 5'd0, w_q.rf_we ? w_q.data : 32'd0);
@@ -543,6 +591,7 @@ module core
              perf_ctrl, perf_mispred,
              perf_ctrl != 0 ? 100.0 * real'(perf_mispred) / real'(perf_ctrl) : 0.0,
              perf_lduse, perf_mdu, perf_gstall, perf_ifbubble, perf_traps);
+    $display("[perf] id_redirect=%0d", perf_idred);
   end
 `endif
 

@@ -3,7 +3,7 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1795994648
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796122492
      0.00ns INFO     cocotb.regression                  Found test test_decoder.legality_sweep
      0.00ns INFO     cocotb.regression                  Found test test_decoder.immediates
      0.00ns INFO     cocotb.regression                  running legality_sweep (1/2)
@@ -14,10 +14,10 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
  10090.00ns INFO     cocotb.regression                  **************************************************************************************
                                                         ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                         **************************************************************************************
-                                                        ** test_decoder.legality_sweep    PASS        5090.00           0.22      23227.67  **
-                                                        ** test_decoder.immediates        PASS        5000.00           0.16      31073.25  **
+                                                        ** test_decoder.legality_sweep    PASS        5090.00           0.16      30861.16  **
+                                                        ** test_decoder.immediates        PASS        5000.00           0.16      30853.59  **
                                                         **************************************************************************************
-                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0              10090.00           0.50      20044.49  **
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0              10090.00           0.40      24983.49  **
                                                         **************************************************************************************
                                                         
 - :0: Verilog $finish

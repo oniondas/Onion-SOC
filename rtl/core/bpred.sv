@@ -11,6 +11,25 @@
 //         payload = target[31:2] + "unconditional" flag (JAL/JALR)
 //
 //   predict_taken = btb_hit && (uncond || BHT[pc][1])
+//   pred_target   = btb_ret ? RAS top : BTB target                         (v2)
+//
+// v2: return-address stack (RAS). A function return (JALR with rs1 = ra/t0,
+// rd not a link register) is called from many sites, so the BTB's "last
+// target" is wrong whenever the call site changes (v1 Dhrystone: 23.8 %
+// mispredicts). The RAS holds the link addresses of the open calls:
+//   * push/pop happen when the call/return COMMITS in EX (non-speculative,
+//     so wrong-path instructions can never corrupt it, no checkpointing);
+//   * IF sees the stack through a 1-deep bypass of the EX instruction:
+//       EX holds a call   -> top = EX pc + 4
+//       EX holds a return -> top = entry below the current top
+//     The shortest call->return distance in a 5-stage pipe with a 1-cycle
+//     redirect is "ret fetched while the call is in EX" (callee body of one
+//     instruction), so this one bypass covers every case except a callee
+//     whose first instruction is the ret (call still in ID; mispredicts, is
+//     still correct).
+//   * circular: overflow overwrites the oldest entry, underflow wraps. Both
+//     only cost a mispredict (prediction-only state, no reset needed except
+//     the pointer).
 //
 // Update comes from EX (where branches resolve), one cycle per control instr:
 //   * conditional branch → BHT counter ±1 (saturating)
@@ -22,7 +41,8 @@
 // =============================================================================
 module bpred #(
   parameter int BHT_BITS = 8,      // 2^8  = 256 counters
-  parameter int BTB_BITS = 5       // 2^5  = 32 entries
+  parameter int BTB_BITS = 5,      // 2^5  = 32 entries
+  parameter int RAS_DEPTH = 4      // 0 disables the RAS (v1 behaviour)
 ) (
   input  logic        clk,
   input  logic        rst,
@@ -37,7 +57,15 @@ module bpred #(
   input  logic        upd_is_uncond,   // JAL / JALR
   input  logic        upd_taken,
   input  logic [31:0] upd_target,
-  input  logic        upd_invalidate   // non-control instruction mispredicted as taken
+  input  logic        upd_invalidate,  // non-control instruction mispredicted as taken
+  input  logic        upd_is_call,     // committing a call  (push upd_link)
+  input  logic        upd_is_ret,      // committing a return (pop)
+  input  logic [31:0] upd_link,        // pc + 4 of the call
+  // RAS bypass: the instruction currently in EX (commits this cycle unless flushed)
+  input  logic        ex_call,
+  input  logic        ex_ret,
+  input  logic [31:0] ex_link,
+  output logic [31:0] ras_top_o        // RAS top as IF/ID see it (used by the ID-stage return redirect)
 );
   localparam int BHT_N = 1 << BHT_BITS;
   localparam int BTB_N = 1 << BTB_BITS;
@@ -47,6 +75,7 @@ module bpred #(
   logic [TAG_W-1:0]  btb_tag  [BTB_N];
   logic [29:0]       btb_tgt  [BTB_N];
   logic              btb_unc  [BTB_N];
+  logic              btb_ret  [BTB_N];
   logic [BTB_N-1:0]  btb_vld;
 
   // ------------------------------------------------------------------ lookup
@@ -57,7 +86,32 @@ module bpred #(
   assign l_ti  = pc[BTB_BITS+1:2];
   assign l_hit = btb_vld[l_ti] && (btb_tag[l_ti] == pc[31:BTB_BITS+2]);
   assign pred_taken  = l_hit && (btb_unc[l_ti] || bht[l_bi][1]);
-  assign pred_target = {btb_tgt[l_ti], 2'b00};
+  logic [29:0] ras_top;
+  assign pred_target = (RAS_DEPTH > 0 && btb_ret[l_ti]) ? {ras_top, 2'b00} : {btb_tgt[l_ti], 2'b00};
+
+  // ------------------------------------------------------------------ RAS
+  localparam int RAS_N = (RAS_DEPTH > 0) ? RAS_DEPTH : 1;
+  localparam int RAS_W = (RAS_N > 1) ? $clog2(RAS_N) : 1;
+  logic [29:0]      ras [RAS_N];
+  logic [RAS_W-1:0] tos, tos_m1, tos_p1;
+  // depth is a power of two in all supported configs (2/4/8/16), so the
+  // pointer simply wraps
+  assign tos_m1 = tos - 1'b1;
+  assign tos_p1 = tos + 1'b1;
+  always_comb begin
+    if (ex_call)     ras_top = ex_link[31:2];
+    else if (ex_ret) ras_top = ras[tos_m1];
+    else             ras_top = ras[tos];
+  end
+  assign ras_top_o = {ras_top, 2'b00};
+  always_ff @(posedge clk) begin
+    if (rst) tos <= '0;
+    else if (upd_valid && upd_is_call) tos <= tos_p1;
+    else if (upd_valid && upd_is_ret)  tos <= tos_m1;
+  end
+  always_ff @(posedge clk) begin
+    if (upd_valid && upd_is_call) ras[tos_p1] <= upd_link[31:2];
+  end
 
   // ------------------------------------------------------------------ update
   logic [BHT_BITS-1:0] u_bi;
@@ -80,6 +134,7 @@ module bpred #(
       btb_tag[u_ti] <= upd_pc[31:BTB_BITS+2];
       btb_tgt[u_ti] <= upd_target[31:2];
       btb_unc[u_ti] <= upd_is_uncond;
+      btb_ret[u_ti] <= upd_is_ret;
     end
   end
 
@@ -97,8 +152,9 @@ module bpred #(
   initial begin
     for (int i = 0; i < BHT_N; i++) bht[i] = 2'b01;   // weakly not-taken
     for (int i = 0; i < BTB_N; i++) begin
-      btb_tag[i] = '0; btb_tgt[i] = '0; btb_unc[i] = 1'b0;
+      btb_tag[i] = '0; btb_tgt[i] = '0; btb_unc[i] = 1'b0; btb_ret[i] = 1'b0;
     end
+    for (int i = 0; i < RAS_N; i++) ras[i] = '0;
   end
 `endif
 endmodule

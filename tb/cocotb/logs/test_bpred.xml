@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1795994665" />
-    <testcase name="lockstep" classname="test_bpred" file="/home/user/onion-soc/tb/cocotb/test_bpred.py" lineno="10" time="2.7207839488983154" sim_time_ns="200030.001" ratio_time="73519.25208210487" />
+    <property name="random_seed" value="1796122507" />
+    <testcase name="lockstep" classname="test_bpred" file="/home/user/onion-soc/tb/cocotb/test_bpred.py" lineno="12" time="2.3631699085235596" sim_time_ns="200030.001" ratio_time="84644.78168858073" />
   </testsuite>
 </testsuites>
