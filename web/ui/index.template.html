@@ -13,7 +13,7 @@
    COLOUR graphite bench, solder-mask green, gold pads, phosphor yellow/cyan/green traces
    TYPE IBM Plex Sans + IBM Plex Mono
    LAYOUT laptop: board left, terminal + CPU panel right, scope full width; phone: title, board, controls, terminal, scope */
-:root{color-scheme:dark;--bg:#121416;--panel:#181b1e;--line:#2a2f35;--ink:#e3e7ea;--mute:#98a1aa;--pcb:#1b4a37;--pcb2:#16402f;--silk:#eef0ea;--gold:#b9bbb4;--led:#ff3b30;--seg:#ff4a2e;--ya:#d5dade;--da:#d6b25e;--cb:#72b3d4;--dg:#8cc7a0;--probe:#c79bc0;--warn:#e0a35a;--ok:#7cc08f}
+:root{color-scheme:dark;--bg:#16191c;--panel:#1e2226;--line:#343a41;--ink:#f1f3f5;--mute:#b3bbc3;--pcb:#22603f;--pcb2:#1d5537;--silk:#ffffff;--gold:#d2d4cc;--led:#ff3b30;--seg:#ff4a2e;--ya:#d5dade;--da:#ecc25e;--cb:#6fc0ea;--dg:#9edbb2;--probe:#dcaed4;--warn:#e0a35a;--ok:#7cc08f}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg);color:var(--ink)}
 body{margin:0;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
@@ -37,13 +37,13 @@ button.pri{background:var(--ya);color:#15181b;border-color:var(--ya);font-weight
 .pcb{position:relative;background:var(--pcb);border-radius:10px;border:1px solid #0f2e22;box-shadow:inset 0 0 0 1px #ffffff12;padding:18px;color:var(--silk);display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"usb chip dac" "leds leds seg" "sw sw btn" "rgb ee wdt"}
 .pcb::before,.pcb::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--gold);top:10px;left:10px}
 .pcb::after{left:auto;right:10px}
-.silk{font:600 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--silk);opacity:.92}
-.blk{border:1px solid #ffffff2a;border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.silk{font:600 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--silk)}
+.blk{border:1px solid #ffffff50;border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .usb{grid-area:usb;align-self:start}.chipc{grid-area:chip;display:flex;align-items:center;justify-content:center}.dac{grid-area:dac;align-self:start}
-.chip{width:min(100%,220px);aspect-ratio:1;background:#17191a;border-radius:3px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 2px 0 #0005;gap:2px;padding:10px}
+.chip{width:min(100%,220px);aspect-ratio:1;background:#1c1e20;border-radius:3px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 2px 0 #0005;gap:2px;padding:10px}
 .chip .pins{position:absolute;inset:-8px;pointer-events:none;opacity:.8;background:repeating-linear-gradient(90deg,var(--gold) 0 3px,transparent 3px 9px) top/100% 6px no-repeat,repeating-linear-gradient(90deg,var(--gold) 0 3px,transparent 3px 9px) bottom/100% 6px no-repeat,repeating-linear-gradient(0deg,var(--gold) 0 3px,transparent 3px 9px) left/6px 100% no-repeat,repeating-linear-gradient(0deg,var(--gold) 0 3px,transparent 3px 9px) right/6px 100% no-repeat;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,10px 10px,10px calc(100% - 10px),calc(100% - 10px) calc(100% - 10px),calc(100% - 10px) 10px,10px 10px)}
 .chip b{font-size:clamp(15px,2vw,19px);letter-spacing:.02em}
-.chip span{font:11px/1.35 "IBM Plex Mono",monospace;color:#b9c0c6}
+.chip span{font:11px/1.35 "IBM Plex Mono",monospace;color:#d3d8dc}
 .chip .dot{position:absolute;left:12px;top:12px;width:9px;height:9px;border-radius:50%;background:#000a;box-shadow:inset 0 1px 1px #fff3}
 .act{display:flex;gap:12px;align-items:center}
 .mini{width:12px;height:12px;border-radius:50%;background:#3a1410;border:1px solid #0008;transition:background .05s}
@@ -54,19 +54,19 @@ button.pri{background:var(--ya);color:#15181b;border-color:var(--ya);font-weight
 .leds{grid-area:leds;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end}
 .led{display:flex;flex-direction:column;align-items:center;gap:5px}
 .led i{width:clamp(16px,2.6vw,24px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a2b26,#3a0e0b);border:2px solid #c8c8c0aa;transition:background .04s,box-shadow .04s}
-.led.on i{background:radial-gradient(circle at 35% 30%,#ffd9d2,var(--led) 45%,#a3150f);box-shadow:0 0 8px 1px #ff3b3077}
+.led.on i{background:radial-gradient(circle at 35% 30%,#ffe3dc,var(--led) 45%,#b3170f);box-shadow:0 0 12px 3px #ff3b3099}
 .seg{grid-area:seg;display:flex;flex-direction:column;align-items:center;gap:6px}
 .seg .digs{display:flex;gap:6px;background:#0b0c0c;padding:8px 10px;border-radius:6px;border:2px solid #000}
 .seg svg{width:clamp(34px,5vw,48px);height:auto}
 .seg polygon{fill:#2a0f0a}
-.seg polygon.on{fill:var(--seg)}
+.seg polygon.on{fill:var(--seg);filter:drop-shadow(0 0 2px #ff4a2e)}
 .sws{grid-area:sw;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
 .sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;min-height:0;cursor:pointer;color:var(--silk)}
 .sw .body{width:clamp(20px,3vw,26px);height:48px;background:#e7e2d6;border-radius:4px;border:2px solid #2d2d2d;position:relative}
 .sw .knob{position:absolute;left:2px;right:2px;height:20px;background:#2e3a8f;border-radius:2px;bottom:2px;transition:bottom .08s}
 .sw.on .knob{bottom:22px}
 .sw:focus-visible{outline:2px solid var(--ya)}
-.silk.fn{font-size:9.5px;font-weight:400;letter-spacing:.02em;opacity:.8;min-height:1.2em;text-align:center;white-space:nowrap}
+.silk.fn{font-size:10px;font-weight:500;letter-spacing:.02em;color:#e6f2ea;min-height:1.2em;text-align:center;white-space:nowrap}
 .try ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
 .try li{line-height:1.4}
 .try p{margin:0 0 8px;color:var(--ink)}
@@ -86,7 +86,7 @@ button.pri{background:var(--ya);color:#15181b;border-color:var(--ya);font-weight
 .side{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
 .card h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
-.term{background:#0d0f11;border-radius:6px;border:1px solid #262b30;height:300px;overflow:auto;padding:10px;font:13px/1.45 "IBM Plex Mono",monospace;color:#d8dde1;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.term{background:#101316;border-radius:6px;border:1px solid #262b30;height:300px;overflow:auto;padding:10px;font:13px/1.45 "IBM Plex Mono",monospace;color:#d8dde1;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
 .term:focus{outline:1px solid #59616b}
 .term .cur{display:inline-block;width:8px;height:15px;background:#d8dde1;vertical-align:-3px;animation:b 1s steps(1) infinite}
 @keyframes b{50%{opacity:0}}
@@ -102,7 +102,7 @@ button.pri{background:var(--ya);color:#15181b;border-color:var(--ya);font-weight
 .scope{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
 .scope .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
 .scope .bar b{font-size:15px;margin-right:auto}
-.screen{position:relative;height:560px;background:#0d1012;border-radius:6px;border:1px solid #262b30;overflow:hidden}
+.screen{position:relative;height:560px;background:#101417;border-radius:6px;border:1px solid #262b30;overflow:hidden}
 .screen canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .ro{font:12.5px "IBM Plex Mono",monospace;color:var(--mute);margin-top:8px;min-height:1.5em;overflow-wrap:anywhere}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:6px}
@@ -110,7 +110,7 @@ button.pri{background:var(--ya);color:#15181b;border-color:var(--ya);font-weight
 /* ---------- docs ---------- */
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 @media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
-.doc p,.doc li{color:#c9cfd4;max-width:72ch}
+.doc p,.doc li{color:#dde1e5;max-width:72ch}
 .doc li{margin-bottom:6px}
 .tbl{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -133,7 +133,7 @@ button.lvb:hover{background:#262a2f}
 .chip{cursor:pointer}
 .chip:hover .pins,.chip:focus-visible .pins{opacity:1;border-color:var(--ya)}
 .chip:focus-visible{outline:2px solid var(--ya);outline-offset:10px}
-.chip .look{color:#9aa3ab;margin-top:4px;font-size:11px}
+.chip .look{color:#c3cad0;margin-top:4px;font-size:11px}
 body.lvopen{overflow:hidden}
 .lv{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
 .lv[hidden]{display:none}
@@ -1395,7 +1395,7 @@ function drawScope() {
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#0d1012'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#101417'; ctx.fillRect(0, 0, W, H);
   const LW = W < 520 ? 64 : 82, PW = W - LW - 8, AH = Math.round(H * 0.3), laneH = (H - AH - 18) / LANES.length;
   const tdiv = +$('tdiv').value, span = tdiv * 10 * F, tEnd = M._sim_cycle(), tStart = tEnd - span;
   const X = c => LW + (c - tStart) / span * PW;
@@ -1405,10 +1405,10 @@ function drawScope() {
   for (let v = 0; v <= 4; v++) { const y = Math.round(8 + v * (AH - 16) / 4) + .5; ctx.moveTo(LW, y); ctx.lineTo(LW + PW, y); }
   ctx.stroke();
   ctx.font = '12px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#7f8a93'; ['3.3 V', '', '1.65', '', '0 V'].forEach((s, v) => s && ctx.fillText(s, 6, 8 + v * (AH - 16) / 4));
+  ctx.fillStyle = '#a3adb6'; ['3.3 V', '', '1.65', '', '0 V'].forEach((s, v) => s && ctx.fillText(s, 6, 8 + v * (AH - 16) / 4));
   // analog DAC traces
   const Y = v => 8 + (1 - v / 4095) * (AH - 16);
-  [[0, '#d6b25e'], [1, '#72b3d4']].forEach(([ch, col]) => {
+  [[0, '#ecc25e'], [1, '#6fc0ea']].forEach(([ch, col]) => {
     let i = lastBefore(dT, dN, tStart), v = null;
     for (let k = i; k >= 0; k--) if (dC[k] === ch) { v = dV[k]; break; }
     ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
@@ -1428,7 +1428,7 @@ function drawScope() {
   const i0 = lastBefore(evT, evN, tStart);
   const w0 = i0 >= 0 ? evW[i0] : (evN ? evW[0] : 0);
   LANES.forEach(([name, bit, kind, src], li) => {
-    const y = top + li * laneH, hi = y + 3, lo = y + laneH - 4, col = src === 'pin' ? '#8cc7a0' : '#c79bc0';
+    const y = top + li * laneH, hi = y + 3, lo = y + laneH - 4, col = src === 'pin' ? '#9edbb2' : '#dcaed4';
     ctx.fillStyle = col; ctx.fillText(name, 6, (hi + lo) / 2);
     ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath();
     if (kind === 'bus8') {
