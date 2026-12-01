@@ -51,6 +51,10 @@ What the second way gives up:
 
 ## TAP and DTM
 
+![debug and JTAG block diagram](../figures/debug.svg)
+
+![JTAG TAP state machine](../figures/fsm_jtag_tap.svg)
+
 **TAP:**
 
 * The standard 16-state 1149.1 controller.

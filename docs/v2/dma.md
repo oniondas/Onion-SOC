@@ -7,6 +7,11 @@ back out, one uncached store or load at a time. A DMA moves those blocks with AX
 bursts while the CPU sleeps or works on something else.
 
 ## Design
+
+![DMA block diagram](../figures/dma.svg)
+
+![DMA channel FSM](../figures/fsm_dma.svg)
+
 * **Two channels, one engine.** Channels alternate per block (round-robin), so neither
   can hold the bus for more than one block, which is at most 16 beats each way.
 * **Per channel settings:**

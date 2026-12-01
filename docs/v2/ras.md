@@ -20,6 +20,8 @@ first place (Dhrystone's main loop and procedures alias on `pc[6:2]`).
 
 ## The two changes
 
+![branch predictor with RAS](../figures/bpred.svg)
+
 1. **RAS** (4 entries, `bpred.sv`). Push on a committing call (`JAL/JALR` with `rd ∈ {x1,x5}`),
    pop on a committing return (`JALR` with `rs1 ∈ {x1,x5}`, `rd ∉ {x1,x5}`), the RISC-V hint
    convention. Updated at EX commit, not at fetch, so wrong-path instructions cannot corrupt it

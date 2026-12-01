@@ -1,0 +1,68 @@
+digraph fsm_jtag_tap {
+  graph [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=15, labelloc=t, nodesep=0.5, ranksep=0.6, pad=0.35,
+         bgcolor=white, fontcolor="#1f2328"];
+  node  [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f6f8fa", color="#3d444d",
+         penwidth=1.3, margin="0.18,0.08", fontcolor="#1f2328"];
+  edge  [fontname="JetBrains Mono, DejaVu Sans Mono, monospace", fontsize=9, color="#3d444d", fontcolor="#1f2328",
+         arrowsize=0.7, penwidth=1.1];
+  __reset [shape=point, width=0.11, fillcolor="#d55e00", color="#d55e00", label=""];
+
+  graph [label="JTAG TAP controller (rtl/debug/jtag_dtm.sv), edges labelled with TMS\n ", rankdir=TB];
+  TLR [label="Test-Logic-Reset", color="#d55e00", penwidth=1.8];
+  RTI [label="Run-Test/Idle"];
+  SDS [label="Select-DR-Scan"];
+  CDR [label="Capture-DR"];
+  SHDR [label="Shift-DR"];
+  E1D [label="Exit1-DR"];
+  PDR [label="Pause-DR"];
+  E2D [label="Exit2-DR"];
+  UDR [label="Update-DR"];
+  SIS [label="Select-IR-Scan"];
+  CIR [label="Capture-IR"];
+  SHIR [label="Shift-IR"];
+  E1I [label="Exit1-IR"];
+  PIR [label="Pause-IR"];
+  E2I [label="Exit2-IR"];
+  UIR [label="Update-IR"];
+  __reset -> TLR [label=" rst", color="#d55e00", fontcolor="#d55e00"];
+  TLR -> TLR [label=" 1 "];
+  TLR -> RTI [label=" 0 "];
+  RTI -> RTI [label=" 0 "];
+  RTI -> SDS [label=" 1 "];
+  SDS -> CDR [label=" 0 "];
+  SDS -> SIS [label=" 1 "];
+  CDR -> SHDR [label=" 0 "];
+  CDR -> E1D [label=" 1 "];
+  SHDR -> SHDR [label=" 0 "];
+  SHDR -> E1D [label=" 1 "];
+  E1D -> PDR [label=" 0 "];
+  E1D -> UDR [label=" 1 "];
+  PDR -> PDR [label=" 0 "];
+  PDR -> E2D [label=" 1 "];
+  E2D -> SHDR [label=" 0 "];
+  E2D -> UDR [label=" 1 "];
+  UDR -> RTI [label=" 0 "];
+  UDR -> SDS [label=" 1 "];
+  SIS -> CIR [label=" 0 "];
+  SIS -> TLR [label=" 1 "];
+  CIR -> SHIR [label=" 0 "];
+  CIR -> E1I [label=" 1 "];
+  SHIR -> SHIR [label=" 0 "];
+  SHIR -> E1I [label=" 1 "];
+  E1I -> PIR [label=" 0 "];
+  E1I -> UIR [label=" 1 "];
+  PIR -> PIR [label=" 0 "];
+  PIR -> E2I [label=" 1 "];
+  E2I -> SHIR [label=" 0 "];
+  E2I -> UIR [label=" 1 "];
+  UIR -> RTI [label=" 0 "];
+  UIR -> SDS [label=" 1 "];
+  { rank=same; SDS; SIS; }
+  { rank=same; CDR; CIR; }
+  { rank=same; SHDR; SHIR; }
+  { rank=same; E1D; E1I; }
+  { rank=same; PDR; PIR; }
+  { rank=same; E2D; E2I; }
+  { rank=same; UDR; UIR; }
+  note [shape=note, style=filled, fillcolor="#ffffff", color="#8c959f", fontsize=9.5, fontcolor="#57606a", label="Update-DR of DMI with op 1/2 starts a\nDebug Module access (via the CDC handshake);\nCapture-DR returns the last result + status"];
+}

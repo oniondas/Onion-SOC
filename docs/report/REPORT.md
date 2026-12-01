@@ -3,6 +3,12 @@
 *RV32IM five-stage RISC-V SoC, written from scratch in SystemVerilog. Every block was built as
 Python golden model → hand-written RTL → cocotb test against the model.*
 
+
+> **Reading this in the v2 repository.** This chapter is the v1 report, kept as written: its text
+> and numbers describe v1. The block diagrams and FSMs are drawn for the current (v2) design, so
+> they also show the v2 blocks (DMA, I²C, PWM, watchdog, scratchpad, debug/JTAG, RAS, clock gating).
+> Every v2 change and its measured effect is in `docs/v2/` (Part 5 of the PDF).
+
 ---
 
 ## 0. Summary

@@ -2,7 +2,7 @@
  "signal": [
   {
    "name": "cycle",
-   "wave": "=========",
+   "wave": "==========",
    "data": [
     "1",
     "2",
@@ -12,7 +12,8 @@
     "6",
     "7",
     "8",
-    "9"
+    "9",
+    "10"
    ]
   },
   {},
@@ -20,7 +21,7 @@
    "instructions",
    {
     "name": "lw   x5, 0(a0)",
-    "wave": "=====xxxx",
+    "wave": "=====xxxxx",
     "data": [
      "IF",
      "ID",
@@ -31,7 +32,7 @@
    },
    {
     "name": "add  x6, x5, 1",
-    "wave": "x======xx",
+    "wave": "x======xxx",
     "data": [
      "IF",
      "ID",
@@ -43,7 +44,7 @@
    },
    {
     "name": "beq  x6, .., L",
-    "wave": "xx======x",
+    "wave": "xx======xx",
     "data": [
      "IF",
      "IF*",
@@ -55,7 +56,7 @@
    },
    {
     "name": "i+1  (wrong path)",
-    "wave": "xxxx==xxx",
+    "wave": "xxxx==xxxx",
     "data": [
      "IF",
      "ID"
@@ -63,14 +64,22 @@
    },
    {
     "name": "i+2  (wrong path)",
-    "wave": "xxxxx=xxx",
+    "wave": "xxxxx==xxx",
+    "data": [
+     "IF",
+     "ID"
+    ]
+   },
+   {
+    "name": "i+3  (wrong path)",
+    "wave": "xxxxxx=xxx",
     "data": [
      "IF"
     ]
    },
    {
     "name": "L:   (target)",
-    "wave": "xxxxxx===",
+    "wave": "xxxxxxx===",
     "data": [
      "IF",
      "ID",
@@ -83,23 +92,27 @@
    "control",
    {
     "name": "ld_use",
-    "wave": "0.10....."
+    "wave": "0.10......"
    },
    {
-    "name": "mispredict",
-    "wave": "0....10.."
+    "name": "mispredict (EX)",
+    "wave": "0....10..."
    },
    {
-    "name": "flush IF/ID",
-    "wave": "0....10.."
+    "name": "redir_q",
+    "wave": "0.....10.."
+   },
+   {
+    "name": "flush",
+    "wave": "0....1.0.."
    }
   ]
  ],
  "head": {
-  "text": "Load-use stall (1 bubble) followed by a mispredicted taken branch (2-cycle penalty)"
+  "text": "v2: load-use stall (1 bubble), then a mispredicted branch: the EX redirect is registered (redir_q), so it costs 3 cycles (v1: 2)"
  },
  "foot": {
-  "text": "* = held by hazard unit · hatched = not in pipeline · wrong path flushed end of cycle 6"
+  "text": "* = held by the hazard unit · hatched = not in the pipeline · JAL / missed returns: ID redirect, 1 bubble"
  },
  "config": {
   "hscale": 2

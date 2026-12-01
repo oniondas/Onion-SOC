@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="520" viewBox="0 0 1250 520" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs><marker id="a_1f2328" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs>
+<rect width="1250" height="520" fill="#ffffff"/>
+<text data-owner="title" x="24" y="32" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#1f2328">Clock gating — 86 integrated clock gates in the core (v2)</text>
+<rect data-group="1" x="20" y="75" width="430" height="250" rx="8" fill="#fbfcfd" stroke="#aab3bd" stroke-width="1" stroke-dasharray="6 4"/>
+<rect data-box="b1" x="120" y="110" width="120" height="70" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="180.0" y="130.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b1">latch</text>
+<text x="180.0" y="147.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b1">transparent</text>
+<text x="180.0" y="160.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b1">while clk low</text>
+<rect data-box="b2" x="300" y="125" width="80" height="60" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="340.0" y="155.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b2">AND</text>
+<polygon data-box="f3" data-term="1" data-bbox="71.8,132.0,28.2,16" points="100,132.0 77.8,132.0 71.8,140 77.8,148.0 100,148.0" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="81.8" y="140.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#1f2328" data-owner="f3">en</text>
+<polygon data-box="f6" data-term="1" data-bbox="65.7,242.0,34.3,16" points="100,242.0 71.7,242.0 65.7,250 71.7,258.0 100,258.0" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="75.7" y="250.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#1f2328" data-owner="f6">clk</text>
+<polygon data-box="f9" data-term="1" data-bbox="405,147.0,40.4,16" points="405,147.0 439.4,147.0 445.4,155 439.4,163.0 405,163.0" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="410.0" y="155.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#1f2328" data-owner="f9">gclk</text>
+<polygon data-box="f11" data-term="1" data-bbox="525.7,105.0,34.3,16" points="560,105.0 531.7,105.0 525.7,113 531.7,121.0 560,121.0" fill="#ffffff" stroke="#1f2328" stroke-width="1.2"/>
+<text x="535.7" y="113.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#1f2328" data-owner="f11">clk</text>
+<rect data-box="b12" x="590" y="83" width="190" height="60" rx="5" fill="#fdf1e8" stroke="#d55e00" stroke-width="1.3"/>
+<text x="685.0" y="105.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b12">core ICG</text>
+<text x="685.0" y="122.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b12">en = ¬sleep ∨ irq_wake ∨ rst</text>
+<rect data-box="b14" x="870" y="90" width="330" height="46" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1035.0" y="105.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b14">pipeline, cache interface, counters</text>
+<text x="1035.0" y="121.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b14">no extra gate · 741 flops · 100 %</text>
+<rect data-box="b15" x="870" y="148" width="330" height="46" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1035.0" y="163.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b15">register file x1–x31</text>
+<text x="1035.0" y="179.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b15">31 gates · 992 flops · 2.1 %</text>
+<rect data-box="b16" x="870" y="206" width="330" height="46" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1035.0" y="221.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b16">BTB</text>
+<text x="1035.0" y="237.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b16">32 gates · 1 824 flops · 0.2 %</text>
+<rect data-box="b17" x="870" y="264" width="330" height="46" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1035.0" y="279.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b17">BHT</text>
+<text x="1035.0" y="295.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b17">16 gates · 512 flops · 1.0 %</text>
+<rect data-box="b18" x="870" y="322" width="330" height="46" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1035.0" y="337.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b18">RAS</text>
+<text x="1035.0" y="353.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b18">4 gates · 120 flops · 0.1 %</text>
+<rect data-box="b19" x="870" y="380" width="330" height="46" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1035.0" y="395.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b19">divider datapath</text>
+<text x="1035.0" y="411.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b19">1 gate · 137 flops · ~0 %</text>
+<rect data-box="b20" x="870" y="438" width="330" height="46" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1035.0" y="453.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b20">CSR config</text>
+<text x="1035.0" y="469.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b20">1 gate · 160 flops · 0 %</text>
+<path data-wire="w4" data-pts="100,140 120,140" d="M100.0,140.0 L120.0,140.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w5" data-pts="240,155 300,155" d="M240.0,155.0 L300.0,155.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w7" data-pts="100,250 270,250 270,172 300,172" d="M100.0,250.0 L270.0,250.0 L270.0,172.0 L300.0,172.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w8" data-pts="180,250 180,180" d="M180.0,250.0 L180.0,180.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w10" data-pts="380,155 405,155" d="M380.0,155.0 L405.0,155.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w13" data-pts="560,113 590,113" d="M560.0,113.0 L590.0,113.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w21" data-pts="780,113 830,113 830,461 870,461" d="M780.0,113.0 L830.0,113.0 L830.0,461.0 L870.0,461.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w22" data-pts="830,113 870,113" d="M830.0,113.0 L870.0,113.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w23" data-pts="830,171 870,171" d="M830.0,171.0 L870.0,171.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w24" data-pts="830,229 870,229" d="M830.0,229.0 L870.0,229.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w25" data-pts="830,287 870,287" d="M830.0,287.0 L870.0,287.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w26" data-pts="830,345 870,345" d="M830.0,345.0 L870.0,345.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w27" data-pts="830,403 870,403" d="M830.0,403.0 L870.0,403.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<circle cx="180.0" cy="250.0" r="3.2" fill="#1f2328"/>
+<circle cx="830.0" cy="113.0" r="3.2" fill="#1f2328"/>
+<circle cx="830.0" cy="171.0" r="3.2" fill="#1f2328"/>
+<circle cx="830.0" cy="229.0" r="3.2" fill="#1f2328"/>
+<circle cx="830.0" cy="287.0" r="3.2" fill="#1f2328"/>
+<circle cx="830.0" cy="345.0" r="3.2" fill="#1f2328"/>
+<circle cx="830.0" cy="403.0" r="3.2" fill="#1f2328"/>
+<text x="30.0" y="88.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="start" dominant-baseline="central" fill="#57606a" data-owner="grp">one ICG (clk_gate.sv; Sky130: dlclkp_1)</text>
+<text x="270.0" y="146.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w5">en_l</text>
+<text x="187.0" y="215.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w8">clk low</text>
+<text x="40.0" y="283.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">en may glitch while clk is high: the latch is closed</text>
+<text x="40.0" y="296.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">then, so gclk only ever rises with clk.</text>
+<text x="823.0" y="160.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="400" text-anchor="end" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w21">cclk</text>
+<text x="560.0" y="177.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">cclk stops in WFI sleep:</text>
+<text x="560.0" y="190.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">mtime advanced 2 963 ticks</text>
+<text x="560.0" y="202.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">while mcycle advanced 6.</text>
+<text x="1200.0" y="74.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="end" dominant-baseline="central" fill="#57606a">gates · flops · clock duty on CoreMark</text>
+<text x="20.0" y="495.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">Result: core clock-pin energy 39.0 µW/MHz vs 206.9 ungated (−81 %), leaf CLK pins only; area 210 368 µm² vs 239 176 ungated (−12 %, the enable muxes disappear). FPGA build: -DONION_NO_CG.</text>
+</svg>

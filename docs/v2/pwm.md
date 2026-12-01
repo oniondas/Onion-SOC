@@ -8,6 +8,9 @@ with dead time are what a half-bridge needs, and they are a common interview top
 for power and motor-control roles.
 
 ## Design
+
+![I2C, PWM and watchdog block diagrams](../figures/periph_v2.svg)
+
 * **One 16-bit counter**, stepped every `PRESC+1` clocks.
   * Edge-aligned mode: 0…TOP, so period = TOP+1 ticks and duty = CMP/(TOP+1).
   * Center-aligned mode: 0…TOP…1, so period = 2·TOP ticks.

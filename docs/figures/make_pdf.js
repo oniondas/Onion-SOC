@@ -10,38 +10,45 @@ const OUT = path.join(DIR, 'build');
 
 const SECTIONS = [
   ['Block diagrams', [
-    ['soc_top', 'SoC top level', 'RV32IM core, I-cache and D-cache masters, the AXI4-Lite interconnect, nine slaves behind register bridges, interrupt wiring and the reset synchroniser.'],
-    ['core_pipeline', 'Core pipeline', 'Five stages IF, ID, EX, MEM, WB with MEM/WB forwarding, the load-use stall, branch and trap redirects, and EX as the commit point.'],
-    ['bpred', 'Branch predictor', '256-entry 2-bit BHT and 32-entry BTB, looked up in IF and updated when the branch resolves in EX.'],
-    ['icache', 'Instruction cache', '4 KB direct-mapped, 16-byte lines: tag and data RAMs, hit compare, and the refill path from the bus.'],
-    ['dcache', 'Data cache', '4 KB direct-mapped write-back, write-allocate: dirty bits, the store-bypass register, write-back and refill, uncached path.'],
-    ['interconnect', 'Interconnect', 'Shared-path AXI4-Lite: round-robin arbiter with grant lock, base/mask decoder, DECERR default slave, per-slave bridges.'],
-    ['accel', 'MAC accelerator', 'Banked sample and coefficient buffers, rotate network, four Q1.15 MAC lanes, adder tree, 40-bit accumulator, round/saturate/ReLU.'],
-    ['alu_mdu', 'ALU and MDU', 'ALU with one shared adder and a bit-reversed shifter for SLL; MDU with a 33x33 signed multiply and a restoring divider.'],
-    ['peripherals', 'Peripherals', 'UART with FIFOs, GPIO with edge interrupts, CLINT-style timer, SPI master and the interrupt controller.'],
+    ['soc_top', 'SoC top level', 'v2 SoC: RV32IM+Zba/Zbb core, four AXI masters (D-cache, I-cache, DMA, debug system bus), the burst-capable crossbar, fourteen slaves including the 8 KB scratchpad, the interrupt controller with eight sources, JTAG debug, and the reset tree (sync | watchdog | ndmreset).'],
+    ['core_pipeline', 'Core pipeline', 'Five stages IF, ID, EX, MEM, WB with forwarding, the load-use stall, the ID redirect (1 bubble), the registered EX redirect, the MUL pipelined across EX and MEM, and EX as the commit point.'],
+    ['bpred', 'Branch predictor', '256 x 2-bit BHT indexed by pc[9:2], 32-entry BTB with pc[31:7] tags, and a 4-entry return-address stack, looked up in IF and updated when the branch resolves.'],
+    ['icache', 'Instruction cache', '4 KB direct-mapped, 16-byte lines: tag and data RAMs, hit compare, and the critical-word-first WRAP burst refill through a fill buffer.'],
+    ['dcache', 'Data cache', '4 KB direct-mapped write-back: dirty bits, store bypass, INCR burst write-back and refill, the uncached path and the dirty-line priority encoder used by the flush.'],
+    ['interconnect', 'Interconnect', 'AXI4 crossbar with 4 masters and 14 slaves: round-robin arbiter with grant lock held until RLAST or B, base/mask decoder, DECERR slave and per-slave bridges.'],
+    ['accel', 'MAC accelerator', 'Banked sample and coefficient buffers, rotate network, four Q1.15 MAC lanes, adder tree, 40-bit accumulator, round/saturate/ReLU, and the packed CTRL[4] view used with the scratchpad.'],
+    ['alu_mdu', 'ALU, BMU, multiplier and divider', 'ALU with one shared adder; the Zba/Zbb bit-manipulation unit; the multiplier pipelined across EX and MEM; the 34-cycle restoring divider.'],
+    ['peripherals', 'Peripherals (v1 set)', 'UART with FIFOs, GPIO with edge interrupts, CLINT-style timer, SPI master and the interrupt controller.'],
+    ['periph_v2', 'Peripherals added in v2', 'I2C master, four-channel PWM timer, and the windowed watchdog with its key register and reset output.'],
+    ['dma', 'DMA engine', 'Two-channel DMA as AXI master M2: per-channel SRC/DST/COUNT, round-robin per block of up to 16 elements, INCR burst read into a 16-word buffer, the byte-select write datapath with size conversion, and the DONE/ERR interrupt.'],
+    ['debug', 'Debug and JTAG', 'JTAG TAP and DTM (41-bit DMI) with a toggle CDC handshake into the 0.13.2 debug module: halt/resume, abstract register access and system-bus access as master M3.'],
+    ['clock_gating', 'Clock gating', '86 latch-based clock gates: core, 31 register-file rows, BTB, BHT, RAS, divider and CSR. Clock-pin energy 39 uW/MHz against 207 uW/MHz ungated.'],
     ['verification_flow', 'Verification flow', 'Python golden models, cocotb unit tests, Verilator system tests in lockstep with the ISS, and coverage merge.'],
   ]],
   ['State machines, per block', [
-    ['fsm_icache', 'I-cache FSM', 'Hits are served in IDLE; a miss reads the four words of the line (AR, R), then one REREAD cycle so the RAM output shows the new line.'],
-    ['fsm_dcache', 'D-cache FSM', 'Hits in IDLE; a dirty victim is written back word by word, then the line is refilled; uncached reads and writes; and the FENCE.I flush scan over every line.'],
-    ['fsm_mdu', 'MDU FSM', 'Multiply result one cycle after the request; divide runs 32 restoring steps then a sign fix; the result is held in DONE until EX acknowledges it.'],
+    ['fsm_icache', 'I-cache FSM', 'Hits are served in IDLE; a miss issues one WRAP burst starting at the missing word, forwards it early, and finishes the line in the fill buffer.'],
+    ['fsm_dcache', 'D-cache FSM', 'Hits in IDLE; a dirty victim is written back with one INCR burst, then the line is refilled with another; uncached accesses; the flush jumps between dirty lines.'],
+    ['fsm_mdu', 'Divider FSM', 'Multiplies no longer use this FSM; a divide runs 32 restoring steps and a sign fix, and the result is held in DONE until EX takes it.'],
     ['fsm_trap', 'Trap FSM', 'mstatus.MIE/MPIE behaviour on trap entry, nested traps in the handler, and MRET.'],
     ['fsm_bht', 'BHT counter', 'Two-bit saturating counter per branch-history entry.'],
-    ['fsm_xbar', 'Interconnect arbitration FSM', 'Combinational round-robin grant in IDLE, then the grant is locked until the read R or write B handshake.'],
-    ['fsm_bridge', 'AXI-Lite bridge FSM', 'Idle, read response (R) and write response (B) states of the per-slave register bridge.'],
+    ['fsm_xbar', 'Crossbar arbitration FSM', 'Round-robin grant across four masters in IDLE, then the grant is locked until the last read beat (RLAST) or the write response B.'],
+    ['fsm_bridge', 'AXI bridge FSM', 'Per-slave bridge: read bursts beat by beat to RLAST, writes collected then answered with B.'],
     ['fsm_uart_rx', 'UART receiver FSM', 'Start-bit detection with mid-bit recheck, eight data samples at bit centres, stop-bit check.'],
     ['fsm_uart_tx', 'UART transmitter FSM', 'Pop a byte from the TX FIFO into a 10-bit frame and shift it out LSB first, one bit every D clocks.'],
     ['fsm_spi', 'SPI master FSM', 'Idle and active: sixteen SCK edges per byte, sampling and shifting according to CPOL/CPHA.'],
+    ['fsm_i2c', 'I2C master FSM', 'START, address byte, ACK check, data bytes with ACK/NACK, repeated START and STOP, each bit split into four SCL quarter phases.'],
+    ['fsm_dma', 'DMA channel FSM', 'Per block: read burst into the buffer, write burst out, repeat until COUNT is done, then raise DONE and the interrupt; a bus error response stops the channel in ERR.'],
+    ['fsm_jtag_tap', 'JTAG TAP controller', 'The standard sixteen-state IEEE 1149.1 TAP state machine, driven by TMS on each TCK rising edge.'],
     ['fsm_accel', 'Accelerator FSM', 'A start write issues one 4-element step per clock, the pipeline drains for two cycles, results are written, then DONE raises the optional interrupt.'],
     ['fsm_bootrom', 'Boot ROM flow', 'GPIO_IN[0] selects direct SRAM boot or the UART loader: banner, magic word, length, payload, checksum sent back, FENCE.I, jump to 0x1000_0000.'],
   ]],
   ['All state machines together', [
-    ['fsm_all', 'All FSMs', 'Every state machine in the SoC on one page, with the handshakes between them drawn dashed.'],
+    ['fsm_all', 'All FSMs', 'The main state machines of the SoC on one page, with the request and response handshakes between them.'],
   ]],
   ['Timing diagrams', [
-    ['wave_pipeline_hazards', 'Pipeline hazards', 'A load-use stall and a mispredicted branch flushing IF and ID.'],
-    ['wave_axil_bridge', 'AXI-Lite bridge timing', 'A read (AR then R) and a write (AW+W then B), two cycles each through a bridge.'],
-    ['wave_dcache_miss', 'D-cache miss', 'A clean miss refilling a 16-byte line at two cycles per word.'],
+    ['wave_pipeline_hazards', 'Pipeline hazards', 'A load-use stall and a mispredicted branch: the registered EX redirect flushes IF and ID, three cycles lost.'],
+    ['wave_axil_bridge', 'AXI bridge timing', 'A four-beat read burst (ARLEN 3, RLAST on the last beat) and a single-beat write through a bridge.'],
+    ['wave_dcache_miss', 'D-cache miss', 'A clean miss refilling a 16-byte line with one four-beat INCR burst, about seven cycles.'],
     ['wave_uart_frame', 'UART frame', 'One 8N1 frame: start bit, eight data bits LSB first, stop bit, with the RX sample points.'],
     ['wave_spi_mode0', 'SPI mode 0', 'One byte in mode 0: MOSI set up before the first edge, MISO sampled on leading edges.'],
     ['wave_cache_addr', 'Cache address split', 'How a 32-bit address divides into tag, index, word and byte fields for the 4 KB caches.'],
@@ -49,9 +56,9 @@ const SECTIONS = [
   ['Simulation and silicon', [
     ['demo/gtkwave_full.png', 'Demo run in GTKWave', 'The whole scripts/demo.sh run (1.3 ms at 100 MHz): accelerator jobs, interrupts, UART, SPI and GPIO activity.'],
     ['demo/gtkwave_accel.png', 'Accelerator FIR job in GTKWave', 'busy_q is high for 9.66 us and cycles_q ends at 966, the engine-only cycle count printed on the console.'],
-    ['layout/core_layout_full.jpg', 'Core layout, Sky130', 'The RV32IM core after OpenLane 2 place-and-route: 941 x 952 um, 84.8 MHz post-route at tt, DRC 0 and LVS clean.'],
+    ['layout/core_layout_full.jpg', 'Core layout, Sky130', 'The v1 RV32IM core after OpenLane 2 place-and-route: 941 x 952 um, 84.8 MHz post-route at tt, DRC 0 and LVS clean.'],
     ['layout/core_layout_zoom.jpg', 'Core layout, 25 um crop', 'Rows of sky130_fd_sc_hd standard cells and local routing at the die centre.'],
-]],
+  ]],
 ];
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -71,7 +78,7 @@ function html() {
         <h2>Figure ${n}. ${esc(title)}</h2></header>
         <div class="img"><img src="${esc('file://' + svg)}"></div>
         <p class="cap">${esc(cap)} <span class="src">${file.includes('.') ? file : file + '.svg'}</span></p>
-        <footer>OnionSoC v1 figures · ${n} / ${total}</footer></section>`;
+        <footer>OnionSoC v2 figures · ${n} / ${total}</footer></section>`;
     }
   }
   return `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -93,7 +100,7 @@ function html() {
     .src { color: #888; font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; margin-left: 2mm }
     footer { font-size: 8pt; color: #888; text-align: right }
   </style></head><body>
-  <section class="cover"><h1>OnionSoC v1 — Figures</h1>
+  <section class="cover"><h1>OnionSoC v2 — Figures</h1>
     <div class="sub">RV32IM SoC: block diagrams, state machines, timing diagrams, simulation and layout. ${total} figures,
     all generated from source in docs/figures.</div><div class="toc">${toc}</div></section>
   ${pages}</body></html>`;

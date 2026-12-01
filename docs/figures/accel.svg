@@ -1,111 +1,126 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="600" viewBox="0 0 1180 600">
-<defs><marker id="ah_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="ahs_15803d" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="ah_1e293b" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="ahs_1e293b" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="ah_a16207" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a16207"/></marker><marker id="ahs_a16207" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a16207"/></marker></defs>
-<rect width="1180" height="600" fill="white"/>
-<text x="590.0" y="24" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1e293b">mac_accel — 4-lane MAC / 1-D convolution datapath</text>
-<text x="40.0" y="60.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" dominant-baseline="middle" font-weight="bold" fill="#475569">P0 issue</text>
-<text x="500.0" y="60.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" dominant-baseline="middle" font-weight="bold" fill="#475569">P1 read + multiply</text>
-<text x="830.0" y="60.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" dominant-baseline="middle" font-weight="bold" fill="#475569">P2 accumulate / write-out</text>
-<rect x="40" y="90" width="170" height="120" rx="8" fill="#fef9c3" stroke="#a16207" stroke-width="1.6"/>
-<text x="125.0" y="123.0" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">sequencer</text>
-<text x="125.0" y="138.7" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">n (output), k (tap)</text>
-<text x="125.0" y="151.8" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">k += 4 per step</text>
-<text x="125.0" y="165.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">last step → n += 1</text>
-<text x="125.0" y="178.2" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">mask for tail lanes</text>
-<path d="M210.0,150.0 L232.0,150.0" fill="none" stroke="#a16207" stroke-width="1.5"/>
-<path d="M232.0,100.0 L232.0,470.0" fill="none" stroke="#a16207" stroke-width="1.5"/>
-<rect x="250" y="80" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="94.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">X bank 0</text>
-<text x="310.0" y="107.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<rect x="250" y="300" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="314.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">W bank 0</text>
-<text x="310.0" y="327.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<path d="M232.0,100.0 L250.0,100.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<path d="M232.0,320.0 L250.0,320.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<rect x="250" y="130" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="144.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">X bank 1</text>
-<text x="310.0" y="157.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<rect x="250" y="350" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="364.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">W bank 1</text>
-<text x="310.0" y="377.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<path d="M232.0,150.0 L250.0,150.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<path d="M232.0,370.0 L250.0,370.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<rect x="250" y="180" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="194.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">X bank 2</text>
-<text x="310.0" y="207.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<rect x="250" y="400" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="414.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">W bank 2</text>
-<text x="310.0" y="427.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<path d="M232.0,200.0 L250.0,200.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<path d="M232.0,420.0 L250.0,420.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<rect x="250" y="230" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="244.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">X bank 3</text>
-<text x="310.0" y="257.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<rect x="250" y="450" width="120" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="310.0" y="464.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">W bank 3</text>
-<text x="310.0" y="477.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">64 × 16</text>
-<path d="M232.0,250.0 L250.0,250.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<path d="M232.0,470.0 L250.0,470.0" fill="none" stroke="#a16207" stroke-width="1.5" marker-end="url(#ah_a16207)"/>
-<text x="40.0" y="242.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">per-bank X address:</text>
-<text x="40.0" y="254.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">e_b = s + ((b − s) mod 4)</text>
-<text x="40.0" y="266.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">addr_b = e_b &gt;&gt; 2,  s = n + k</text>
-<text x="40.0" y="278.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569">W: aligned, lane l = bank l</text>
-<rect x="420" y="90" width="100" height="180" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
-<text x="470.0" y="161.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">rotate</text>
-<text x="470.0" y="175.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">by s mod 4</text>
-<text x="470.0" y="187.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">(unaligned</text>
-<text x="470.0" y="199.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">X window)</text>
-<path d="M370.0,100.0 L420.0,100.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M370.0,150.0 L420.0,150.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M370.0,200.0 L420.0,200.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M370.0,250.0 L420.0,240.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<rect x="600" y="120" width="120" height="58" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="660.0" y="142.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">× lane 0</text>
-<text x="660.0" y="156.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">16×16 → 32 (DSP48)</text>
-<path d="M520.0,120.0 L532.0,120.0 L532.0,138.0 L600.0,138.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M370.0,320.0 L592.0,320.0 L592.0,164.0 L600.0,164.0" fill="none" stroke="#15803d" stroke-width="1.5" marker-end="url(#ah_15803d)"/>
-<rect x="600" y="205" width="120" height="58" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="660.0" y="227.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">× lane 1</text>
-<text x="660.0" y="241.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">16×16 → 32 (DSP48)</text>
-<path d="M520.0,160.0 L540.0,160.0 L540.0,223.0 L600.0,223.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M370.0,370.0 L584.0,370.0 L584.0,249.0 L600.0,249.0" fill="none" stroke="#15803d" stroke-width="1.5" marker-end="url(#ah_15803d)"/>
-<rect x="600" y="290" width="120" height="58" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="660.0" y="312.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">× lane 2</text>
-<text x="660.0" y="326.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">16×16 → 32 (DSP48)</text>
-<path d="M520.0,200.0 L548.0,200.0 L548.0,308.0 L600.0,308.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M370.0,420.0 L576.0,420.0 L576.0,334.0 L600.0,334.0" fill="none" stroke="#15803d" stroke-width="1.5" marker-end="url(#ah_15803d)"/>
-<rect x="600" y="375" width="120" height="58" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="660.0" y="397.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">× lane 3</text>
-<text x="660.0" y="411.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">16×16 → 32 (DSP48)</text>
-<path d="M520.0,240.0 L556.0,240.0 L556.0,393.0 L600.0,393.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M370.0,470.0 L568.0,470.0 L568.0,419.0 L600.0,419.0" fill="none" stroke="#15803d" stroke-width="1.5" marker-end="url(#ah_15803d)"/>
-<rect x="780" y="170" width="130" height="200" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="845.0" y="229.8" font-family="Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">Σ  adder tree</text>
-<text x="845.0" y="245.4" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">p0 + p1 + p2 + p3</text>
-<text x="845.0" y="258.6" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155"></text>
-<text x="845.0" y="271.8" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">40-bit</text>
-<text x="845.0" y="285.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">accumulator</text>
-<text x="845.0" y="298.2" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">(overflow-free</text>
-<text x="845.0" y="311.4" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">for ≤ 256 terms)</text>
-<path d="M720.0,149.0 L780.0,195.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M720.0,234.0 L780.0,245.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M720.0,319.0 L780.0,295.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M720.0,404.0 L780.0,345.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<rect x="960" y="170" width="180" height="200" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
-<text x="1050.0" y="237.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">round · saturate · ReLU</text>
-<text x="1050.0" y="250.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">+ 2^(s−1), &gt;&gt;&gt; s</text>
-<text x="1050.0" y="260.9" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">sat16 (FIR) / sat32 (DOT)</text>
-<text x="1050.0" y="271.8" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">max(y, 0) if ReLU</text>
-<text x="1050.0" y="282.6" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155"></text>
-<text x="1050.0" y="293.4" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">FIR → Y buffer[n]</text>
-<text x="1050.0" y="304.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">DOT → RESULT</text>
-<path d="M910.0,270.0 L960.0,270.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<text x="935.0" y="262.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#1e293b">acc</text>
-<rect x="960" y="410" width="180" height="50" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="1050.0" y="428.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">Y buffer</text>
-<text x="1050.0" y="442.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">256 × 16</text>
-<path d="M1050.0,370.0 L1050.0,410.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<rect x="40" y="520" width="1100" height="50" rx="8" fill="#ffedd5" stroke="#c2410c" stroke-width="1.6"/>
-<text x="590.0" y="539.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">register interface (axil_reg_bridge)</text>
-<text x="590.0" y="552.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">CTRL · STATUS (busy, done W1C) · LEN · TAPS · SHIFT · RESULT · CYCLES · WBUF 0x400 · XBUF 0x800 · YBUF 0xC00 · irq = done ∧ irq_en</text>
-<text x="40.0" y="590.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="start" dominant-baseline="middle" font-weight="normal" fill="#475569" font-style="italic">Bus writes to the buffers are ignored while busy. Cycles = LEN·⌈T/4⌉ + 2 (FIR), ⌈LEN/4⌉ + 2 (DOT).</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="800" viewBox="0 0 1250 800" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs><marker id="a_1f2328" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker><marker id="a_d55e00" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d55e00"/></marker></defs>
+<rect width="1250" height="800" fill="#ffffff"/>
+<text data-owner="title" x="24" y="32" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#1f2328">mac_accel — 4-lane fixed-point MAC / FIR datapath</text>
+<rect data-box="b1" x="40" y="90" width="160" height="130" rx="5" fill="#fdf1e8" stroke="#d55e00" stroke-width="1.3"/>
+<text x="120.0" y="127.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b1">sequencer</text>
+<text x="120.0" y="144.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b1">n (output), k (tap)</text>
+<text x="120.0" y="157.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b1">k += 4 per step</text>
+<text x="120.0" y="170.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b1">last step → n += 1</text>
+<text x="120.0" y="183.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b1">lane mask for the tail</text>
+<rect data-box="b2" x="270" y="90" width="120" height="42" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="330.0" y="103.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b2">X bank 0</text>
+<text x="330.0" y="119.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b2">64 × 16</text>
+<rect data-box="b3" x="270" y="145" width="120" height="42" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="330.0" y="158.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b3">X bank 1</text>
+<text x="330.0" y="174.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b3">64 × 16</text>
+<rect data-box="b4" x="270" y="200" width="120" height="42" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="330.0" y="213.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b4">X bank 2</text>
+<text x="330.0" y="229.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b4">64 × 16</text>
+<rect data-box="b5" x="270" y="255" width="120" height="42" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="330.0" y="268.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b5">X bank 3</text>
+<text x="330.0" y="284.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b5">64 × 16</text>
+<rect data-box="b12" x="440" y="90" width="110" height="228" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="495.0" y="175.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b12">rotate</text>
+<text x="495.0" y="193.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b12">by s mod 4</text>
+<text x="495.0" y="206.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b12">(any 4</text>
+<text x="495.0" y="220.4" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b12">consecutive</text>
+<text x="495.0" y="234.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b12">X elements)</text>
+<rect data-box="b17" x="680" y="90" width="130" height="60" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="745.0" y="111.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b17">× lane 0</text>
+<text x="745.0" y="129.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b17">16 × 16 → 32</text>
+<rect data-box="b18" x="680" y="185" width="130" height="60" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="745.0" y="206.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b18">× lane 1</text>
+<text x="745.0" y="224.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b18">16 × 16 → 32</text>
+<rect data-box="b19" x="680" y="280" width="130" height="60" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="745.0" y="301.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b19">× lane 2</text>
+<text x="745.0" y="319.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b19">16 × 16 → 32</text>
+<rect data-box="b20" x="680" y="375" width="130" height="60" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="745.0" y="396.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b20">× lane 3</text>
+<text x="745.0" y="414.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b20">16 × 16 → 32</text>
+<rect data-box="b25" x="860" y="95.0" width="120" height="50" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="920.0" y="112.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b25">W bank 0</text>
+<text x="920.0" y="128.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b25">64 × 16</text>
+<rect data-box="b26" x="860" y="190.0" width="120" height="50" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="920.0" y="207.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b26">W bank 1</text>
+<text x="920.0" y="223.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b26">64 × 16</text>
+<rect data-box="b27" x="860" y="285.0" width="120" height="50" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="920.0" y="302.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b27">W bank 2</text>
+<text x="920.0" y="318.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b27">64 × 16</text>
+<rect data-box="b28" x="860" y="380.0" width="120" height="50" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="920.0" y="397.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b28">W bank 3</text>
+<text x="920.0" y="413.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b28">64 × 16</text>
+<rect data-box="b37" x="1040" y="100" width="130" height="380" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1105.0" y="236.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b37">Σ adder tree</text>
+<text x="1105.0" y="253.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37">p0 + p1 + p2 + p3</text>
+<text x="1105.0" y="266.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37"></text>
+<text x="1105.0" y="279.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37">40-bit</text>
+<text x="1105.0" y="292.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37">accumulator</text>
+<text x="1105.0" y="305.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37"></text>
+<text x="1105.0" y="318.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37">|x·w| ≤ 2³⁰,</text>
+<text x="1105.0" y="331.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37">256 terms → 2³⁸:</text>
+<text x="1105.0" y="344.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b37">no overflow</text>
+<rect data-box="b42" x="1000" y="530" width="210" height="80" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1105.0" y="549.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b42">round · saturate · ReLU</text>
+<text x="1105.0" y="566.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b42">+ 2^(s−1), &gt;&gt;&gt; s</text>
+<text x="1105.0" y="579.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b42">sat16 (FIR) / sat32 (DOT)</text>
+<text x="1105.0" y="592.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b42">max(y, 0) if ReLU</text>
+<rect data-box="b44" x="700" y="535" width="180" height="60" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="790.0" y="557.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b44">Y buffer</text>
+<text x="790.0" y="574.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b44">256 × 16, even / odd banks</text>
+<rect data-box="b46" x="700" y="620" width="180" height="45" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="790.0" y="634.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b46">RESULT</text>
+<text x="790.0" y="651.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b46">DOT product</text>
+<rect data-box="b48" x="40" y="700" width="1170" height="55" rx="5" fill="#ffffff" stroke="#0072b2" stroke-width="1.6"/>
+<text x="625.0" y="719.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b48">register interface (axil_reg_bridge)</text>
+<text x="625.0" y="736.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b48">CTRL (PACK: two int16 per word, v2.1) · STATUS (busy, done) · LEN · TAPS · SHIFT · RESULT · CYCLES · WBUF 0x400 · XBUF 0x800 · YBUF 0xC00 · irq = done ∧ irq_en</text>
+<path data-wire="w6" data-pts="200,155 240,155" d="M200.0,155.0 L240.0,155.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round"/>
+<path data-wire="w7" data-pts="240,111 240,276" d="M240.0,111.0 L240.0,276.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round"/>
+<path data-wire="w8" data-pts="240,111 270,111" d="M240.0,111.0 L270.0,111.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w9" data-pts="240,166 270,166" d="M240.0,166.0 L270.0,166.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w10" data-pts="240,221 270,221" d="M240.0,221.0 L270.0,221.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w11" data-pts="240,276 270,276" d="M240.0,276.0 L270.0,276.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w13" data-pts="390,111 440,111" d="M390.0,111.0 L440.0,111.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w14" data-pts="390,166 440,166" d="M390.0,166.0 L440.0,166.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w15" data-pts="390,221 440,221" d="M390.0,221.0 L440.0,221.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w16" data-pts="390,276 440,276" d="M390.0,276.0 L440.0,276.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w21" data-pts="550,120 680,120" d="M550.0,120.0 L680.0,120.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w22" data-pts="550,175 640,175 640,215 680,215" d="M550.0,175.0 L640.0,175.0 L640.0,215.0 L680.0,215.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w23" data-pts="550,235 628,235 628,310 680,310" d="M550.0,235.0 L628.0,235.0 L628.0,310.0 L680.0,310.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w24" data-pts="550,290 616,290 616,405 680,405" d="M550.0,290.0 L616.0,290.0 L616.0,405.0 L680.0,405.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w29" data-pts="860,120 810,120" d="M860.0,120.0 L810.0,120.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w30" data-pts="860,215 810,215" d="M860.0,215.0 L810.0,215.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w31" data-pts="860,310 810,310" d="M860.0,310.0 L810.0,310.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w32" data-pts="860,405 810,405" d="M860.0,405.0 L810.0,405.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w33" data-pts="120,90 120,62 1000,62 1000,405 980,405" d="M120.0,90.0 L120.0,62.0 L1000.0,62.0 L1000.0,405.0 L980.0,405.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w34" data-pts="1000,120 980,120" d="M1000.0,120.0 L980.0,120.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w35" data-pts="1000,215 980,215" d="M1000.0,215.0 L980.0,215.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w36" data-pts="1000,310 980,310" d="M1000.0,310.0 L980.0,310.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w38" data-pts="745,150 745,167 1040,167" d="M745.0,150.0 L745.0,167.0 L995.5,167.0 A4.5,4.5 0 0 1 1004.5,167.0 L1040.0,167.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w39" data-pts="745,245 745,262 1040,262" d="M745.0,245.0 L745.0,262.0 L995.5,262.0 A4.5,4.5 0 0 1 1004.5,262.0 L1040.0,262.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w40" data-pts="745,340 745,357 1040,357" d="M745.0,340.0 L745.0,357.0 L995.5,357.0 A4.5,4.5 0 0 1 1004.5,357.0 L1040.0,357.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w41" data-pts="745,435 745,452 1040,452" d="M745.0,435.0 L745.0,452.0 L1040.0,452.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w43" data-pts="1105,480 1105,530" d="M1105.0,480.0 L1105.0,530.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w45" data-pts="1000,565 880,565" d="M1000.0,565.0 L880.0,565.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w47" data-pts="1105,610 1105,642 880,642" d="M1105.0,610.0 L1105.0,642.0 L880.0,642.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w49" data-pts="120,700 120,220" d="M120.0,700.0 L120.0,220.0" fill="none" stroke="#d55e00" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_d55e00)"/>
+<path data-wire="w50" data-pts="790,665 790,700" d="M790.0,665.0 L790.0,700.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<circle cx="240.0" cy="155.0" r="3.2" fill="#d55e00"/>
+<circle cx="240.0" cy="166.0" r="3.2" fill="#d55e00"/>
+<circle cx="240.0" cy="221.0" r="3.2" fill="#d55e00"/>
+<circle cx="1000.0" cy="120.0" r="3.2" fill="#d55e00"/>
+<circle cx="1000.0" cy="215.0" r="3.2" fill="#d55e00"/>
+<circle cx="1000.0" cy="310.0" r="3.2" fill="#d55e00"/>
+<text x="240.0" y="312.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round">bank b reads element</text>
+<text x="240.0" y="324.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round">e = s + ((b − s) mod 4)</text>
+<text x="240.0" y="335.9" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round">at address e &gt;&gt; 2,</text>
+<text x="240.0" y="347.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round">s = n + k</text>
+<text x="560.0" y="53.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#d55e00" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w33">W address (aligned: all four banks share it)</text>
+<text x="890.0" y="158.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w38">p0</text>
+<text x="1112.0" y="505.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w43">acc</text>
+<text x="940.0" y="556.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w45">FIR: Y[n]</text>
+<text x="990.0" y="633.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w47">DOT</text>
+<text x="127.0" y="460.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#d55e00" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w49">start, LEN, TAPS</text>
+<text x="797.0" y="683.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w50">read</text>
+<text x="40.0" y="782.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">Pipeline: P0 issue (sequencer) · P1 bank read, rotate, multiply · P2 accumulate, round, write.   Cycles = LEN·⌈T/4⌉ + 2 (FIR), ⌈LEN/4⌉ + 2 (DOT). Bus writes to the buffers are ignored while busy.</text>
 </svg>

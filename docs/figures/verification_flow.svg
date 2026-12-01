@@ -1,57 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="420" viewBox="0 0 1180 420">
-<defs><marker id="ah_1e293b" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="ahs_1e293b" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker></defs>
-<rect width="1180" height="420" fill="white"/>
-<text x="590.0" y="24" font-family="Helvetica, Arial, sans-serif" font-size="17" font-weight="bold" text-anchor="middle" fill="#1e293b">Verification flow — model first, RTL checked against it</text>
-<rect x="20" y="60" width="330" height="330" rx="12" fill="#dcfce7" fill-opacity="0.35" stroke="#15803d" stroke-width="1.2" stroke-dasharray="6,4"/>
-<text x="30.0" y="51.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" dominant-baseline="middle" font-weight="bold" fill="#15803d">golden models (Python)</text>
-<rect x="40" y="85" width="290" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="185.0" y="99.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">iss.py</text>
-<text x="185.0" y="112.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">RV32IM + Zicsr ISS, traps</text>
-<rect x="40" y="135" width="290" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="185.0" y="149.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">rv32.py</text>
-<text x="185.0" y="162.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">ALU / MDU / iterative div</text>
-<rect x="40" y="185" width="290" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="185.0" y="199.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">cache_model.py</text>
-<text x="185.0" y="212.2" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">I$, D$ + AXI log</text>
-<rect x="40" y="235" width="290" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="185.0" y="249.0" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">bpred_model.py</text>
-<text x="185.0" y="262.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">BHT + BTB</text>
-<rect x="40" y="285" width="290" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="185.0" y="299.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">accel_model.py</text>
-<text x="185.0" y="312.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">bit-exact MAC, cycles</text>
-<rect x="40" y="335" width="290" height="40" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
-<text x="185.0" y="349.1" font-family="Helvetica, Arial, sans-serif" font-size="11" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">uart_model.py</text>
-<text x="185.0" y="362.1" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">8N1 line model</text>
-<rect x="420" y="60" width="330" height="330" rx="12" fill="#dbeafe" fill-opacity="0.35" stroke="#1d4ed8" stroke-width="1.2" stroke-dasharray="6,4"/>
-<text x="430.0" y="51.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" dominant-baseline="middle" font-weight="bold" fill="#1d4ed8">unit level (cocotb 1.9 + Verilator)</text>
-<rect x="440" y="90" width="290" height="120" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
-<text x="585.0" y="131.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">15 test files / 24 tests</text>
-<text x="585.0" y="145.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">random + directed corners</text>
-<text x="585.0" y="157.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">RTL output == model</text>
-<text x="585.0" y="169.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">cycle- or transaction-exact</text>
-<rect x="440" y="240" width="290" height="120" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
-<text x="585.0" y="281.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">coverage</text>
-<text x="585.0" y="295.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">--coverage-line</text>
-<text x="585.0" y="307.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">--coverage-toggle</text>
-<text x="585.0" y="319.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">per-file .dat</text>
-<rect x="820" y="60" width="340" height="330" rx="12" fill="#fee2e2" fill-opacity="0.35" stroke="#b91c1c" stroke-width="1.2" stroke-dasharray="6,4"/>
-<text x="830.0" y="51.0" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" dominant-baseline="middle" font-weight="bold" fill="#b91c1c">system level (Verilator SoC)</text>
-<rect x="840" y="90" width="300" height="80" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="990.0" y="117.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">riscv-tests + csr_all</text>
-<text x="990.0" y="131.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">WB trace == ISS trace,</text>
-<text x="990.0" y="143.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">line by line</text>
-<rect x="840" y="190" width="300" height="70" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="990.0" y="218.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">CoreMark · Dhrystone</text>
-<text x="990.0" y="232.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">CRCs, CPI, perf counters</text>
-<rect x="840" y="280" width="300" height="80" rx="8" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
-<text x="990.0" y="307.4" font-family="Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" dominant-baseline="middle" font-weight="bold" fill="#1e293b">demo · UART boot</text>
-<text x="990.0" y="321.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">self-checking firmware</text>
-<text x="990.0" y="333.8" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#334155">(accel, IRQs, SPI, GPIO)</text>
-<path d="M330.0,150.0 L440.0,150.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<text x="385.0" y="142.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#1e293b">reference values</text>
-<path d="M185.0,85.0 L185.0,40.0 L990.0,40.0 L990.0,90.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<text x="281.6" y="32.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#1e293b">ISS trace</text>
-<path d="M585.0,210.0 L585.0,240.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<path d="M840.0,320.0 L760.0,320.0 L760.0,300.0 L730.0,300.0" fill="none" stroke="#1e293b" stroke-width="1.5" marker-end="url(#ah_1e293b)"/>
-<text x="585.0" y="405.0" font-family="Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" dominant-baseline="middle" font-weight="normal" fill="#475569">scripts/coverage_report.py merges all .dat → build/coverage.md</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1250" height="520" viewBox="0 0 1250 520" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<defs><marker id="a_1f2328" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2328"/></marker></defs>
+<rect width="1250" height="520" fill="#ffffff"/>
+<text data-owner="title" x="24" y="32" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#1f2328">Verification flow — model first, RTL checked against it</text>
+<rect data-group="1" x="20" y="75" width="360" height="400" rx="8" fill="#fbfcfd" stroke="#aab3bd" stroke-width="1" stroke-dasharray="6 4"/>
+<rect data-group="1" x="440" y="75" width="360" height="400" rx="8" fill="#fbfcfd" stroke="#aab3bd" stroke-width="1" stroke-dasharray="6 4"/>
+<rect data-group="1" x="860" y="75" width="370" height="400" rx="8" fill="#fbfcfd" stroke="#aab3bd" stroke-width="1" stroke-dasharray="6 4"/>
+<rect data-box="b1" x="40" y="105" width="290" height="54" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="185.0" y="124.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b1">iss.py · rv32.py</text>
+<text x="185.0" y="140.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b1">RV32IM + Zicsr + Zba/Zbb ISS, traps</text>
+<rect data-box="b2" x="40" y="175" width="290" height="54" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="185.0" y="194.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b2">cache_model.py · bpred_model.py</text>
+<text x="185.0" y="210.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b2">I$, D$ + AXI log, BHT/BTB/RAS</text>
+<rect data-box="b3" x="40" y="245" width="290" height="54" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="185.0" y="264.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b3">accel_model.py · dma_model.py</text>
+<text x="185.0" y="280.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b3">bit-exact MAC, cycles; DMA beats</text>
+<rect data-box="b4" x="40" y="315" width="290" height="54" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="185.0" y="334.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b4">uart · i2c · pwm · wdt models</text>
+<text x="185.0" y="350.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b4">line-level and cycle-exact</text>
+<rect data-box="b5" x="40" y="385" width="290" height="54" rx="5" fill="#e7ebef" stroke="#3d444d" stroke-width="1.3"/>
+<text x="185.0" y="404.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b5">jtag_model.py</text>
+<text x="185.0" y="420.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b5">TAP FSM, pin driver, debugger</text>
+<rect data-box="b6" x="460" y="105" width="320" height="120" rx="5" fill="#e8f1f8" stroke="#0072b2" stroke-width="1.6"/>
+<text x="620.0" y="143.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b6">22 test files · 44 tests</text>
+<text x="620.0" y="160.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b6">random + directed corner cases</text>
+<text x="620.0" y="174.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b6">RTL output == model output</text>
+<text x="620.0" y="188.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b6">cycle- or transaction-exact</text>
+<rect data-box="b7" x="460" y="290" width="320" height="110" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="620.0" y="323.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b7">coverage</text>
+<text x="620.0" y="340.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b7">line + toggle per file</text>
+<text x="620.0" y="354.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b7">exclusions documented</text>
+<text x="620.0" y="368.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b7">(91.2 % raw / 99.3 % toggle)</text>
+<rect data-box="b8" x="880" y="105" width="330" height="75" rx="5" fill="#e8f1f8" stroke="#0072b2" stroke-width="1.6"/>
+<text x="1045.0" y="127.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b8">riscv-tests 71/71</text>
+<text x="1045.0" y="145.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b8">WB trace == ISS trace, line by line</text>
+<text x="1045.0" y="158.6" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b8">(50 RV32IM + 21 Zba/Zbb)</text>
+<rect data-box="b9" x="880" y="205" width="330" height="60" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1045.0" y="226.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b9">CoreMark · Dhrystone</text>
+<text x="1045.0" y="244.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b9">CRCs validated, CPI, perf counters</text>
+<rect data-box="b10" x="880" y="290" width="330" height="70" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1045.0" y="309.9" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b10">firmware system tests</text>
+<text x="1045.0" y="327.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b10">demo, UART boot, v2 peripherals,</text>
+<text x="1045.0" y="341.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b10">DMA + accelerator, WFI</text>
+<rect data-box="b11" x="880" y="385" width="330" height="60" rx="5" fill="#f6f8fa" stroke="#3d444d" stroke-width="1.3"/>
+<text x="1045.0" y="406.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="#1f2328" data-owner="b11">debug: OpenOCD + GDB</text>
+<text x="1045.0" y="424.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#57606a" data-owner="b11">over the JTAG pins of the model</text>
+<path data-wire="w12" data-pts="330,412 400,412 400,165 460,165" d="M330.0,412.0 L400.0,412.0 L400.0,165.0 L460.0,165.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w13" data-pts="330,202 400,202" d="M330.0,202.0 L400.0,202.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round"/>
+<path data-wire="w14" data-pts="330,272 400,272" d="M330.0,272.0 L400.0,272.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round"/>
+<path data-wire="w15" data-pts="330,342 400,342" d="M330.0,342.0 L400.0,342.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round"/>
+<path data-wire="w16" data-pts="200,105 200,62 1045,62 1045,105" d="M200.0,105.0 L200.0,62.0 L1045.0,62.0 L1045.0,105.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w17" data-pts="620,225 620,290" d="M620.0,225.0 L620.0,290.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<path data-wire="w18" data-pts="880,325 780,325" d="M880.0,325.0 L780.0,325.0" fill="none" stroke="#1f2328" stroke-width="1.3" stroke-linejoin="round" marker-end="url(#a_1f2328)"/>
+<circle cx="400.0" cy="202.0" r="3.2" fill="#1f2328"/>
+<circle cx="400.0" cy="272.0" r="3.2" fill="#1f2328"/>
+<circle cx="400.0" cy="342.0" r="3.2" fill="#1f2328"/>
+<text x="30.0" y="88.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="start" dominant-baseline="central" fill="#57606a" data-owner="grp">golden models (Python)</text>
+<text x="450.0" y="88.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="start" dominant-baseline="central" fill="#57606a" data-owner="grp">unit level (cocotb 1.9 + Verilator 5)</text>
+<text x="870.0" y="88.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="start" dominant-baseline="central" fill="#57606a" data-owner="grp">system level (Verilator, full SoC)</text>
+<text x="393.0" y="239.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="end" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w12">reference</text>
+<text x="393.0" y="250.9" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="end" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w12">values</text>
+<text x="620.0" y="53.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w16">ISS trace</text>
+<text x="830.0" y="316.0" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size="9.5" font-weight="400" text-anchor="middle" dominant-baseline="central" fill="#1f2328" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" data-owner="w18">SoC coverage</text>
+<text x="20.0" y="498.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" text-anchor="start" dominant-baseline="central" fill="#57606a">scripts/coverage_report.py merges every .dat into build/coverage.md; scripts/run_isa_tests.py and run_system_tests.py run the system level.</text>
 </svg>

@@ -5,11 +5,21 @@ graphics tool, so every diagram can be regenerated and reviewed like code.
 
 | Kind | Source | Tool |
 |---|---|---|
-| Block diagrams | `blocks.py` (+ `svgdraw.py`, a ~150-line SVG helper) | Python, explicit coordinates |
+| Block diagrams, `fsm_all` | `blocks.py` (+ `svgdraw.py`, the drawing kit: ports, orthogonal wires, junction dots, line hops, bus-width marks) | Python, explicit coordinates on a grid |
 | State machines | `fsms.py` → `dot/*.dot` | Graphviz `dot` |
 | Timing diagrams, bit fields | `wave/*.json` | WaveDrom (`wavedrom-cli`) |
 
-Regenerate everything: `make -C docs/figures` (needs `python3`, `dot`, and `npx wavedrom-cli`).
+Regenerate everything: `make -C docs/figures` (needs `python3`, `dot`, and `npx wavedrom-cli`;
+set `DOT=...` to use another Graphviz binary).
+
+Lint the block diagrams: `make -C docs/figures check`. `check_figures.js` renders each SVG in
+Chromium, measures the real text extents and fails on a dangling wire end, a wire through a block,
+overlapping labels, text spilling out of its block, or anything outside the canvas.
+
+**Style.** Neutral grey blocks; three accents from the Okabe-Ito colour-blind-safe set: blue
+`#0072B2` = AXI bus, vermillion `#D55E00` = control / interrupts / reset, green `#009E73` =
+forwarding and write-back. Inter for text, JetBrains Mono for signal names. Bus widths are marked
+with a slash and a number; blocks new in v2 carry a small "v2" tag.
 
 All figures in one PDF: `make -C docs/figures pdf` → `docs/figures/build/onion-soc-figures.pdf`
 (`make_pdf.js`, Playwright + Chromium; cover page with contents, then one landscape A4 page per
@@ -19,43 +29,50 @@ figure with a title and caption).
 
 | Figure | Shows |
 |---|---|
-| [soc_top.svg](soc_top.svg) | whole SoC: core, caches, interconnect, 9 slaves, interrupts, pins, reset |
-| [core_pipeline.svg](core_pipeline.svg) | 5-stage datapath, forwarding, redirects, hazard/stall control |
-| [bpred.svg](bpred.svg) | BHT + BTB lookup and update |
-| [icache.svg](icache.svg) · [dcache.svg](dcache.svg) | tag/data RAMs, hit logic, store bypass, refill paths |
-| [interconnect.svg](interconnect.svg) | arbiter, grant lock, decoder, DECERR slave, bridges |
+| [soc_top.svg](soc_top.svg) | whole SoC: core, 4 AXI masters, crossbar, 14 slaves, interrupts, JTAG, pins, reset |
+| [core_pipeline.svg](core_pipeline.svg) | 5-stage datapath, forwarding, ID and EX redirects, pipelined MUL, hazards |
+| [bpred.svg](bpred.svg) | BHT + BTB + return-address stack, lookup and update |
+| [icache.svg](icache.svg) · [dcache.svg](dcache.svg) | tag/data RAMs, hit logic, store bypass, burst refill / write-back, flush encoder |
+| [interconnect.svg](interconnect.svg) | 4-master arbiter, grant lock, decoder, DECERR slave, bridges |
 | [accel.svg](accel.svg) | banked buffers, rotate, 4 MAC lanes, adder tree, round/saturate |
-| [alu_mdu.svg](alu_mdu.svg) | ALU (shared adder, bit-reversed shifter), MDU multiply and divide |
+| [alu_mdu.svg](alu_mdu.svg) | ALU, Zba/Zbb BMU, pipelined multiplier, divider |
 | [peripherals.svg](peripherals.svg) | UART, GPIO, timer, SPI, INTC |
+| [periph_v2.svg](periph_v2.svg) | I2C master, PWM timer, watchdog (v2) |
+| [dma.svg](dma.svg) | 2-channel DMA, AXI master M2 (v2) |
+| [debug.svg](debug.svg) | JTAG TAP, DTM, debug module, system-bus access (v2) |
+| [clock_gating.svg](clock_gating.svg) | the 86 clock gates and what each one gates (v2) |
 | [verification_flow.svg](verification_flow.svg) | models → unit tests → system tests → coverage |
 
 ## State machines (one per block, plus all together)
 
 | Figure | Block |
 |---|---|
-| [fsm_all.svg](fsm_all.svg) | **all FSMs at once**, with the handshakes between them |
-| [fsm_icache.svg](fsm_icache.svg) | I-cache refill |
-| [fsm_dcache.svg](fsm_dcache.svg) | D-cache: write-back, refill, uncached, FENCE.I flush |
-| [fsm_mdu.svg](fsm_mdu.svg) | multiply / divide unit |
+| [fsm_all.svg](fsm_all.svg) | **the main FSMs at once**, with the handshakes between them (drawn in `blocks.py`) |
+| [fsm_icache.svg](fsm_icache.svg) | I-cache WRAP-burst refill |
+| [fsm_dcache.svg](fsm_dcache.svg) | D-cache: burst write-back and refill, uncached, FENCE.I flush |
+| [fsm_mdu.svg](fsm_mdu.svg) | divider (multiply is pipelined, no FSM) |
 | [fsm_trap.svg](fsm_trap.svg) | core trap / interrupt-enable state (mstatus.MIE/MPIE) |
 | [fsm_bht.svg](fsm_bht.svg) | 2-bit branch-history counter |
-| [fsm_xbar.svg](fsm_xbar.svg) | interconnect arbitration |
-| [fsm_bridge.svg](fsm_bridge.svg) | AXI-Lite → register bridge |
+| [fsm_xbar.svg](fsm_xbar.svg) | crossbar arbitration (4 masters, lock to RLAST / B) |
+| [fsm_bridge.svg](fsm_bridge.svg) | AXI burst → register bridge |
 | [fsm_uart_rx.svg](fsm_uart_rx.svg) · [fsm_uart_tx.svg](fsm_uart_tx.svg) | UART receiver / transmitter |
 | [fsm_spi.svg](fsm_spi.svg) | SPI master |
+| [fsm_i2c.svg](fsm_i2c.svg) | I2C master (v2) |
+| [fsm_dma.svg](fsm_dma.svg) | DMA channel (v2) |
+| [fsm_jtag_tap.svg](fsm_jtag_tap.svg) | JTAG TAP controller (v2) |
 | [fsm_accel.svg](fsm_accel.svg) | accelerator job sequencing |
 | [fsm_bootrom.svg](fsm_bootrom.svg) | boot ROM / UART loader flow |
 
-GPIO, timer and INTC have no state machine: they are registers plus combinational logic
+GPIO, timer, INTC, PWM and the watchdog have no state machine: they are registers plus combinational logic
 (see `peripherals.svg`).
 
 ## Timing diagrams
 
 | Figure | Shows |
 |---|---|
-| [wave_pipeline_hazards.svg](wave_pipeline_hazards.svg) | load-use stall + mispredicted branch |
-| [wave_axil_bridge.svg](wave_axil_bridge.svg) | AXI-Lite read and write through a bridge |
-| [wave_dcache_miss.svg](wave_dcache_miss.svg) | D-cache clean-miss refill |
+| [wave_pipeline_hazards.svg](wave_pipeline_hazards.svg) | load-use stall + mispredicted branch (registered EX redirect) |
+| [wave_axil_bridge.svg](wave_axil_bridge.svg) | 4-beat read burst and a write through a bridge |
+| [wave_dcache_miss.svg](wave_dcache_miss.svg) | D-cache clean-miss refill, one INCR burst |
 | [wave_uart_frame.svg](wave_uart_frame.svg) | UART 8N1 frame |
 | [wave_spi_mode0.svg](wave_spi_mode0.svg) | SPI mode 0 byte |
 | [wave_cache_addr.svg](wave_cache_addr.svg) | cache address split (tag / index / word / byte) |

@@ -1,4 +1,5 @@
-// Build the complete OnionSoC v1 report as one PDF: docs/report/build/OnionSoC_v1_Report.pdf
+// Build the complete OnionSoC report as one PDF: docs/report/build/OnionSoC_v2_Report.pdf
+//   (v1 design report + the v2 change documents; the figures are drawn for v2)
 //   Part I   the design and verification report (REPORT.md)
 //   Part II  specification (architecture, memory map)
 //   Part III module design documents (one per block, with block diagrams, FSMs, timing diagrams)
@@ -20,6 +21,9 @@ const PARTS = [
                      'modules/interconnect.md', 'modules/peripherals.md', 'modules/accel.md',
                      'modules/memory_top_fw.md']],
   ['Verification plan', ['verification.md']],
+  ['v2: changes and measured results', ['v2/RESULTS.md', 'v2/compiler_flags.md', 'v2/ras.md', 'v2/pipelined_mul.md',
+                     'v2/axi_bursts.md', 'v2/zba_zbb.md', 'v2/clock_gating.md', 'v2/i2c.md', 'v2/pwm.md',
+                     'v2/wdt.md', 'v2/dma.md', 'v2/debug.md']],
 ];
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -62,7 +66,7 @@ function build() {
     toc += '</ol></li>';
   }
   const date = new Date().toISOString().slice(0, 10);
-  return `<!doctype html><html><head><meta charset="utf-8"><title>OnionSoC v1 Report</title><style>
+  return `<!doctype html><html><head><meta charset="utf-8"><title>OnionSoC v2 Report</title><style>
   @page { size: A4; margin: 18mm 16mm 18mm 16mm }
   * { box-sizing: border-box }
   body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.6pt; line-height: 1.45; color: #1b1b1b; margin: 0 }
@@ -104,16 +108,16 @@ function build() {
   .toc-part { font-weight: bold; color: #183a6b; margin-top: 3mm } .toc-part li { font-weight: normal }
   </style></head><body>
   <section class="cover"><div>
-    <h1>OnionSoC v1</h1>
+    <h1>OnionSoC v2</h1>
     <div class="sub">A RISC-V RV32IM system-on-chip written from scratch in SystemVerilog:
-      design, verification and physical-design report</div>
+      design, verification and physical-design report. Parts 1 to 4 are the v1 report; Part 5 covers every v2 change with measured results.</div>
     <table>
-      <tr><th>Core</th><td>RV32IM + Zicsr + Zifencei, 5-stage pipeline, BHT + BTB</td></tr>
-      <tr><th>SoC</th><td>4 KB I$ / D$, AXI4-Lite interconnect, UART, GPIO, timer, SPI, INTC, MAC accelerator</td></tr>
-      <tr><th>Performance</th><td>2.71 CoreMark/MHz, 0.855 DMIPS/MHz</td></tr>
-      <tr><th>Verification</th><td>49/49 riscv-tests in ISS lockstep; 97.9 % line, 91.2 % toggle coverage</td></tr>
-      <tr><th>Silicon</th><td>Sky130 core: 84.8 MHz post-route (tt), DRC 0, LVS clean</td></tr>
-      <tr><th>FPGA</th><td>≈ 7.0 k LUTs on Artix-7</td></tr>
+      <tr><th>Core</th><td>RV32IM + Zba/Zbb + Zicsr + Zifencei, 5-stage pipeline, BHT + BTB + RAS, pipelined MUL, 86 clock gates</td></tr>
+      <tr><th>SoC</th><td>4 KB I$ / D$, AXI4 burst crossbar (4 masters, 14 slaves), UART, GPIO, timer, SPI, I²C, PWM, watchdog, 2-channel DMA, INTC, MAC accelerator, 8 KB scratchpad, JTAG debug</td></tr>
+      <tr><th>Performance</th><td>3.218 CoreMark/MHz (v1 2.711), 0.889 DMIPS/MHz (v1 0.855)</td></tr>
+      <tr><th>Verification</th><td>71/71 riscv-tests (v2) in ISS lockstep; v1: 97.9 % line, 91.2 % toggle coverage</td></tr>
+      <tr><th>Silicon</th><td>v1 core on Sky130: 84.8 MHz post-route (tt), DRC 0, LVS clean; v2 core 213 920 µm² synthesised, post-route runs pending</td></tr>
+      <tr><th>FPGA</th><td>v1: ≈ 7.0 k LUTs on Artix-7</td></tr>
     </table></div>
     <div class="meta">Shounak · ${date}</div></section>
   <section class="toc"><h1>Contents</h1><ol>${toc}</ol></section>
@@ -127,11 +131,11 @@ function build() {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto('file://' + htmlPath, { waitUntil: 'load' });
-  const pdf = path.join(OUT, 'OnionSoC_v1_Report.pdf');
+  const pdf = path.join(OUT, 'OnionSoC_v2_Report.pdf');
   await page.pdf({
     path: pdf, format: 'A4', printBackground: true, preferCSSPageSize: true,
     displayHeaderFooter: true,
-    headerTemplate: '<div style="font-size:7px;color:#8a94a3;width:100%;padding:0 16mm;text-align:right">OnionSoC v1 — Design, Verification and Physical-Design Report</div>',
+    headerTemplate: '<div style="font-size:7px;color:#8a94a3;width:100%;padding:0 16mm;text-align:right">OnionSoC v2 — Design, Verification and Physical-Design Report</div>',
     footerTemplate: '<div style="font-size:7px;color:#8a94a3;width:100%;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
   });
   await browser.close();

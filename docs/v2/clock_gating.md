@@ -23,6 +23,9 @@ enable is the same condition that used to drive the register's enable mux, so th
 mux disappears too.
 
 ## How (`rtl/core/clk_gate.sv`)
+
+![clock gating](../figures/clock_gating.svg)
+
 `gclk = clk & en_l`, where `en_l` is `en` latched while `clk` is low. The enable comes
 from logic clocked by the previous rising edge, so it can glitch during the high phase.
 The latch is closed then, so `gclk` can only rise with `clk` and only for a full high

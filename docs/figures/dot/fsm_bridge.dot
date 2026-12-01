@@ -1,19 +1,26 @@
 digraph fsm_bridge {
-  graph [label="axil_reg_bridge FSM (rtl/bus/axil_reg_bridge.sv)", rankdir=LR];
-  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
-  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#ffedd5", color="#c2410c", penwidth=1.5];
-  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
-  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+  graph [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=15, labelloc=t, nodesep=0.5, ranksep=0.6, pad=0.35,
+         bgcolor=white, fontcolor="#1f2328"];
+  node  [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f6f8fa", color="#3d444d",
+         penwidth=1.3, margin="0.18,0.08", fontcolor="#1f2328"];
+  edge  [fontname="JetBrains Mono, DejaVu Sans Mono, monospace", fontsize=9, color="#3d444d", fontcolor="#1f2328",
+         arrowsize=0.7, penwidth=1.1];
+  __reset [shape=point, width=0.11, fillcolor="#d55e00", color="#d55e00", label=""];
 
-  IDLE [label="IDLE\nARREADY = 1"];
-  R [label="R\nRVALID = 1\nrdata = reg_rdata"];
+  graph [label="axil_reg_bridge FSM (rtl/bus/axil_reg_bridge.sv)\n ", rankdir=LR];
+  IDLE [label="IDLE\nARREADY = 1", color="#d55e00", penwidth=1.8];
+  R [label="R\nRVALID = 1, one beat per cycle\nRLAST on beat LEN"];
+  W [label="W\nWREADY = 1\none reg write per beat"];
   B [label="B\nBVALID = 1"];
-  __reset -> IDLE [label="rst"];
-  IDLE -> R [label="ARVALID\n/ reg_req, reg_we = 0"];
-  IDLE -> B [label="¬ARVALID ∧ AWVALID ∧ WVALID\n/ reg_req, reg_we = 1"];
-  R -> R [label="¬RREADY"];
-  R -> IDLE [label="RREADY"];
-  B -> B [label="¬BREADY"];
-  B -> IDLE [label="BREADY"];
-
+  __reset -> IDLE [label=" rst", color="#d55e00", fontcolor="#d55e00"];
+  IDLE -> R [label=" AR accepted\n/ addr, LEN, WRAP latched; reg_req "];
+  IDLE -> W [label=" AW+W accepted ∧ ¬WLAST "];
+  IDLE -> B [label=" AW+W accepted ∧ (WLAST ∨ LEN = 0) "];
+  R -> R [label=" RREADY ∧ beat < LEN / addr ← next "];
+  R -> IDLE [label=" RREADY ∧ beat = LEN "];
+  W -> W [label=" WVALID ∧ ¬WLAST / addr ← next "];
+  W -> B [label=" WVALID ∧ WLAST "];
+  B -> B [label=" ¬BREADY "];
+  B -> IDLE [label=" BREADY "];
+  note [shape=note, style=filled, fillcolor="#ffffff", color="#8c959f", fontsize=9.5, fontcolor="#57606a", label="next = INCR: a + 4\nWRAP: (a & ~M) | ((a + 4) & M), M = LEN·4"];
 }

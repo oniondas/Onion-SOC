@@ -1,12 +1,61 @@
-{ "signal": [
-  { "name": "clk",       "wave": "p..........." },
-  { "name": "state",     "wave": "===========.", "data": ["IDLE","FILL_AR","FILL_R","FILL_AR","FILL_R","FILL_AR","FILL_R","FILL_AR","FILL_R","REREAD","IDLE"] },
-  { "name": "g_stall (core frozen)", "wave": "1.........0." },
-  { "name": "ARVALID",   "wave": "010101010..." },
-  { "name": "ARADDR",    "wave": "x=x=x=x=x...", "data": ["line+0","line+4","line+8","line+C"] },
-  { "name": "RVALID (bridge S_R)", "wave": "0010101010.." }
-],
-  "head": { "text": "D-cache clean miss: 4 single-beat AXI-Lite reads (2 cycles each), REREAD, load completes — ≈ 10 cycles" },
-  "foot": { "text": "Dirty victim: 4 write-backs (WB_RD → WB_SEND → WB_RESP) come first, roughly doubling the penalty. The I-cache refill has the same shape." },
-  "config": { "hscale": 2 }
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p........."
+  },
+  {
+   "name": "state",
+   "wave": "===...==..",
+   "data": [
+    "IDLE",
+    "FILL_AR",
+    "FILL_R (4 beats)",
+    "REREAD",
+    "IDLE"
+   ]
+  },
+  {
+   "name": "stall (core frozen)",
+   "wave": "1......0.."
+  },
+  {
+   "name": "ARVALID",
+   "wave": "010......."
+  },
+  {
+   "name": "ARADDR / ARLEN",
+   "wave": "x=x.......",
+   "data": [
+    "line, 3"
+   ]
+  },
+  {
+   "name": "RVALID",
+   "wave": "0.1...0..."
+  },
+  {
+   "name": "RDATA",
+   "wave": "x.====x...",
+   "data": [
+    "w0",
+    "w1",
+    "w2",
+    "w3"
+   ]
+  },
+  {
+   "name": "RLAST",
+   "wave": "0....10..."
+  }
+ ],
+ "head": {
+  "text": "D-cache clean miss (v2): one 4-beat INCR burst, then REREAD; the load completes after ≈ 7 cycles (v1: ≈ 10)"
+ },
+ "foot": {
+  "text": "Dirty victim: AW + 4 W beats + B first. I-cache: WRAP burst from the missing word, IF restarts when it lands."
+ },
+ "config": {
+  "hscale": 2
+ }
 }

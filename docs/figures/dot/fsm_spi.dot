@@ -1,16 +1,19 @@
 digraph fsm_spi {
-  graph [label="spi master FSM (rtl/periph/spi.sv), half period H = CLKDIV + 1 clocks", rankdir=LR];
-  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
-  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#f3e8ff", color="#7e22ce", penwidth=1.5];
-  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
-  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+  graph [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=15, labelloc=t, nodesep=0.5, ranksep=0.6, pad=0.35,
+         bgcolor=white, fontcolor="#1f2328"];
+  node  [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f6f8fa", color="#3d444d",
+         penwidth=1.3, margin="0.18,0.08", fontcolor="#1f2328"];
+  edge  [fontname="JetBrains Mono, DejaVu Sans Mono, monospace", fontsize=9, color="#3d444d", fontcolor="#1f2328",
+         arrowsize=0.7, penwidth=1.1];
+  __reset [shape=point, width=0.11, fillcolor="#d55e00", color="#d55e00", label=""];
 
-  IDLE [label="IDLE\nbusy = 0\nSCK = CPOL"];
+  graph [label="spi master FSM (rtl/periph/spi.sv), half period H = CLKDIV + 1 clocks\n ", rankdir=LR];
+  IDLE [label="IDLE\nbusy = 0\nSCK = CPOL", color="#d55e00", penwidth=1.8];
   ACT [label="ACTIVE\nbusy = 1\nedge = 0..16"];
-  __reset -> IDLE [label="rst"];
-  IDLE -> ACT [label="write DATA\n/ busy ← 1, done ← 0, edge ← 0, cnt ← CLKDIV\nCPHA = 0: MOSI ← first bit"];
-  ACT -> ACT [label="cnt ≠ 0 / cnt−−"];
-  ACT -> ACT [label="cnt = 0 ∧ edge < 16\n/ toggle SCK, edge++, cnt ← CLKDIV;\nedge[0] = CPHA: sample MISO, else shift MOSI"];
-  ACT -> IDLE [label="cnt = 0 ∧ edge = 16\n/ busy ← 0, done ← 1, rx ← shift reg"];
+  __reset -> IDLE [label=" rst", color="#d55e00", fontcolor="#d55e00"];
+  IDLE -> ACT [label=" write DATA\n/ busy ← 1, done ← 0, edge ← 0, cnt ← CLKDIV\nCPHA = 0: MOSI ← first bit "];
+  ACT -> ACT [label=" cnt ≠ 0 / cnt−− "];
+  ACT -> ACT [label=" cnt = 0 ∧ edge < 16\n/ toggle SCK, edge++, cnt ← CLKDIV;\nedge[0] = CPHA: sample MISO, else shift MOSI "];
+  ACT -> IDLE [label=" cnt = 0 ∧ edge = 16\n/ busy ← 0, done ← 1, rx ← shift reg "];
 
 }

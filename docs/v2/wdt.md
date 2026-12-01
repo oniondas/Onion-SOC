@@ -5,6 +5,9 @@ A product MCU must recover by itself from a hang. v1 had no watchdog, so a stuck
 firmware stayed stuck until power was cycled.
 
 ## What it catches
+
+![I2C, PWM and watchdog block diagrams](../figures/periph_v2.svg)
+
 | Cause | Trigger | Failure it catches |
 |---|---|---|
 | 1 TIMEOUT | counter reaches 0 | hang, dead loop, interrupt storm |

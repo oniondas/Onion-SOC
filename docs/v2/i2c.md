@@ -6,6 +6,11 @@ talk to them other than bit-banging GPIO, which costs about 40 CPU instructions 
 bit and gets the open-drain rules wrong as soon as a target stretches the clock.
 
 ## Design
+
+![I2C, PWM and watchdog block diagrams](../figures/periph_v2.svg)
+
+![I2C master FSM](../figures/fsm_i2c.svg)
+
 * **Open drain.** The block only drives a pin low (`scl_oe`/`sda_oe` = 1) or lets go.
   It reads back the real wired-AND line levels through a 2-flop synchroniser.
 * **Byte commands.** Software writes TXDATA, then CMD with any of STA, WR, RD, STO and

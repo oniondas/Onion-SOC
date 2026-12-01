@@ -1,21 +1,22 @@
 { "signal": [
-  { "name": "clk",       "wave": "p........" },
-  ["read",
-    { "name": "ARVALID",  "wave": "010......" },
-    { "name": "ARREADY",  "wave": "1.01....." },
-    { "name": "reg_req",  "wave": "010......" },
-    { "name": "RVALID",   "wave": "0.10....." },
-    { "name": "RDATA",    "wave": "x.=x.....", "data": ["data"] }
+  { "name": "clk",       "wave": "p..........." },
+  ["read burst",
+    { "name": "ARVALID",  "wave": "010........." },
+    { "name": "ARLEN",    "wave": "x=x.........", "data": ["3"] },
+    { "name": "reg_req",  "wave": "01...0......" },
+    { "name": "RVALID",   "wave": "0.1...0....." },
+    { "name": "RDATA",    "wave": "x.====x.....", "data": ["d0", "d1", "d2", "d3"] },
+    { "name": "RLAST",    "wave": "0....10....." }
   ],
   {},
-  ["write",
-    { "name": "AWVALID / WVALID", "wave": "0....10.." },
-    { "name": "AWREADY / WREADY", "wave": "0....10.." },
-    { "name": "reg_req, reg_we",  "wave": "0....10.." },
-    { "name": "BVALID",           "wave": "0.....10." }
+  ["write (single beat)",
+    { "name": "AWVALID / WVALID", "wave": "0.......10.." },
+    { "name": "AWREADY / WREADY", "wave": "0.......10.." },
+    { "name": "reg_req, reg_we",  "wave": "0.......10.." },
+    { "name": "BVALID",           "wave": "0........10." }
   ]
 ],
-  "head": { "text": "axil_reg_bridge: 2 cycles per single-beat access (master always ready)" },
-  "foot": { "text": "AR (or AW+W together) accepted in IDLE → one-cycle reg_req strobe → R / B the next cycle." },
+  "head": { "text": "axil_reg_bridge (v2): a burst moves one beat per cycle; a single beat still takes 2 cycles" },
+  "foot": { "text": "Beat k+1 is strobed in the cycle beat k is accepted (master always ready here). LEN = 0 has exactly the v1 timing." },
   "config": { "hscale": 2 }
 }

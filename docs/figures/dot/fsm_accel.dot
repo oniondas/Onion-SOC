@@ -1,21 +1,24 @@
 digraph fsm_accel {
-  graph [label="mac_accel job FSM (rtl/accel/mac_accel.sv)", rankdir=LR];
-  graph [fontname="Helvetica", fontsize=13, labelloc=t, nodesep=0.45, ranksep=0.55, pad=0.3, bgcolor=white];
-  node  [fontname="Helvetica", fontsize=11, shape=ellipse, style=filled, fillcolor="#fee2e2", color="#b91c1c", penwidth=1.5];
-  edge  [fontname="Helvetica", fontsize=9, color="#334155", fontcolor="#1e293b", arrowsize=0.8];
-  __reset [shape=point, width=0.12, fillcolor="#1e293b", color="#1e293b"];
+  graph [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=15, labelloc=t, nodesep=0.5, ranksep=0.6, pad=0.35,
+         bgcolor=white, fontcolor="#1f2328"];
+  node  [fontname="Inter, Helvetica, Arial, sans-serif", fontsize=11, shape=box, style="rounded,filled", fillcolor="#f6f8fa", color="#3d444d",
+         penwidth=1.3, margin="0.18,0.08", fontcolor="#1f2328"];
+  edge  [fontname="JetBrains Mono, DejaVu Sans Mono, monospace", fontsize=9, color="#3d444d", fontcolor="#1f2328",
+         arrowsize=0.7, penwidth=1.1];
+  __reset [shape=point, width=0.11, fillcolor="#d55e00", color="#d55e00", label=""];
 
-  IDLE [label="IDLE\nbusy = 0\nbuffers bus-writable"];
+  graph [label="mac_accel job FSM (rtl/accel/mac_accel.sv)\n ", rankdir=LR];
+  IDLE [label="IDLE\nbusy = 0\nbuffers bus-writable", color="#d55e00", penwidth=1.8];
   ISSUE [label="ISSUE\none 4-element step\nper clock (P0)"];
   DRAIN [label="DRAIN\nP1 multiply, P2 accumulate\nof the last step"];
   DONE [label="DONE (idle, done = 1)\nbusy = 0, irq if irq_en"];
-  __reset -> IDLE [label="rst"];
-  IDLE -> ISSUE [label="write CTRL.start\n/ busy ← 1, n, k, acc ← 0, CYCLES ← 0"];
-  ISSUE -> ISSUE [label="¬last step / k += 4\nlast step ∧ more outputs / k ← 0, n++"];
-  ISSUE -> DRAIN [label="last step of last output"];
-  DRAIN -> DRAIN [label="pipeline not empty (2 cycles)"];
-  DRAIN -> DONE [label="P2 last of last output\n/ write Y[n] or RESULT, busy ← 0"];
-  DONE -> IDLE [label="STATUS.done W1C"];
-  DONE -> ISSUE [label="start"];
+  __reset -> IDLE [label=" rst", color="#d55e00", fontcolor="#d55e00"];
+  IDLE -> ISSUE [label=" write CTRL.start\n/ busy ← 1, n, k, acc ← 0, CYCLES ← 0 "];
+  ISSUE -> ISSUE [label=" ¬last step / k += 4\nlast step ∧ more outputs / k ← 0, n++ "];
+  ISSUE -> DRAIN [label=" last step of last output "];
+  DRAIN -> DRAIN [label=" pipeline not empty (2 cycles) "];
+  DRAIN -> DONE [label=" P2 last of last output\n/ write Y[n] or RESULT, busy ← 0 "];
+  DONE -> IDLE [label=" STATUS.done W1C "];
+  DONE -> ISSUE [label=" start "];
 
 }
