@@ -1,0 +1,628 @@
+<title>OnionSoC Dev Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineer's bench, shown to recruiters and other engineers
+   IDEA a real FPGA/MCU dev board on a bench, wired to a bench scope and a serial terminal
+   PICTURE the green PCB with chip, LEDs, 7-seg, switches, buttons, DAC; the scope screen under it
+   COLOUR graphite bench, solder-mask green, gold pads, phosphor yellow/cyan/green traces
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT laptop: board left, terminal + CPU panel right, scope full width; phone: title, board, controls, terminal, scope */
+:root{color-scheme:dark;--bg:#111513;--panel:#181e1b;--line:#2b3631;--ink:#e9efe9;--mute:#9fb0a6;--pcb:#0f4a33;--pcb2:#0b3a28;--silk:#f2f5ee;--gold:#d8b25a;--led:#ff3b30;--seg:#ff4a2e;--ya:#ffd23f;--cb:#3fd8ff;--dg:#7dff9e;--probe:#ff8ad8;--warn:#ffb347;--ok:#6fe08a}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+h2{font-size:22px;letter-spacing:-.01em;margin:0 0 10px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font-weight:600}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.sub{color:var(--mute);margin:0;max-width:78ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:14px}
+.ctl label{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:#222b27;border:1px solid #3a4842;border-radius:7px;padding:8px 11px;min-height:40px;cursor:pointer}
+button:hover,select:hover{border-color:#5f7369}
+button:focus-visible,select:focus-visible{outline:2px solid var(--ya);outline-offset:2px}
+button.pri{background:var(--ya);color:#1a1600;border-color:var(--ya);font-weight:600;min-width:92px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:stretch}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* ---------- PCB ---------- */
+.pcb{position:relative;background:radial-gradient(120% 90% at 30% 20%,var(--pcb),var(--pcb2));border-radius:14px;border:2px solid #0a2c1f;box-shadow:inset 0 0 0 6px #0d3f2c,inset 0 0 40px #0006;padding:18px;color:var(--silk);display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"usb chip dac" "leds leds seg" "sw sw btn" "rgb ee wdt"}
+.pcb::before,.pcb::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#0a1a13;border:3px solid var(--gold);top:10px;left:10px}
+.pcb::after{left:auto;right:10px}
+.silk{font:600 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--silk);opacity:.92}
+.blk{border:1px dashed #ffffff40;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.usb{grid-area:usb;align-self:start}.chipc{grid-area:chip;display:flex;align-items:center;justify-content:center}.dac{grid-area:dac;align-self:start}
+.chip{width:min(100%,220px);aspect-ratio:1;background:linear-gradient(145deg,#2a2d2c,#141616);border-radius:6px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 6px 0 #0006;gap:2px;padding:10px}
+.chip .pins{position:absolute;inset:-9px;border:5px dotted var(--gold);border-radius:4px;pointer-events:none;opacity:.85}
+.chip b{font-size:clamp(15px,2vw,19px);letter-spacing:.02em}
+.chip span{font:11px/1.35 "IBM Plex Mono",monospace;color:#c9d1cc}
+.chip .dot{position:absolute;left:12px;top:12px;width:9px;height:9px;border-radius:50%;background:#000a;box-shadow:inset 0 1px 1px #fff3}
+.act{display:flex;gap:12px;align-items:center}
+.mini{width:12px;height:12px;border-radius:50%;background:#3a1410;border:1px solid #0008;transition:background .05s}
+.mini.on{background:var(--ya);box-shadow:0 0 10px var(--ya)}
+.mini.g.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.meter{height:10px;background:#062418;border-radius:3px;overflow:hidden;border:1px solid #0008}
+.meter i{display:block;height:100%;width:0}
+.leds{grid-area:leds;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end}
+.led{display:flex;flex-direction:column;align-items:center;gap:5px}
+.led i{width:clamp(16px,2.6vw,24px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7a2b26,#3a0e0b);border:2px solid #c8c8c0aa;transition:background .04s,box-shadow .04s}
+.led.on i{background:radial-gradient(circle at 35% 30%,#fff3ee,var(--led) 45%,#a3150f);box-shadow:0 0 16px 4px #ff3b30aa}
+.seg{grid-area:seg;display:flex;flex-direction:column;align-items:center;gap:6px}
+.seg .digs{display:flex;gap:6px;background:#0b0c0c;padding:8px 10px;border-radius:6px;border:2px solid #000}
+.seg svg{width:clamp(34px,5vw,48px);height:auto}
+.seg polygon{fill:#2a0f0a}
+.seg polygon.on{fill:var(--seg);filter:drop-shadow(0 0 4px #ff4a2e)}
+.sws{grid-area:sw;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;min-height:0;cursor:pointer;color:var(--silk)}
+.sw .body{width:clamp(20px,3vw,26px);height:48px;background:#e7e2d6;border-radius:4px;border:2px solid #2d2d2d;position:relative}
+.sw .knob{position:absolute;left:2px;right:2px;height:20px;background:#2e3a8f;border-radius:2px;bottom:2px;transition:bottom .08s}
+.sw.on .knob{bottom:22px}
+.sw:focus-visible{outline:2px solid var(--ya)}
+.btns{grid-area:btn;display:flex;gap:14px;justify-content:center;align-items:center}
+.pb{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;color:var(--silk);touch-action:none;user-select:none;-webkit-user-select:none}
+.pb .cap{width:50px;height:50px;border-radius:9px;background:#3a3a3a;border:3px solid #1a1a1a;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #000}
+.pb .cap i{width:30px;height:30px;border-radius:50%;background:#d8d8d8;box-shadow:inset 0 -3px 0 #9a9a9a}
+.pb.down .cap{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.pb.down .cap i{background:#ffd23f}
+@media(max-width:600px){.pcb{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"chip chip" "usb dac" "leds leds" "seg btn" "sw sw" "rgb wdt" "ee ee";padding:14px}.chip{width:min(70%,200px)}}
+.rgb{grid-area:rgb;align-items:center}.ee{grid-area:ee}.wdt{grid-area:wdt}
+.rgbled{width:46px;height:46px;border-radius:50%;border:3px solid #d9d9d9aa;background:#111;transition:background .05s}
+.eehex{font:600 12px/1.5 "IBM Plex Mono",monospace;letter-spacing:.02em;word-break:break-all}
+.wdtbar{height:10px;border-radius:5px;background:#0b0c0c;border:1px solid #000;overflow:hidden}.wdtbar i{display:block;height:100%;background:var(--ok)}
+/* ---------- side ---------- */
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+.term{background:#070a09;border-radius:8px;border:1px solid #26302b;height:300px;overflow:auto;padding:10px;font:13px/1.45 "IBM Plex Mono",monospace;color:#d9f5df;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.term:focus{outline:2px solid #3fd8ff66}
+.term .cur{display:inline-block;width:8px;height:15px;background:#d9f5df;vertical-align:-3px;animation:b 1s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.tin{display:flex;gap:8px;margin-top:8px}
+.tin input{flex:1;font:16px "IBM Plex Mono",monospace;background:#0c100e;color:var(--ink);border:1px solid #3a4842;border-radius:7px;padding:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px 14px}
+.stat b{display:block;font:600 17px "IBM Plex Mono",monospace;white-space:nowrap}
+.stat span{font-size:12.5px;color:var(--mute)}
+.trace{font:12.5px/1.5 "IBM Plex Mono",monospace;margin:0;max-height:208px;overflow:auto;white-space:pre}
+.trace .h{color:var(--ya)}
+.trace .s{color:var(--mute)}
+/* ---------- scope ---------- */
+.scope{background:#1d2320;border:1px solid #333d38;border-radius:14px;padding:12px}
+.scope .bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.scope .bar b{font-size:15px;margin-right:auto}
+.screen{position:relative;height:560px;background:#04110c;border-radius:8px;border:2px solid #0a0a0a;overflow:hidden}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+.ro{font:12.5px "IBM Plex Mono",monospace;color:var(--mute);margin-top:8px;min-height:1.5em;overflow-wrap:anywhere}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px}
+/* ---------- docs ---------- */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.doc p,.doc li{color:#cfd9d2;max-width:72ch}
+.doc li{margin-bottom:6px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+td.n{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.ok{color:var(--ok)}.bad{color:#ff7a6b}.warn{color:var(--warn)}
+.pill{display:inline-block;font-size:12.5px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
+summary{cursor:pointer;font-weight:600}
+details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",monospace;color:#d6e2da}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;margin:10px 0}
+.flow span{background:#1f2824;border:1px solid #34413b;border-radius:6px;padding:5px 9px}
+.flow em{color:var(--mute);font-style:normal}
+#err{display:none;background:#3a1512;border:1px solid #ff7a6b;padding:10px;border-radius:8px;margin-top:10px}
+@media(prefers-reduced-motion:reduce){.term .cur{animation:none}}
+</style>
+
+<header class="band"><div class="wrap">
+  <div class="live"><i></i><span id="liveTxt">Loading the chip…</span></div>
+  <h1>OnionSoC v2 dev board</h1>
+  <p class="sub">The chip on this board is the real OnionSoC SystemVerilog RTL, compiled with Verilator and run clock by clock in your browser as WebAssembly. Nothing is scripted: the LEDs, the console and the scope traces are whatever the RTL drives on its pins.</p>
+  <div class="ctl">
+    <label>Program <select id="prog">
+      <option value="chaser">LED chaser (timer interrupt)</option>
+      <option value="buttons">Buttons (GPIO interrupt)</option>
+      <option value="fir">FIR filter on the MAC accelerator</option>
+      <option value="shell">UART shell and calculator</option>
+      <option value="v2board">v2: RGB LED (PWM), I²C EEPROM, watchdog</option>
+    </select></label>
+    <label>Clock <select id="clk">
+      <option value="40">40 MHz (meets timing at every corner)</option>
+      <option value="80">80 MHz (typical corner only)</option>
+    </select></label>
+    <button id="run" class="pri">Pause</button>
+    <button id="rst" title="Power-on reset: rebuild the chip and reload SRAM">Reset</button>
+    <label>Speed <select id="spd">
+      <option value="0">As fast as possible</option>
+      <option value="1e-2">1/100 real time</option>
+      <option value="1e-3">1/1,000 real time</option>
+      <option value="1e-4">1/10,000 real time</option>
+      <option value="1e-5">1/100,000 (see UART bits)</option>
+    </select></label>
+    <button id="s1" title="Advance one clock cycle">+1 clock</button>
+    <button id="si" title="Run until one more instruction retires">+1 instr</button>
+    <button id="sm" title="Advance 1 ms of chip time">+1 ms</button>
+  </div>
+  <div id="err"></div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+<div class="grid">
+  <section class="pcb" aria-label="Virtual board">
+    <div class="blk usb">
+      <div class="silk">USB-UART 115200 8N1</div>
+      <div class="act"><span class="silk">TX</span><i class="mini" id="ltx"></i><span class="silk">RX</span><i class="mini" id="lrx"></i></div>
+      <div class="silk" style="opacity:.75">OSC <span id="oscT">40.000</span> MHz</div>
+      <div class="act"><span class="silk">PWR</span><i class="mini g on"></i><span class="silk">IRQ</span><i class="mini" id="lirq"></i></div>
+    </div>
+    <div class="chipc"><div class="chip"><i class="pins"></i><i class="dot"></i><b>OnionSoC v2</b><span>RV32IM Zba Zbb · 5-stage</span><span>I$ 4K · D$ 4K · 64K SRAM</span><span>MAC · DMA · AXI4 · JTAG</span><span id="chipPc">pc 00000000</span></div></div>
+    <div class="blk dac">
+      <div class="silk">SPI DAC 12-bit ×2</div>
+      <div class="silk">A <span id="dacA">0.000</span> V</div><div class="meter"><i id="mA" style="background:var(--ya)"></i></div>
+      <div class="silk">B <span id="dacB">0.000</span> V</div><div class="meter"><i id="mB" style="background:var(--cb)"></i></div>
+    </div>
+    <div class="leds" id="leds"></div>
+    <div class="seg"><div class="digs" id="digs"></div><div class="silk">HEX1 · HEX0</div></div>
+    <div class="sws" id="sws"></div>
+    <div class="blk rgb"><div class="silk">RGB LED · PWM0..2</div><div class="rgbled" id="rgb"></div><div class="silk" id="rgbT">R 0 · G 0 · B 0 %</div></div>
+    <div class="blk ee"><div class="silk">I²C EEPROM 24C02 @0x50 (keeps data through chip resets)</div><div class="eehex" id="eeHex">FF FF FF FF FF FF FF FF</div><div class="silk" id="eeT">0 bytes written · 0 read</div></div>
+    <div class="blk wdt"><div class="silk">WATCHDOG</div><div class="wdtbar"><i id="wdtBar" style="width:0%"></i></div><div class="silk" id="wdtT">off</div><div class="silk" id="rstT">chip resets: 0</div></div>
+    <div class="btns"><button class="pb" id="b0"><span class="cap"><i></i></span><span class="silk">BTN0</span></button><button class="pb" id="b1"><span class="cap"><i></i></span><span class="silk">BTN1</span></button></div>
+  </section>
+  <div class="side">
+    <div class="card">
+      <h3>Serial console (chip UART pins, decoded by the board's USB-UART)</h3>
+      <div class="term" id="term" tabindex="0" aria-label="Serial console, click and type to send"></div>
+      <form class="tin" id="tform"><input id="tline" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="type a line, Enter sends it to UART RX"><button>Send</button></form>
+    </div>
+    <div class="card">
+      <h3>Inside the core</h3>
+      <div class="stats">
+        <div class="stat"><b id="stCyc">0</b><span>clock cycles</span></div>
+        <div class="stat"><b id="stT">0 µs</b><span>chip time</span></div>
+        <div class="stat"><b id="stIns">0</b><span>instructions retired</span></div>
+        <div class="stat"><b id="stCpi">–</b><span>CPI (last interval)</span></div>
+        <div class="stat"><b id="stSpd">–</b><span>simulated clocks / s</span></div>
+        <div class="stat"><b id="stSlow">–</b><span>slower than real silicon</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="scope" style="margin-top:16px" aria-label="Oscilloscope and logic analyser">
+  <div class="bar">
+    <b>Scope + logic analyser</b>
+    <label class="mono" style="font-size:13px;color:var(--mute)">Time/div <select id="tdiv"></select></label>
+    <button id="hold">Hold</button>
+  </div>
+  <div class="screen" id="screen"><canvas id="cv"></canvas></div>
+  <div class="ro" id="ro">Hover or touch the screen for a cursor readout. Time is chip time: cycles × clock period.</div>
+  <div class="legend"><span><i style="background:var(--ya)"></i>DAC A (analog)</span><span><i style="background:var(--cb)"></i>DAC B (analog)</span><span><i style="background:var(--dg)"></i>chip pins</span><span><i style="background:var(--probe)"></i>internal nets (read-only probes)</span></div>
+</section>
+
+<div class="cols" style="margin-top:16px">
+  <section class="card">
+    <h3>Instructions retiring now (from the write-back stage)</h3>
+    <pre class="trace" id="trace"></pre>
+  </section>
+  <section class="card doc">
+    <h3>What this program does</h3>
+    <div id="about"></div>
+  </section>
+</div>
+</div></main>
+
+<section class="band"><div class="wrap cols doc">
+  <div>
+    <h2>Is the timing real?</h2>
+    <p>Yes, within one honest limit. Every number on this page is counted in clock cycles of the RTL and turned into time with the board clock. In a single-clock synchronous design that passes static timing analysis, every flip-flop captures a settled value at every edge, so the laid-out silicon produces exactly the same values on exactly the same cycles as the RTL. Layout decides only how fast the clock may run. That is why the clock menu offers only frequencies the post-route timing supports.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Board clock</th><th>Period</th><th>Core post-route setup slack</th><th>Valid for</th></tr></thead>
+      <tbody>
+        <tr><td class="n">40 MHz</td><td class="n">25.0 ns</td><td class="n">tt +13.2 ns · ss +3.2 ns · ff +15.7 ns</td><td><span class="pill ok">all three corners</span></td></tr>
+        <tr><td class="n">80 MHz</td><td class="n">12.5 ns</td><td class="n">tt +0.712 ns · ss −9.27 ns</td><td><span class="pill warn">typical silicon, 25 °C, 1.8 V</span></td></tr>
+        <tr><td class="n">100 MHz</td><td class="n">10.0 ns</td><td class="n">tt −1.85 ns</td><td><span class="pill bad">not offered: fails timing</span></td></tr>
+      </tbody>
+    </table></div>
+    <p style="font-size:13.5px">Source: Sky130 OpenLane runs of the core, v2 constraints (Fmax 84.8 MHz tt, about 46 MHz ss). Slacks at 40 MHz are the 12.5 ns run's slacks plus the extra 12.5 ns of period.</p>
+  </div>
+  <div>
+    <h2>What is not shown</h2>
+    <ul>
+      <li>Only the <b>core</b> has been taken to a layout so far. Caches, bus, SRAM, peripherals and the accelerator are verified RTL but are not yet placed and routed, so their timing is from synthesis estimates, not sign-off.</li>
+      <li>The ss-corner run still has 25 small hold violations (−0.28 ns). Hold does not depend on the clock, so a slow-corner chip would need those fixed whatever the frequency.</li>
+      <li>Sub-cycle detail (the few ns between a clock edge and a pin changing) is not drawn. No gate-level simulation with real layout delays (SDF) has been run yet; a check of the core's pins against this same RTL is planned but paused.</li>
+      <li>The simulation runs slower than silicon (shown live above). Times are chip time, not your wall clock.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap doc">
+  <h2>How it is built, and how to check it is not faked</h2>
+  <div class="flow"><span>34 SystemVerilog files, 5,543 lines, unmodified</span><em>→</em><span>Verilator 5.020</span><em>→</em><span>cycle-accurate C++</span><em>→</em><span>Emscripten</span><em>→</em><span>WebAssembly in this page</span></div>
+  <div class="cols">
+    <ul>
+      <li>The board model talks to the chip only through its top-level pins, like PCB traces: switches and buttons drive <code>gpio_i</code>, LEDs and the 7-segment digits read <code>gpio_o</code>, the USB-UART samples <code>uart_tx_o</code> with its own 115200 baud clock and drives <code>uart_rx_i</code>, and the DAC shifts in <code>spi_mosi_o</code> on <code>spi_sck_o</code> edges while <code>spi_cs_n_o</code> is low.</li>
+      <li>v2 parts: the RGB LED shows the measured duty cycle of <code>pwm_o[2:0]</code>; the EEPROM is an I²C target on the open-drain <code>i2c_scl</code>/<code>i2c_sda</code> lines (wired-AND with pull-ups), and it sits on the board, so it keeps its bytes when the watchdog resets the chip. The JTAG pins are idle.</li>
+      <li>The firmware is ordinary C, compiled with GCC for RV32IM + Zba/Zbb, and preloaded into SRAM with the RTL's own <code>$readmemh</code>, as in the project's testbench. Its source is below.</li>
+      <li>Pink traces and the instruction list read internal nets (interrupt lines, accelerator busy, the write-back stage, <code>minstret</code>). They are read-only; nothing is ever forced into the chip.</li>
+    </ul>
+    <ul>
+      <li>Same answer as the desktop build: the same firmware under the native Verilator build gives identical cycle counts (for example, chaser lap 7 at exactly 67.200 ms at 80 MHz).</li>
+      <li>The console works only because two independent clocks agree: the firmware sets the UART divisor for the board clock, and the board's USB-UART samples at its own 115200 baud. Run firmware built for the wrong clock and you get garbage, as on a real board. Bit timing and baud error on the scope are real.</li>
+      <li>Rebuild it yourself: <code>web/build.sh</code> in the project, then open <code>web/dist/onion-board.html</code>.</li>
+    </ul>
+  </div>
+  <details><summary id="srcSum">Firmware source</summary><pre id="src"></pre></details>
+</div></section>
+
+<script>/*@@SIM@@*/</script>
+<script>/*@@FW@@*/</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const ABOUT = {
+  chaser: '<p>A running light moved by the <b>machine-timer interrupt</b>: the handler steps the LED and sets the next <code>mtimecmp</code> deadline, so every step is exactly on time. Each lap is reported on the console with the time measured by the chip\'s own timer.</p><p><b>SW2..SW0</b> step period (1 to 8 ms), <b>SW6</b> bounce, <b>SW7</b> direction. HEX shows the lap count. On the scope, watch <code>irq_mtip</code> pulse once per step.</p>',
+  buttons: '<p><b>BTN0</b> counts up and <b>BTN1</b> resets, through the GPIO edge detector, the interrupt controller and the core\'s external interrupt. The main loop meanwhile polls the switches.</p><p><b>SW0</b> on: LEDs echo the switches. Hold a button down: the press is a rising edge, so it counts once. Watch <code>irq_gpio</code> and <code>irq_meip</code> rise and clear.</p>',
+  fir: '<p>A 20 kHz real-time signal chain. The chip makes a tone plus noise, filters it with a 31-tap low-pass FIR (cut-off 1 kHz) on the <b>MAC accelerator</b>, and a timer interrupt sends input to DAC A and output to DAC B over SPI. The scope shows the noisy input (yellow) and the clean output (cyan).</p><p><b>SW0</b> software FIR instead (watch CPU load on HEX jump from about 3 % to about 28 %), <b>SW2..SW1</b> tone 200 / 400 / 800 / 2000 Hz (2 kHz is filtered away), <b>SW3</b> noise off, <b>SW4</b> square wave, <b>SW5</b> ReLU.</p>',
+  v2board: '<p>The v2 peripherals. Three <b>PWM</b> channels at 40 kHz drive an RGB LED through a colour wheel (the board shows the measured duty cycle of each pin). A boot counter lives in an <b>I²C EEPROM</b> on the board, so it survives chip resets. The <b>watchdog</b> (50 ms) is kicked every 5 ms; its counter is the LED bar.</p><p><b>BTN0</b> hangs the firmware: no more kicks, and the watchdog resets the chip 50 ms later. <b>BTN1</b> writes a wrong key to the kick register (a wild pointer): immediate reset. After each reset the firmware prints why it rebooted and the boot count goes up. <b>SW6</b> locks the watchdog, <b>SW2..SW0</b> colour speed, <b>SW7</b> freeze. On the scope, watch the I²C transfer at boot and PWM R.</p>',
+  shell: '<p>A command line on the UART, driven by the <b>UART RX interrupt</b>. Click the console and type, or use the line below it. Try <code>(7+5)*0x10/3</code>, <code>fib 40</code>, <code>primes 3000</code>, <code>dot 128</code>, <code>led a5</code>, <code>info</code>.</p><p>Every typed key travels as a real 8N1 frame on <code>uart_rx_i</code>: set speed to 1/100,000 to see the bits.</p>'
+};
+const TDIV = [1e-6,2e-6,5e-6,1e-5,2e-5,5e-5,1e-4,2e-4,5e-4,1e-3,2e-3,5e-3,1e-2,2e-2,5e-2];
+const DEF_TDIV = {chaser: 2e-3, buttons: 5e-3, fir: 1e-3, shell: 2e-4, v2board: 5e-4};
+const fmtT = s => { const a = Math.abs(s); return a >= 1 ? s.toFixed(3) + ' s' : a >= 1e-3 ? (s * 1e3).toFixed(3) + ' ms' : a >= 1e-6 ? (s * 1e6).toFixed(2) + ' µs' : (s * 1e9).toFixed(0) + ' ns'; };
+const fmtDiv = s => s >= 1e-3 ? (s * 1e3) + ' ms' : (s * 1e6) + ' µs';
+const fmtN = n => Math.round(n).toLocaleString('en-US');
+const hex8 = v => (v >>> 0).toString(16).padStart(8, '0');
+
+// ------------------------------------------------------------ RV32IM disassembler (display only)
+const R = ['zero','ra','sp','gp','tp','t0','t1','t2','s0','s1','a0','a1','a2','a3','a4','a5','a6','a7','s2','s3','s4','s5','s6','s7','s8','s9','s10','s11','t3','t4','t5','t6'];
+const CSR = {0x300:'mstatus',0x301:'misa',0x304:'mie',0x305:'mtvec',0x340:'mscratch',0x341:'mepc',0x342:'mcause',0x343:'mtval',0x344:'mip',0xb00:'mcycle',0xb02:'minstret',0xc00:'cycle',0xc01:'time',0xc02:'instret',0xf13:'mimpid'};
+function dis(i, pc) {
+  const op = i & 0x7f, rd = R[(i >> 7) & 31], f3 = (i >> 12) & 7, rs1 = R[(i >> 15) & 31], rs2 = R[(i >> 20) & 31], f7 = i >>> 25;
+  const iI = i >> 20, iS = ((i >> 25) << 5) | ((i >> 7) & 31);
+  const iB = ((i >> 31) << 12) | (((i >> 7) & 1) << 11) | (((i >> 25) & 63) << 5) | (((i >> 8) & 15) << 1);
+  const iJ = ((i >> 31) << 20) | (((i >> 12) & 255) << 12) | (((i >> 20) & 1) << 11) | (((i >> 21) & 1023) << 1);
+  const tgt = o => hex8(pc + o).replace(/^0+/, '0x');
+  switch (op) {
+    case 0x37: return `lui ${rd}, 0x${((i >>> 12)).toString(16)}`;
+    case 0x17: return `auipc ${rd}, 0x${((i >>> 12)).toString(16)}`;
+    case 0x6f: return rd === 'zero' ? `j ${tgt(iJ)}` : `jal ${rd}, ${tgt(iJ)}`;
+    case 0x67: return (rd === 'zero' && rs1 === 'ra' && iI === 0) ? 'ret' : `jalr ${rd}, ${iI}(${rs1})`;
+    case 0x63: return `${['beq','bne','?','?','blt','bge','bltu','bgeu'][f3]} ${rs1}, ${rs2}, ${tgt(iB)}`;
+    case 0x03: return `${['lb','lh','lw','?','lbu','lhu','?','?'][f3]} ${rd}, ${iI}(${rs1})`;
+    case 0x23: return `${['sb','sh','sw','?','?','?','?','?'][f3]} ${rs2}, ${iS}(${rs1})`;
+    case 0x13: {
+      if (i === 0x13) return 'nop';
+      if (f3 === 0 && iI === 0) return `mv ${rd}, ${rs1}`;
+      if (f3 === 0 && rs1 === 'zero') return `li ${rd}, ${iI}`;
+      const sh = (i >> 20) & 31;
+      if (f3 === 1 && f7 === 0x30) return `${['clz','ctz','cpop','?','sext.b','sext.h'][sh] || '?'} ${rd}, ${rs1}`;
+      if (f3 === 5 && f7 === 0x30) return `rori ${rd}, ${rs1}, ${sh}`;
+      if (f3 === 5 && (i >>> 20) === 0x287) return `orc.b ${rd}, ${rs1}`;
+      if (f3 === 5 && (i >>> 20) === 0x698) return `rev8 ${rd}, ${rs1}`;
+      if (f3 === 1) return `slli ${rd}, ${rs1}, ${sh}`;
+      if (f3 === 5) return `${f7 ? 'srai' : 'srli'} ${rd}, ${rs1}, ${sh}`;
+      return `${['addi','','slti','sltiu','xori','','ori','andi'][f3]} ${rd}, ${rs1}, ${iI}`;
+    }
+    case 0x33:
+      if (f7 === 0x10 && (f3 & 1) === 0 && f3) return `sh${f3 >> 1}add ${rd}, ${rs1}, ${rs2}`;
+      if (f7 === 0x20 && f3 >= 4) return `${['xnor','?','orn','andn'][f3 - 4]} ${rd}, ${rs1}, ${rs2}`;
+      if (f7 === 0x05 && f3 >= 4) return `${['min','minu','max','maxu'][f3 - 4]} ${rd}, ${rs1}, ${rs2}`;
+      if (f7 === 0x30 && (f3 === 1 || f3 === 5)) return `${f3 === 1 ? 'rol' : 'ror'} ${rd}, ${rs1}, ${rs2}`;
+      if (f7 === 0x04 && f3 === 4 && ((i >> 20) & 31) === 0) return `zext.h ${rd}, ${rs1}`;
+      if (f7 === 1) return `${['mul','mulh','mulhsu','mulhu','div','divu','rem','remu'][f3]} ${rd}, ${rs1}, ${rs2}`;
+      return `${[f7 ? 'sub' : 'add','sll','slt','sltu','xor',f7 ? 'sra' : 'srl','or','and'][f3]} ${rd}, ${rs1}, ${rs2}`;
+    case 0x0f: return f3 === 1 ? 'fence.i' : 'fence';
+    case 0x73: {
+      if (i === 0x30200073) return 'mret';
+      if (i === 0x10500073) return 'wfi';
+      if (i === 0x73) return 'ecall';
+      if (i === 0x100073) return 'ebreak';
+      const c = CSR[(i >>> 20)] || '0x' + (i >>> 20).toString(16), z = (i >> 15) & 31;
+      if (f3 === 2 && rs1 === 'zero') return `csrr ${rd}, ${c}`;
+      if (f3 === 1 && rd === 'zero') return `csrw ${c}, ${rs1}`;
+      const n = ['?','csrrw','csrrs','csrrc','?','csrrwi','csrrsi','csrrci'][f3];
+      return f3 > 4 ? `${n} ${rd}, ${c}, ${z}` : `${n} ${rd}, ${c}, ${rs1}`;
+    }
+  }
+  return '.word 0x' + hex8(i);
+}
+function sym(pc, syms) {
+  let lo = 0, hi = syms.length - 1, best = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (syms[m][0] <= pc) { best = m; lo = m + 1; } else hi = m - 1; }
+  if (best < 0) return '';
+  const off = pc - syms[best][0];
+  return syms[best][1] + (off ? '+0x' + off.toString(16) : '');
+}
+
+// ------------------------------------------------------------ board widgets
+const SEGPTS = ['10,4 38,4 34,9 14,9','39,6 41,34 36,31 34,10','41,40 39,68 34,64 36,43','38,70 10,70 14,65 34,65','9,68 7,40 12,43 14,64','7,34 9,6 14,10 12,31','10,37 15,34 33,34 38,37 33,40 15,40','44,66 49,66 49,71 44,71'];
+const digs = [0, 1].map(() => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 52 74'); s.innerHTML = SEGPTS.map(p => `<polygon points="${p}"/>`).join(''); $('digs').appendChild(s); return [...s.querySelectorAll('polygon')]; });
+$('leds').innerHTML = [7,6,5,4,3,2,1,0].map(i => `<div class="led" data-i="${i}"><i></i><span class="silk">LED${i}</span></div>`).join('');
+$('sws').innerHTML = [7,6,5,4,3,2,1,0].map(i => `<button class="sw" data-i="${i}" aria-pressed="false" aria-label="Switch ${i}"><span class="body"><span class="knob"></span></span><span class="silk">SW${i}</span></button>`).join('');
+const ledEls = [...document.querySelectorAll('.led')];
+let sw = 0, btn = 0;
+document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => {
+  const i = +b.dataset.i; sw ^= 1 << i; b.classList.toggle('on', !!(sw >> i & 1)); b.setAttribute('aria-pressed', !!(sw >> i & 1)); pushInputs();
+}));
+function syncSwitches() { document.querySelectorAll('.sw').forEach(b => { const on = !!(sw >> +b.dataset.i & 1); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+[['b0', 1], ['b1', 2]].forEach(([id, m]) => {
+  const el = $(id);
+  const dn = e => { e.preventDefault(); btn |= m; el.classList.add('down'); pushInputs(); };
+  const up = () => { if (!(btn & m)) return; btn &= ~m; el.classList.remove('down'); pushInputs(); };
+  el.addEventListener('pointerdown', e => { el.setPointerCapture?.(e.pointerId); dn(e); });
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+  el.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) dn(e); });
+  el.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') up(); });
+});
+
+// ------------------------------------------------------------ simulator
+let M = null, F = 40e6, prog = 'chaser', running = true, speed = 0, hold = false;
+let syms = [];
+const pushInputs = () => { if (M) M._sim_set_inputs(sw, btn); };
+// event store (cycle, pin word) and DAC store
+let CAP = 1 << 21, evT = new Float64Array(CAP), evW = new Uint32Array(CAP), evN = 0;
+let DCAP = 1 << 19, dT = new Float64Array(DCAP), dC = new Uint8Array(DCAP), dV = new Uint16Array(DCAP), dN = 0;
+let term = '', traceList = [], lastStat = { t: 0, cyc: 0, ins: 0 }, simRate = 0;
+const textDec = new TextDecoder('latin1');
+
+function load() {
+  const key = prog + '_' + (F / 1e6);
+  M.FS.writeFile('/fw/p.hex', FWDATA[key].hex);
+  M.ccall('sim_load', 'number', ['string', 'number'], ['/fw/p.hex', F]);
+  syms = FWDATA[key].syms;
+  evN = 0; dN = 0; term = ''; traceList = []; lastStat = { t: performance.now(), cyc: 0, ins: 0 };
+  M._sim_set_inputs(sw, btn);
+  $('oscT').textContent = (F / 1e6).toFixed(3);
+  $('about').innerHTML = ABOUT[prog];
+  $('src').textContent = FWDATA[key].src;
+  $('srcSum').textContent = 'Firmware source: ' + prog + '.c (built with F_CPU = ' + (F / 1e6) + ' MHz)';
+  $('tdiv').value = String(DEF_TDIV[prog]);
+  renderTerm(); drain();
+}
+function drain() {
+  // pin/probe change log
+  const n = M._sim_ev_len(), p = M._sim_ev_ptr() >> 2, H = M.HEAPU32;
+  if (evN + n / 3 > CAP) { const keep = CAP >> 1; const s = evN - keep; if (s > 0) { evT.copyWithin(0, s, evN); evW.copyWithin(0, s, evN); evN = keep; } }
+  for (let k = 0; k < n && evN < CAP; k += 3) { evT[evN] = H[p + k] + H[p + k + 1] * 4294967296; evW[evN] = H[p + k + 2]; evN++; }
+  const dn = M._sim_dac_len(), dp = M._sim_dac_ptr() >> 2;
+  if (dN + dn / 4 > DCAP) { const keep = DCAP >> 1; const s = dN - keep; if (s > 0) { dT.copyWithin(0, s, dN); dC.copyWithin(0, s, dN); dV.copyWithin(0, s, dN); dN = keep; } }
+  for (let k = 0; k < dn && dN < DCAP; k += 4) { dT[dN] = H[dp + k] + H[dp + k + 1] * 4294967296; dC[dN] = H[dp + k + 2]; dV[dN] = H[dp + k + 3]; dN++; }
+  // retired-instruction ring (last 256 of this slice)
+  const tn = M._sim_trace_len(), tp = M._sim_trace_ptr() >> 2, cnt = Math.min(tn, 256), st = tn > 256 ? tn % 256 : 0;
+  const fresh = [];
+  for (let k = Math.max(0, cnt - 14); k < cnt; k++) { const j = ((st + k) % 256) * 3; fresh.push([H[tp + j], H[tp + j + 1], H[tp + j + 2]]); }
+  if (fresh.length) traceList = traceList.concat(fresh).slice(-14);
+  // UART text
+  const ptr = M._sim_uart_take(), len = M._sim_uart_take_len();
+  if (len) { term += textDec.decode(M.HEAPU8.slice(ptr, ptr + len)); applyBackspaces(); if (term.length > 60000) term = term.slice(-40000); renderTerm(); }
+  M._sim_ev_clear();
+}
+function applyBackspaces() { let o = ''; for (const ch of term) { if (ch === '\b') o = o.slice(0, -1); else if (ch !== '\r') o += ch; } term = o; }
+function renderTerm() {
+  const t = $('term'), atEnd = t.scrollTop + t.clientHeight >= t.scrollHeight - 20;
+  t.textContent = term; const c = document.createElement('span'); c.className = 'cur'; t.appendChild(c);
+  if (atEnd) t.scrollTop = t.scrollHeight;
+}
+function stepCycles(n) { let left = n; while (left > 0 && !M._sim_exited()) { const k = Math.min(left, 20000); M._sim_run(k); left -= k; } drain(); paint(); }
+function stepInstr() { const i0 = M._sim_instret(); for (let k = 0; k < 20000 && M._sim_instret() === i0; k++) M._sim_run(1); drain(); paint(); }
+
+let lastFrame = performance.now(), owed = 0;
+function frame(now) {
+  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  if (M && running && !M._sim_exited()) {
+    const t0 = performance.now();
+    if (speed === 0) { while (performance.now() - t0 < 13) M._sim_run(4000); }
+    else {
+      owed += F * speed * dt;
+      let k = Math.floor(owed); owed -= k;
+      while (k > 0 && performance.now() - t0 < 13) { const c = Math.min(k, 4000); M._sim_run(c); k -= c; }
+      if (k > 0) owed = 0;
+    }
+    drain();
+  }
+  if (M) paint();
+  requestAnimationFrame(frame);
+}
+
+// ------------------------------------------------------------ painting
+let v2Tick = 0, uiTick = 0, lastEdgeTx = 0, lastEdgeRx = 0, lastScope = 0;
+function paint() {
+  const g = M._sim_gpio_o();
+  ledEls.forEach(el => el.classList.toggle('on', !!(g >> +el.dataset.i & 1)));
+  [g >> 8 & 255, g >> 16 & 255].forEach((pat, d) => digs[1 - d].forEach((p, s) => p.classList.toggle('on', !!(pat >> s & 1))));
+  const cyc = M._sim_cycle();
+  // activity LEDs: lit for 50 ms of chip time after an edge, or while the line is low
+  const w = evN ? evW[evN - 1] : 0;
+  for (let k = evN - 1, lim = Math.max(0, evN - 4000); k > lim; k--) { const d = evW[k] ^ evW[k - 1]; if (d & 0x100 && !lastEdgeTx) lastEdgeTx = evT[k]; if (d & 0x200 && !lastEdgeRx) lastEdgeRx = evT[k]; if (lastEdgeTx && lastEdgeRx) break; }
+  const recent = t => t && cyc - t < F * 2e-3;
+  $('ltx').classList.toggle('on', recent(lastEdgeTx)); $('lrx').classList.toggle('on', recent(lastEdgeRx)); lastEdgeTx = lastEdgeRx = 0;
+  $('lirq').classList.toggle('on', !!(w & (1 << 13 | 1 << 14)));
+  const va = M._sim_dac(0) * 3.3 / 4095, vb = M._sim_dac(1) * 3.3 / 4095;
+  $('dacA').textContent = va.toFixed(3); $('dacB').textContent = vb.toFixed(3);
+  $('mA').style.width = (va / 3.3 * 100) + '%'; $('mB').style.width = (vb / 3.3 * 100) + '%';
+  if (++v2Tick % 3 === 0) {
+    const dp = M._sim_pwm_duty() >> 2, H = M.HEAPU32, d = [H[dp], H[dp + 1], H[dp + 2]].map(v => v / 100);
+    const c = d.map(v => Math.round(Math.min(255, 255 * Math.pow(v / 100, 0.6))));
+    $('rgb').style.background = `rgb(${c[0]},${c[1]},${c[2]})`;
+    $('rgb').style.boxShadow = (c[0] + c[1] + c[2]) ? `0 0 18px 4px rgba(${c[0]},${c[1]},${c[2]},.6)` : 'none';
+    $('rgbT').textContent = `R ${d[0].toFixed(0)} · G ${d[1].toFixed(0)} · B ${d[2].toFixed(0)} %`;
+    const ep = M._sim_eeprom_ptr(), eb = M.HEAPU8.slice(ep, ep + 8);
+    $('eeHex').textContent = Array.from(eb, b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+    $('eeT').textContent = `${M._sim_eeprom_writes()} bytes written · ${M._sim_eeprom_reads()} read`;
+    const en = M._sim_wdt_en(), wc = M._sim_wdt_count(), wl = M._sim_wdt_load();
+    $('wdtBar').style.width = en ? (100 * wc / (wl + 1)).toFixed(1) + '%' : '0%';
+    $('wdtBar').style.background = en && wc < wl / 4 ? 'var(--led)' : 'var(--ok)';
+    $('wdtT').textContent = en ? `${fmtT(wc / F)} left of ${fmtT((wl + 1) / F)}` : 'off';
+    $('rstT').textContent = 'chip resets: ' + M._sim_chip_resets();
+  }
+  const tn = performance.now();
+  if (!hold && (tn - lastScope > 45 || !running)) { lastScope = tn; drawScope(); }
+  if (++uiTick % 6 === 0 || !running) {
+    const ins = M._sim_instret(), now = performance.now();
+    $('stCyc').textContent = fmtN(cyc); $('stT').textContent = fmtT(cyc / F); $('stIns').textContent = fmtN(ins);
+    $('chipPc').textContent = 'pc ' + hex8(M._sim_last_pc());
+    if (now - lastStat.t > 900) {
+      const dc = cyc - lastStat.cyc, di = ins - lastStat.ins;
+      if (di > 0) $('stCpi').textContent = (dc / di).toFixed(3);
+      simRate = dc / ((now - lastStat.t) / 1000);
+      $('stSpd').textContent = running && dc > 0 ? (simRate / 1e6).toFixed(2) + ' M' : 'paused';
+      $('stSlow').textContent = running && dc > 0 ? Math.round(F / simRate).toLocaleString('en-US') + '×' : '–';
+      lastStat = { t: now, cyc, ins };
+    }
+    $('trace').innerHTML = traceList.map(([c, pc, ins]) => {
+      const s = sym(pc, syms);
+      return `<span class="s">${String(c).padStart(10)}</span>  <span class="h">${hex8(pc)}</span>  ${hex8(ins)}  ${dis(ins | 0, pc).padEnd(28)}<span class="s">${s}</span>`;
+    }).join('\n') || 'no instructions yet';
+    if (M._sim_exited()) $('liveTxt').textContent = 'Firmware wrote the exit register (code ' + M._sim_exit_code() + ')';
+  }
+}
+
+// ------------------------------------------------------------ scope
+const LANES = [
+  ['LED[7:0]', 0, 'bus8', 'pin'], ['UART TX', 8, 'uart', 'pin'], ['UART RX', 9, 'uart', 'pin'],
+  ['SPI SCK', 10, 'bit', 'pin'], ['SPI MOSI', 11, 'bit', 'pin'], ['SPI CS_n', 12, 'bit', 'pin'],
+  ['SW[7:0]', 16, 'bus8', 'pin'], ['BTN0', 24, 'bit', 'pin'], ['BTN1', 25, 'bit', 'pin'],
+  ['irq_mtip', 13, 'bit', 'probe'], ['irq_gpio', 26, 'bit', 'probe'], ['irq_uart', 27, 'bit', 'probe'],
+  ['irq_meip', 14, 'bit', 'probe'], ['acc_busy', 15, 'bit', 'probe'],
+  ['PWM0 (R)', 28, 'bit', 'pin'], ['I2C SCL', 29, 'bit', 'pin'], ['I2C SDA', 30, 'bit', 'pin'], ['chip reset', 31, 'bit', 'probe']];
+const cv = $('cv'), ctx = cv.getContext('2d');
+let cur = null;   // cursor x in css px
+$('tdiv').innerHTML = TDIV.map(t => `<option value="${t}">${fmtDiv(t)}</option>`).join('');
+function lastBefore(T, N, t) { let lo = 0, hi = N - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (T[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
+function drawScope() {
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#04110c'; ctx.fillRect(0, 0, W, H);
+  const LW = W < 520 ? 64 : 82, PW = W - LW - 8, AH = Math.round(H * 0.3), laneH = (H - AH - 18) / LANES.length;
+  const tdiv = +$('tdiv').value, span = tdiv * 10 * F, tEnd = M._sim_cycle(), tStart = tEnd - span;
+  const X = c => LW + (c - tStart) / span * PW;
+  // grid
+  ctx.strokeStyle = '#163126'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let d = 0; d <= 10; d++) { const x = Math.round(LW + d * PW / 10) + .5; ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let v = 0; v <= 4; v++) { const y = Math.round(8 + v * (AH - 16) / 4) + .5; ctx.moveTo(LW, y); ctx.lineTo(LW + PW, y); }
+  ctx.stroke();
+  ctx.font = '12px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#7d9a8c'; ['3.3 V', '', '1.65', '', '0 V'].forEach((s, v) => s && ctx.fillText(s, 6, 8 + v * (AH - 16) / 4));
+  // analog DAC traces
+  const Y = v => 8 + (1 - v / 4095) * (AH - 16);
+  [[0, '#ffd23f'], [1, '#3fd8ff']].forEach(([ch, col]) => {
+    let i = lastBefore(dT, dN, tStart), v = null;
+    for (let k = i; k >= 0; k--) if (dC[k] === ch) { v = dV[k]; break; }
+    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath();
+    let x0 = LW, started = false;
+    if (v !== null) { ctx.moveTo(x0, Y(v)); started = true; }
+    for (let k = Math.max(0, i + 1); k < dN; k++) {
+      if (dC[k] !== ch) continue;
+      const x = X(dT[k]);
+      if (started) ctx.lineTo(x, Y(v)); else { ctx.moveTo(x, Y(dV[k])); started = true; }
+      v = dV[k]; ctx.lineTo(x, Y(v));
+    }
+    if (started) ctx.lineTo(LW + PW, Y(v));
+    ctx.stroke();
+  });
+  // digital lanes
+  const top = AH + 10;
+  const i0 = lastBefore(evT, evN, tStart);
+  const w0 = i0 >= 0 ? evW[i0] : (evN ? evW[0] : 0);
+  LANES.forEach(([name, bit, kind, src], li) => {
+    const y = top + li * laneH, hi = y + 3, lo = y + laneH - 4, col = src === 'pin' ? '#7dff9e' : '#ff8ad8';
+    ctx.fillStyle = col; ctx.fillText(name, 6, (hi + lo) / 2);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.beginPath();
+    if (kind === 'bus8') {
+      let val = (w0 >>> bit) & 255, x = LW;
+      const seg = [];
+      for (let k = Math.max(1, i0 + 1); k < evN; k++) { if (!(((evW[k] ^ evW[k - 1]) >>> bit) & 255)) continue; const nv = (evW[k] >>> bit) & 255; if (nv !== val) { const nx = X(evT[k]); if (nx - x >= 1 || !seg.length) { seg.push([x, nx, val]); x = nx; } val = nv; } }
+      seg.push([x, LW + PW, val]);
+      ctx.fillStyle = col;
+      for (const [a, b, v] of seg) {
+        ctx.moveTo(a, hi); ctx.lineTo(b - 2, hi); ctx.lineTo(b, (hi + lo) / 2); ctx.lineTo(b - 2, lo); ctx.lineTo(a, lo); ctx.lineTo(a + 2, (hi + lo) / 2); ctx.lineTo(a, hi);
+        if (b - a > 26) ctx.fillText(v.toString(16).padStart(2, '0'), a + 6, (hi + lo) / 2);
+      }
+    } else {
+      // one vertical bar per pixel column when a signal toggles faster than the screen can show
+      const Yl = l => l ? hi : lo;
+      let lvl = (w0 >>> bit) & 1, pc = -1, busy = false;
+      ctx.moveTo(LW, Yl(lvl));
+      for (let k = Math.max(1, i0 + 1); k < evN; k++) {
+        if (!(((evW[k] ^ evW[k - 1]) >>> bit) & 1)) continue;
+        const nl = (evW[k] >>> bit) & 1, c = Math.round(X(evT[k]));
+        if (c === pc) { busy = true; lvl = nl; continue; }
+        if (busy) { ctx.moveTo(pc, hi); ctx.lineTo(pc, lo); ctx.moveTo(pc, Yl(lvl)); busy = false; }
+        ctx.lineTo(c, Yl(lvl)); ctx.lineTo(c, Yl(nl)); lvl = nl; pc = c;
+      }
+      if (busy) { ctx.moveTo(pc, hi); ctx.lineTo(pc, lo); ctx.moveTo(pc, Yl(lvl)); }
+      ctx.lineTo(LW + PW, lvl ? hi : lo);
+    }
+    ctx.stroke();
+    if (kind === 'uart') decodeUart(bit, tStart, tEnd, X, hi, lo, col);
+  });
+  // cursor
+  if (cur !== null && cur > LW) {
+    const c = tStart + (cur - LW) / PW * span;
+    ctx.strokeStyle = '#ffffffaa'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cur + .5, 0); ctx.lineTo(cur + .5, H); ctx.stroke(); ctx.setLineDash([]);
+    const k = lastBefore(evT, evN, c), w = k >= 0 ? evW[k] : 0;
+    const dv = ch => { const j = lastBefore(dT, dN, c); for (let q = j; q >= 0; q--) if (dC[q] === ch) return (dV[q] * 3.3 / 4095).toFixed(3); return '–'; };
+    $('ro').textContent = `t = ${fmtT(c / F)} (cycle ${fmtN(Math.max(0, c))}, ${fmtT((c - tEnd) / F)} from now)  ·  DAC A ${dv(0)} V  B ${dv(1)} V  ·  LED ${(w & 255).toString(16).padStart(2, '0')}  TX ${w >> 8 & 1}  RX ${w >> 9 & 1}  SCK ${w >> 10 & 1}  MOSI ${w >> 11 & 1}  CS_n ${w >> 12 & 1}  mtip ${w >> 13 & 1}  meip ${w >> 14 & 1}`;
+  }
+}
+// UART decode on the scope: same 115200 8N1 rule as the board, drawn as byte labels
+function decodeUart(bit, tStart, tEnd, X, hi, lo, col) {
+  const P = F / 115200, at = t => { const k = lastBefore(evT, evN, t); return k >= 0 ? (evW[k] >>> bit) & 1 : 1; };
+  let k = Math.max(1, lastBefore(evT, evN, tStart - 10 * P)), busyUntil = -1, n = 0;
+  ctx.font = '11px "IBM Plex Mono", monospace';
+  for (; k < evN && n < 400; k++) {
+    if (!(((evW[k] ^ evW[k - 1]) >>> bit) & 1)) continue;
+    const t0 = evT[k];
+    if (t0 < busyUntil || ((evW[k] >>> bit) & 1)) continue;
+    if (t0 + 10 * P > tEnd) break;
+    let b = 0; for (let i = 0; i < 8; i++) b |= at(t0 + P * (1.5 + i)) << i;
+    busyUntil = t0 + 9.5 * P; n++;
+    const xa = X(t0), xb = X(t0 + 10 * P);
+    if (xb < X(tStart) || xb - xa < 14) continue;
+    const ch = b >= 32 && b < 127 ? String.fromCharCode(b) : b === 10 ? '\\n' : b === 13 ? '\\r' : '';
+    ctx.fillStyle = '#04110ccc'; ctx.fillRect(xa + 1, hi, xb - xa - 2, lo - hi);
+    ctx.fillStyle = col; ctx.fillText(xb - xa > 46 ? `${ch ? "'" + ch + "' " : ''}${b.toString(16).padStart(2, '0')}` : (ch || b.toString(16)), xa + 4, (hi + lo) / 2);
+  }
+  ctx.font = '12px "IBM Plex Mono", monospace';
+}
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); cur = e.clientX - r.left; if (hold || !running) drawScope(); });
+cv.addEventListener('pointerleave', () => { cur = null; $('ro').textContent = 'Hover or touch the screen for a cursor readout. Time is chip time: cycles × clock period.'; if (hold || !running) drawScope(); });
+$('tdiv').addEventListener('change', () => M && drawScope());
+$('hold').addEventListener('click', () => { hold = !hold; $('hold').textContent = hold ? 'Live' : 'Hold'; });
+
+// ------------------------------------------------------------ console input
+function sendStr(s) { if (!M) return; for (const ch of s) M._sim_uart_send(ch.charCodeAt(0) & 255); }
+$('term').addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Enter') sendStr('\r'); else if (e.key === 'Backspace') sendStr('\b'); else if (e.key.length === 1) sendStr(e.key); else return;
+  e.preventDefault();
+});
+$('tform').addEventListener('submit', e => { e.preventDefault(); sendStr($('tline').value + '\r'); $('tline').value = ''; });
+
+// ------------------------------------------------------------ controls
+$('run').addEventListener('click', () => { running = !running; $('run').textContent = running ? 'Pause' : 'Run'; lastStat = { t: performance.now(), cyc: M._sim_cycle(), ins: M._sim_instret() }; });
+$('rst').addEventListener('click', () => load());
+$('prog').addEventListener('change', e => { prog = e.target.value; sw = 0; btn = 0; syncSwitches(); load(); });
+$('clk').addEventListener('change', e => { F = +e.target.value * 1e6; load(); });
+$('spd').addEventListener('change', e => { speed = +e.target.value; owed = 0; });
+$('s1').addEventListener('click', () => { running = false; $('run').textContent = 'Run'; stepCycles(1); });
+$('si').addEventListener('click', () => { running = false; $('run').textContent = 'Run'; stepInstr(); });
+$('sm').addEventListener('click', () => { running = false; $('run').textContent = 'Run'; stepCycles(Math.round(F * 1e-3)); });
+const startHash = (location.hash || '').slice(1);
+if (ABOUT[startHash]) { prog = startHash; $('prog').value = prog; }
+
+OnionSim({ print: s => console.log('[rtl]', s), printErr: s => console.warn('[rtl]', s) }).then(m => {
+  M = m; load();
+  $('liveTxt').textContent = 'Live: real RTL, cycle-accurate, running in your browser';
+  requestAnimationFrame(frame);
+}).catch(e => { const el = $('err'); el.style.display = 'block'; el.textContent = 'The simulator could not start: ' + e; });
+}
+</script>
