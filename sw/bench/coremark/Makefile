@@ -1,9 +1,9 @@
 # CoreMark for OnionSoC (benchmark sources fetched by scripts/fetch_third_party.sh)
 CM      := ../../../third_party/coremark
 COMMON  := ../../common
-# ITER=30 runs > 10 M cycles, i.e. > 10 "seconds" at the 1 tick = 1 us convention of core_portme.c,
+# ITER=40 runs > 10 M cycles (v2 needs ~0.31 M cycles/iteration), i.e. > 10 "seconds" at the 1 tick = 1 us convention of core_portme.c,
 # so CoreMark's own 10 s validity rule passes and it prints "Correct operation validated".
-ITER    ?= 30
+ITER    ?= 40
 UART_DIV?= 4
 CC      := riscv64-unknown-elf-gcc
 # OPT: v1 used plain -O2 (2.71 CoreMark/MHz). v2's published build uses OPT_V2, chosen by the

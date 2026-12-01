@@ -37,5 +37,12 @@ module clk_gate (
   logic en_l;
   always_latch if (!clk) en_l = en;
   assign gclk = clk & en_l;
+`ifndef SYNTHESIS
+  // sim-only activity counters for the clock-power estimate (scripts/cg_power.py)
+  longint unsigned n_clk = 0, n_gclk = 0;
+  always @(posedge clk)  n_clk  <= n_clk + 1;
+  always @(posedge gclk) n_gclk <= n_gclk + 1;
+  final if ($test$plusargs("cglog")) $display("[cg] %m %0d %0d", n_gclk, n_clk);
+`endif
 `endif
 endmodule

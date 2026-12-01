@@ -1,0 +1,14 @@
+core cycles N = 9371080, flops = 4487, ICGs = 86
+group                                     flops  ff fJ/cyc icg fJ/cyc    duty
+core clock (WFI gate)                       741      34160         40  100.0%
+u_rf.g_word[*].u_cg                         992        946       1224    2.1%
+u_bpred.g_btb[*].u_cg                      1824        184       1264    0.2%
+u_bpred.g_bht[*].u_cg                       512        230        632    1.0%
+u_bpred.g_ras[*].u_cg                       120          6        158    0.1%
+free-running clk (clk)                        1         46          0  100.0%
+u_mdu.u_cg                                  137          2         39    0.0%
+u_csr.u_cg_cfg                              160          0         39    0.0%
+gated clock-pin energy   :    38972 fJ/cycle = 39.0 uW/MHz
+same flops, no gating    :   206851 fJ/cycle = 206.9 uW/MHz
+v1 (4413 flops, no gating):   203439 fJ/cycle = 203.4 uW/MHz
+reduction vs ungated     : 81.2%
