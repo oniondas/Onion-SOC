@@ -19,14 +19,11 @@ Board pin map: `gpio_o[7:0]` LEDs, `gpio_o[15:8]` / `[23:16]` 7-segment HEX0 / H
 `gpio_i[15:8]` switches, `gpio_i[17:16]` buttons, `gpio_i[0]` boot strap tied low.
 
 ## Inside the chip, live
-**Show chip live** (or a click on the chip) opens one figure of the whole chip: `docs/figures/soc_live.svg`
-(`soc_live_v1.svg` for the v1.0 chip), drawn by `blocks.py` in the same kit as the other figures. It puts the
-core pipeline, both caches, the crossbar, the slave bridges and every slave on one sheet, and writes each
-state machine's states inside its block. On the page it is drawn dark with neutral grey blocks; activity is
-an outline, never a tinted fill.
-The page finds the blocks and wires in the figure by their titles, labels and where the wires end,
+**Show chip live** (or a click on the chip) opens the project's own figures from `docs/figures/`
+(`soc_top.svg`, `core_pipeline.svg`, `fsm_all.svg`; the v1 chip gets the ones from tag `v1.0`) in one scrolling view, recoloured for the dark page (same layout; blocks neutral grey, activity shown as an outline, never a tinted fill).
+The page finds the blocks and wires in each figure by their titles, labels and where the wires end,
 and lays highlights over them. Every highlight comes from the running RTL:
-- **Bus and slaves**: one dot per `ARVALID & ARREADY` / `AWVALID & AWREADY` on a crossbar master port, logged
+- **SoC**: one dot per `ARVALID & ARREADY` / `AWVALID & AWREADY` on a crossbar master port, logged
   with its cycle, address and burst length, drawn from that master to the slave the `soc_top` address
   map decodes it to, in cycle order. Blocks are outlined by what they did since the last screen update
   (instructions retired, cache refills, data beats on each slave port); interrupt lines light while high.
@@ -35,7 +32,7 @@ and lays highlights over them. Every highlight comes from the running RTL:
   the EX instruction uses, forwarding picked with `core.sv`'s rule (MEM result unless a load or a
   multiply, else WB), `id_redirect`, `redir_q`, `mem_redirect`, cache misses and the stall cause.
   This view is one clock cycle, with no afterglow: slow the clock or use **+1 clock** to follow it.
-- **State machines** (the state names in each block): `track_fsms()` in `sim/board.cpp` reads every FSM's state register each
+- **State machines**: `track_fsms()` in `sim/board.cpp` reads every FSM's state register each
   cycle (I$, D$, DMA, divider, crossbar, the bus bridges, UART RX/TX, SPI, I2C, MAC, JTAG TAP,
   interrupt controller) and keeps a mask of the states each one passed through. The state it holds
   now is marked, the ones it passed through since the last screen update are shaded. Two are not

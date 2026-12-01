@@ -4,8 +4,7 @@ DOT      ?= dot
 export DOT
 WAVES    := $(patsubst wave/%.json,wave_%.svg,$(wildcard wave/*.json))
 BLOCKS   := soc_top core_pipeline bpred icache dcache interconnect accel alu_mdu peripherals \
-            periph_v2 dma debug clock_gating verification_flow fsm_all \
-            soc_live soc_live_v1
+            periph_v2 dma debug clock_gating verification_flow fsm_all
 
 all: blocks fsms $(WAVES)
 blocks:

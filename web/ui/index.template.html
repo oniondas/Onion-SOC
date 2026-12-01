@@ -139,6 +139,10 @@ body.lvopen{overflow:hidden}
 .lv{--bg:#121416;--panel:#181b1e;--line:#2a2f35;--ink:#e3e7ea;--mute:#98a1aa;--ya:#d5dade}
 .lv button.pri{color:#15181b}
 .lv button:not(.pri){background:#1d2024;border-color:#353b42}.lv select{background:#1d2024;border-color:#353b42}
+.lvtabs{display:flex;border:1px solid #353b42;border-radius:8px;overflow:hidden}
+.lvtabs button{border:0;border-radius:0;background:#1d2024;min-height:38px;padding:6px 14px;font-size:14px}
+.lvtabs button+button{border-left:1px solid #353b42}
+.lvtabs button[aria-current=true]{background:var(--ya);color:#15181b;font-weight:600}
 .lvl{color:var(--mute);font-size:13px;display:flex;align-items:center;gap:6px}
 .lvl select{max-width:16em}
 .lvz{position:absolute;left:12px;bottom:12px;z-index:2;display:inline-flex;gap:4px;padding:4px;border-radius:10px;background:#181b1edd;box-shadow:0 2px 10px #0006}
@@ -160,6 +164,7 @@ body.lvopen{overflow:hidden}
 @media(max-width:640px){
   #lvTitle{font-size:15px}
 
+  .lvtabs{order:3;width:100%}.lvtabs button{flex:1;padding:6px 2px;font-size:13px;white-space:nowrap}
   .lvl{font-size:0;gap:0}.lvl select{max-width:7.6em;font-size:14px;padding:6px 6px}
   .lvrow button{padding:6px 9px;font-size:14px;min-height:38px}.lv button.pri{min-width:0}
   .lvnow{white-space:normal;font-size:11.5px}
@@ -368,6 +373,9 @@ body.lvopen{overflow:hidden}
   <div class="lvtop">
     <div class="lvrow">
       <b id="lvTitle">Inside the chip, live</b>
+      <nav class="lvtabs" id="lvTabs" aria-label="Jump to figure">
+        <button data-t="soc">SoC</button><button data-t="core">Core pipeline</button><button data-t="fsm">State machines</button>
+      </nav>
       <button id="lvClose" class="lvx">Close</button>
     </div>
     <div class="lvrow">
@@ -1043,7 +1051,7 @@ function setupFsm(F) {
     const toks = [];
     for (const t of F.texts) {
       if (!inBox(box, t.x, t.y) || norm(t.s) === box.title || t.s === 'v2' || t.fsm) continue;
-      if (d.line && !d.line.test(t.s)) continue;
+      if (F.combined && d.line && !d.line.test(t.s)) continue;
       t.fsm = 1;
       const parts = t.s.split(SEP);
       if (parts.length === 1 && !d.st.some(n => n.some(x => tokIs(t.s, x)))) continue;
@@ -1136,29 +1144,40 @@ function darken(F) {
 }
 
 // ---------------- the view: all three figures in one scroll
-const KEYTXT = 'Dots: real AXI handshakes, master to slave (blue read, sand write). Outline: block busy since the last screen update. Orange: interrupt, redirect or stall active. Core: the clock cycle the chip is on now. State names: filled = state now, dark = passed through since the last update (every cycle counted).';
+const ORDER = [['soc', 'soc_top', 'SoC'], ['core', 'core_pipeline', 'Core pipeline'], ['fsm', 'fsm_all', 'State machines']];
+const KEYTXT = 'Dots: real AXI handshakes, master to slave (blue read, sand write). Outline: busy since the last screen update. Orange: interrupt or stall lines active. Core: the clock cycle the chip is on now. State machines: filled = state now, dark = passed through (every cycle counted).';
 function mountAll() {
   const paper = $('lvPaper');
   paper.textContent = '';
-  const sec = document.createElement('section'); sec.className = 'fig'; sec.id = 'fig_soc';
-  sec.setAttribute('aria-label', 'Whole chip'); paper.appendChild(sec);
-  if (!LV.figs[ver]) {
-    sec.innerHTML = FIGS[ver].soc_live;
-    const svg = sec.querySelector('svg');
-    svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `The whole OnionSoC ${VERS[ver].label} chip, with live highlights`);
-    svg.style.width = Math.min(paper.clientWidth, svg.viewBox.baseVal.width) + 'px';
-    const F = indexFig(svg);
-    F.combined = true;
-    setupCore(F); setupSoc(F); setupFsm(F);       // core first: it owns the caches and the pipeline wires
-    darken(F);
-    F.sec = sec; LV.figs[ver] = F;
-  } else { sec.appendChild(LV.figs[ver].svg); LV.figs[ver].sec = sec; }
-  LV.list = [LV.figs[ver]];
+  LV.list = [];
+  for (const [tab, file, name] of ORDER) {
+    const sec = document.createElement('section'); sec.className = 'fig'; sec.id = 'fig_' + tab; sec.dataset.t = tab;
+    sec.setAttribute('aria-label', name); paper.appendChild(sec);
+    const key = ver + tab;
+    if (!LV.figs[key]) {
+      sec.innerHTML = FIGS[ver][file];
+      const svg = sec.querySelector('svg');
+      svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', `${name} figure of OnionSoC ${VERS[ver].label}, with live highlights`);
+      svg.style.width = Math.min(paper.clientWidth, svg.viewBox.baseVal.width) + 'px';
+      const F = indexFig(svg);
+      (tab === 'soc' ? setupSoc : tab === 'core' ? setupCore : setupFsm)(F);
+      darken(F);
+      F.tab = tab; F.sec = sec; LV.figs[key] = F;
+    } else { sec.appendChild(LV.figs[key].svg); LV.figs[key].sec = sec; }
+    LV.list.push(LV.figs[key]);
+  }
+  LV.cur = LV.list[0];
   $('lvKey').textContent = KEYTXT;
   applyZoom();
   if (M) M._sim_hist_enable(1);
   paintLive(performance.now(), true);
+}
+function jumpTo(tab) { const sec = $('fig_' + tab); if (sec) $('lvPaper').scrollTo({top: sec.offsetTop - 4, behavior: reduceMotion.matches ? 'auto' : 'smooth'}); }
+function markTab() {
+  const top = $('lvPaper').scrollTop + 80; let cur = 'soc';
+  for (const F of LV.list || []) if (F.sec.offsetTop <= top) cur = F.tab;
+  document.querySelectorAll('#lvTabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === cur ? 'true' : 'false'));
 }
 function visible(F) { const p = $('lvPaper'), t = F.sec.offsetTop - p.scrollTop; return t < p.clientHeight && t + F.sec.offsetHeight > 0; }
 function applyZoom() {
@@ -1169,11 +1188,13 @@ function applyZoom() {
     F.svg.style.width = Math.round(vb.width * (LV.zoom === null ? fit : LV.zoom)) + 'px';
   }
   $('lvZ').textContent = LV.zoom === null ? 'Fit' : Math.round(LV.zoom * 100) + ' %';
+  markTab();
 }
-function openLive() {
+function openLive(tab) {
   LV.open = true; $('live').hidden = false; document.body.classList.add('lvopen');
   syncLiveCtl();
   mountAll();
+  if (tab) jumpTo(tab);
   $('lvClose').focus();
 }
 function closeLive() {
@@ -1191,7 +1212,7 @@ function paintLive(now, force) {
   const cyc = lw[A.CYC] || 1;
   for (const G of LV.list) {
     if (!force && !visible(G)) continue;
-    paintSoc(G, lw, cyc); paintCore(G, lw, cyc); paintFsm(G, lw, cyc);
+    if (G.tab === 'soc') paintSoc(G, lw, cyc); else if (G.tab === 'core') paintCore(G, lw, cyc); else paintFsm(G, lw, cyc);
   }
   if (M._sim_fsm_clear) M._sim_fsm_clear();
   // what the program is doing: the instruction retiring now, in its function
@@ -1211,9 +1232,9 @@ function pickAt(ev) {
   for (const b of F.boxes) {
     if (!b.title || !inBox(b, q.x, q.y)) continue;
     let g = null;
-    if (b.key) g = b.key in INSP_OF ? INSP_OF[b.key] : b.key;
-    else if (CKEYS.some(([re]) => re.test(b.title))) g = 'core';
-    else { const d = FSMS.find(d => d.re.test(b.title)); g = d ? d.g : null; }
+    if (F.tab === 'fsm') { const d = FSMS.find(d => d.re.test(b.title)); g = d ? d.g : null; }
+    else if (F.tab === 'core') g = 'core';
+    else g = b.key in INSP_OF ? INSP_OF[b.key] : b.key;
     if (g && BLOCK_INFO[g] && (!best || b.w * b.h < best.b.w * best.b.h)) best = {b, g};
   }
   return best;
@@ -1464,6 +1485,8 @@ $('prog').addEventListener('change', e => { prog = e.target.value; sw = 0; btn =
 $('ver').addEventListener('change', e => switchVersion(e.target.value));
 $('openLive').addEventListener('click', () => openLive());
 $('chipBtn').addEventListener('click', () => openLive());
+$('lvTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) jumpTo(b.dataset.t); });
+$('lvPaper').addEventListener('scroll', markTab, {passive: true});
 $('chipBtn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLive(); } });
 $('lvClose').addEventListener('click', closeLive);
 $('live').addEventListener('keydown', e => { if (e.key === 'Escape') { if (LV.sel) closeInsp(); else closeLive(); } });
