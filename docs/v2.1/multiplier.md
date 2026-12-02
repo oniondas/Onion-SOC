@@ -43,31 +43,34 @@ S goes into the EX/MEM `result` and `addr` fields (64 bits that a multiply does 
 otherwise use) and C into one new 64-bit field `m_q.mul_c`. MEM adds them and the
 selected half goes through the same result mux as load data.
 
-## Cost: a multiply now has load latency
+## Cost: MULH* have load latency, MUL does not
 
-The product exists at the end of MEM, exactly like load data, so a consumer directly
-behind a multiply waits one cycle (`ld_use` includes `ex_is_mul`). Forwarding the MEM
-adder output into EX would put the 64-bit add back in front of EX's forwarding mux,
-which is the path this change removes.
+The full product exists at the end of MEM, exactly like load data. Forwarding the 64-bit
+MEM add into EX would put it back in front of EX's forwarding mux, which is the path this
+change removes, so a consumer directly behind MULH/MULHSU/MULHU waits one cycle
+(`ld_use` includes `ex_is_mul && mul_hi`). MUL's low word is different (below).
 
 Measured on CoreMark (10 iterations):
 
 | Variant | `-O2` | v2 flags |
 |---|---|---|
 | v2 (single-cycle multiply) | 2.710 | 3.145 |
-| v2.1 C1 (shipped: load-latency multiply) | see RESULTS | see RESULTS |
-| v2.1 C2 (forward only `MUL`'s low half through a separate 32-bit add) | +2.7 % at `-O2` | ±0 |
+| v2.1 C1 (load-latency multiply, with late branches) | 2.824 | 3.295 |
+| v2.1 C2 (shipped: `MUL`'s low word forwarded through a separate 32-bit add) | 2.901 | 3.295 |
 
 The compiler with the v2 flags schedules multiplies away from their consumers, so the
-extra latency costs nothing there; at plain `-O2` it costs about 1 %. C2 recovers that
-with a second, 32-bit adder in MEM whose output is forwarded. Which variant ships is
-decided by post-route timing, not by the cycle counts (see RESULTS.md, timing section).
+extra latency costs nothing there; at plain `-O2` it costs about 3 %. C2 recovers that:
+the low 32 bits of S + C need only a 32-bit add of two flop outputs, which is forwarded
+to the next instruction. MULH/MULHSU/MULHU need the carry out of the low half (the full
+64-bit add) and keep load latency. Post-global-route STA put C2's register-to-register
+slack at 4.14 ns against 3.93 ns for C1 (12.5 ns target, tt): the 32-bit add is not on
+the critical path, so C2 ships.
 
 ## Area
 
 Booth radix-4 halves the partial products (17 instead of 33) and the carry-save tree
 avoids a second full adder. Core synthesis area (Yosys + ABC, Sky130 HD) went from
-214 k µm² to 207 k µm² with C1.
+214 k µm² to 207 k µm² with C1 (212 k µm² for the shipped C2 with late branches).
 
 ## Verification
 

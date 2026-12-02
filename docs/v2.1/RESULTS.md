@@ -15,15 +15,16 @@ the core (`syn/area_sky130.sh`: Yosys + ABC, Sky130 HD tt, synthesis only).
 | 3. split multiplier: Booth + carry-save in EX, final add in MEM | 3.251 | 0.903 | **207 280** | 4 588 | 71/71 |
 | 4. late branches: load-fed branches resolved in MEM | **3.389** | **0.940** | 210 872 | 4 596 | 72/72 (+ late_branch) |
 | 5. debug-module spec fixes, coverage work | 3.389 | 0.940 | 210 872 (core unchanged) | 4 596 | 72/72 |
+| 6. MUL low word forwarded from MEM (32-bit add, variant C2) | **3.390** | **0.940** | 212 453 | 4 596 | 72/72 |
 
-v2 → v2.1: CoreMark **+5.3 %**, Dhrystone **+5.7 %**, core area **−1.4 %**.
+v2 → v2.1: CoreMark **+5.3 %**, Dhrystone **+5.7 %**, core area **−0.7 %**.
 
 Same binaries on v2 and v2.1 (RV32IM, 40 iterations), which isolate the hardware:
 
 | Binary | v2 | v2.1 | Gain |
 |---|---|---|---|
-| `-O2` | 2.714 | 2.825 | **+4.1 %** |
-| v2 flags | 3.145 | 3.293 | **+4.7 %** |
+| `-O2` | 2.714 | 2.902 | **+6.9 %** |
+| v2 flags | 3.145 | 3.294 | **+4.7 %** |
 
 CoreMark counters, v2.1 published build: CPI 1.110, mispredicts 6.93 %, load-use
 stalls 280 680 cycles, 540 889 late branches of which 32 920 (6 %) held the next
@@ -49,8 +50,30 @@ Details and what is still uncovered: coverage.md.
 
 ## Timing
 
-Post-global-route STA (OpenLane, Sky130 HD, `STAMidPNR-3`) of the core variants at
-12.5 ns: **pending** (running). The final layout Fmax run of the chosen v2.1 core follows.
+Quick comparison of core variants: LibreLane 3.0.17 up to the STA after global route
+(placement, CTS, timing repair, global route, parasitics estimated from the global route;
+no detailed routing), Sky130 HD, 12.5 ns target, typical corner. The worst paths of every
+variant are core-port to core-port paths of the debug register interface (an artefact of
+timing the core alone with generic I/O delays), so the column that compares the cores is
+the register-to-register slack.
+
+| Variant | Reg-to-reg slack (tt) | Reg-to-reg critical path | Std-cell area |
+|---|---|---|---|
+| v2 | 2.80 ns | 9.70 ns | 530 394 µm² |
+| v2.1 steps 1–2 | 3.13 ns | 9.37 ns | 538 876 µm² |
+| v2.1 steps 1–4 (split multiplier, late branches) | 3.93 ns | 8.57 ns | 481 472 µm² |
+| + MUL low word forwarded (C2, shipped) | 4.14 ns | 8.36 ns | 498 891 µm² |
+| + unregistered EX redirect | 5.15 ns | 7.35 ns | 486 590 µm² |
+
+The split multiplier took the core's deepest path out: the register-to-register critical
+path shrinks 9.70 → 8.36 ns (−14 %). This is one run per variant at one corner before
+detailed routing, so differences under ~0.5 ns are within the tool's run-to-run spread.
+The slow corner was not analysed at this stage.
+
+The unregistered EX redirect (2-cycle mispredict instead of 3) also did not lengthen the
+critical path here, and gives CoreMark 3.433 (+1.3 %) and Dhrystone 0.945. Full layout
+runs of both (registered = shipped, unregistered = candidate), all corners, 10 ns target:
+**pending**; the faster Fmax × IPC wins.
 
 ## System tests (all pass, normal and FPGA builds)
 
@@ -66,7 +89,6 @@ cocotb suites.
 | BHT 256 → 1024 | 0 % | no aliasing problem |
 | BTB 32 → 128 | +1.0 % CoreMark | ~5.8 k more flops on the ASIC build |
 | Unregistered EX redirect | +1.6 % | decided by timing (pending) |
-| MUL low half forwarded from a 32-bit add in MEM (C2) | +2.7 % at `-O2`, 0 % with v2 flags | decided by timing (pending) |
 
 ## Per-change notes
 

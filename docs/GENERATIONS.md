@@ -16,8 +16,8 @@ Nothing has run on an FPGA or on silicon yet.
 | Metric | Type | v1 | v2 | v2.1 | v3 |
 |---|---|---|---|---|---|---|
 | ISA | – | RV32IM + Zicsr + Zifencei | RV32IM + **Zba + Zbb** + Zicsr + Zifencei | same as v2 | |
-| CoreMark/MHz, each version's published build | sim | 2.713 | **3.218** (+18.6 %) | **3.389** (+5.3 % vs v2) | |
-| CoreMark/MHz, same binary on both (v2 flags, RV32IM) | sim | 2.965 | **3.145** (+6.1 %) | **3.293** (+4.7 % vs v2) | |
+| CoreMark/MHz, each version's published build | sim | 2.713 | **3.218** (+18.6 %) | **3.390** (+5.3 % vs v2) | |
+| CoreMark/MHz, same binary on both (v2 flags, RV32IM) | sim | 2.965 | **3.145** (+6.1 %) | **3.294** (+4.7 % vs v2) | |
 | Dhrystone DMIPS/MHz (strict `-O2 -fno-inline`) | sim | 0.855 | **0.889** (+4.0 %) | **0.940** (+5.7 %) | |
 | CPI, CoreMark (published build) | sim | 1.176 | 1.169 | **1.110** | |
 | CPI, CoreMark (same binary, v2 flags, RV32IM) | sim | 1.223 | **1.153** | **1.101** | |
@@ -30,7 +30,7 @@ Nothing has run on an FPGA or on silicon yet.
 | Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | **pending** | |
 | Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | **pending** | |
 | Core std-cell area after layout | layout | 0.536 mm² (die 0.896 mm²) | **pending** | **pending** | |
-| Core area, Sky130 HD | synth | 236 523 µm² | **213 920 µm²** (−9.6 %) | **210 872 µm²** (−1.4 % vs v2) | |
+| Core area, Sky130 HD | synth | 236 523 µm² | **213 920 µm²** (−9.6 %) | **212 453 µm²** (−0.7 % vs v2) | |
 | Core flops / clock gates | synth | 4 413 / 0 | 4 528 / **86** | 4 596 / 86 | |
 | Core clock-pin energy, CoreMark | model | 203.4 µW/MHz | **40.9 µW/MHz** (−80 %) | not re-measured | |
 | Whole SoC, Artix-7: logic LUTs / flip-flops | synth | 6 982 / 3 399 | 14 224 / 8 337 | **11 344 / 5 030** (v2 on the same fixed script: 13 916 / 8 338) | |
@@ -49,9 +49,9 @@ v2.1 changed nothing on the feature list; each change answers a weak spot in the
 
 | v2 weak spot | v2.1 | Change |
 |---|---|---|
-| Hardware gain at `-O2`: +0.0 % over v1 (2.714) | **2.825** (+4.1 % over v2, same `-O2` binary) | load-fed branches resolved in MEM (66 % of load-use stalls were load → branch) |
-| Hardware gain with the v2 flags: +6.1 % | **3.293** (+4.7 % over v2, +11.1 % over v1, same binary) | same, plus BTB-missed branches redirected from ID on the BHT bit |
-| Deepest logic path: single-cycle 33×33 multiplier (67 levels) | carry-save tree in EX, final add in MEM | multiplier split; timing result **pending** |
+| Hardware gain at `-O2`: +0.0 % over v1 (2.714) | **2.902** (+6.9 % over v2, same `-O2` binary) | load-fed branches resolved in MEM (66 % of load-use stalls were load → branch); MUL forwarded again after the split |
+| Hardware gain with the v2 flags: +6.1 % | **3.294** (+4.7 % over v2, +11.1 % over v1, same binary) | same, plus BTB-missed branches redirected from ID on the BHT bit |
+| Deepest logic path: single-cycle 33×33 multiplier (67 levels) | reg-to-reg critical path 9.70 → 8.36 ns (tt, after global route) | multiplier split; full-layout Fmax **pending** |
 | Artix-7 size doubled (regfile, BTB, BHT not in LUT-RAM) | 11 344 LUTs / 5 030 FFs (−18 % / −40 %) | FPGA build writes them as arrays |
 | Coverage below v1 (line 90.7 %) | **98.1 %** line, above v1 | JTAG test on the coverage build, new checks; found 2 debug-module spec bugs |
 | Toggle coverage below v1 | 90.1 % / 97.8 %: **still below v1** (91.0 / 99.1) | the design is about twice v1's size; the rest is left visible, not excluded |
