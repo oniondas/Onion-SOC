@@ -1,0 +1,51 @@
+19:13:19 programming FPGA: onion_arty_div16.bit
+19:13:21   empty
+19:13:21   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+19:13:21   Open file DONE
+19:13:21   Parse file DONE
+19:13:21   load program
+19:13:21   Load SRAM: [===========================                       ] 54.00%
+19:13:21   Load SRAM: [==================================================] 100.00%
+19:13:21   Done
+19:13:21   Shift IR 35
+19:13:21   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+19:13:21 | OSOC
+19:13:21 OSOC banner seen: sending demo.bin (5120 bytes, sum 0x0005f706)
+19:13:22 boot ROM checksum echo: 0x0005f706 -> OK
+19:13:22 | 
+19:13:22 | === OnionSoC v1 demo ===
+19:13:22 | misa=40001100 (RV32IM) mimpid=1
+19:13:22 |   [PASS] misa reports RV32IM
+19:13:22 | 
+19:13:22 | -- MAC accelerator: 16-tap FIR over 256 samples --
+19:13:22 |   software : 52815 cycles
+19:13:22 |   accel    : 7142 cycles total (engine 966, rest = bus copies)
+19:13:22 |   speed-up : 7.39x end-to-end, 54x engine-only
+19:13:22 |   y[0..3]  : -12104 -10552 -8834 -7353
+19:13:22 |   [PASS] FIR output bit-exact vs software
+19:13:22 | 
+19:13:22 | -- dot product, 256 pairs --
+19:13:22 |   sw=73045 (3128 cycles) hw=73045 (engine 66 cycles)
+19:13:22 |   [PASS] dot product matches
+19:13:22 | 
+19:13:22 | -- interrupts --
+19:13:22 |   [PASS] 3 machine-timer interrupts
+19:13:22 |   [PASS] accelerator-done external interrupt
+19:13:22 |   [PASS] software interrupt
+19:13:22 | 
+19:13:22 | -- WFI sleep: core clock gated until the timer fires --
+19:13:22 |   mtime +12, mcycle +7
+19:13:22 |   [FAIL] WFI waited for the timer
+19:13:22 |   [PASS] core clock stopped while asleep (mcycle << mtime)
+19:13:22 | 
+19:13:22 | -- SPI loop-back (MOSI->MISO), mode 0 --
+19:13:22 |   [PASS] 8 bytes echoed
+19:13:22 | 
+19:13:22 | -- GPIO loop-back (board rotates outputs by 8) --
+19:13:22 |   out=00c0ffee in=c0ffee01
+19:13:22 |   [PASS] GPIO input = rotl(out, 8)
+19:13:22 | 
+19:13:22 | -- GPIO LED chaser on gpio_o[7:0] (shown by the testbench with +leds) --
+19:13:22 | 
+19:13:22 | DEMO FAILED: 1 failure(s)
+19:14:01 done, 1 load(s)

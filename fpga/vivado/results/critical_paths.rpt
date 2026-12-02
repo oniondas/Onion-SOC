@@ -1,0 +1,719 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
+| Date         : Wed Dec  2 19:12:04 2026
+| Host         : onion-vivado running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_timing -max_paths 5 -nworst 1 -input_pins -file build/div16/critical_paths.rpt
+| Design       : arty_top
+| Device       : 7a35t-csg324
+| Speed File   : -1  PRODUCTION 1.23 2018-06-13
+| Design State : Physopt postRoute
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             0.021ns  (required time - arrival time)
+  Source:                 u_soc/u_acc/acc_sum/CLK
+                            (rising edge-triggered cell DSP48E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Destination:            u_soc/u_acc/g_ybank[0].u_y/mem_reg/DIADI[9]
+                            (rising edge-triggered cell RAMB18E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Path Group:             clk_pll
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            16.000ns  (clk_pll rise@16.000ns - clk_pll rise@0.000ns)
+  Data Path Delay:        15.708ns  (logic 10.988ns (69.952%)  route 4.720ns (30.048%))
+  Logic Levels:           20  (CARRY4=13 DSP48E1=3 LUT3=1 LUT4=1 LUT5=1 LUT6=1)
+  Clock Path Skew:        0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.060ns = ( 22.060 - 16.000 ) 
+    Source Clock Delay      (SCD):    6.243ns
+    Clock Pessimism Removal (CPR):    0.232ns
+  Clock Uncertainty:      0.079ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.141ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_pll rise edge)    0.000     0.000 r  <hidden>
+    E3                                                0.000     0.000 r  CLK100MHZ
+                         net (fo=0)                   0.000     0.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.489     1.489 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.253     2.742    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.088     2.830 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.655     4.485    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.096     4.581 r  u_bufg_replica/O
+                         net (fo=2, routed)           1.662     6.243    u_soc/u_acc/clk_repN_alias
+    DSP48_X1Y3           DSP48E1                                      r  u_soc/u_acc/acc_sum/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48_X1Y3           DSP48E1 (Prop_dsp48e1_CLK_PCOUT[47])
+                                                      2.488     8.731 r  u_soc/u_acc/acc_sum/PCOUT[47]
+                         net (fo=1, routed)           0.002     8.733    u_soc/u_acc/acc_sum_n_106
+    DSP48_X1Y4                                                        r  u_soc/u_acc/acc_sum__0/PCIN[47]
+    DSP48_X1Y4           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    10.446 r  u_soc/u_acc/acc_sum__0/PCOUT[47]
+                         net (fo=1, routed)           0.002    10.448    u_soc/u_acc/acc_sum__0_n_106
+    DSP48_X1Y5                                                        r  u_soc/u_acc/acc_sum__1/PCIN[47]
+    DSP48_X1Y5           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    12.161 r  u_soc/u_acc/acc_sum__1/PCOUT[47]
+                         net (fo=1, routed)           0.002    12.163    u_soc/u_acc/acc_sum__1_n_106
+    DSP48_X1Y6                                                        r  u_soc/u_acc/acc_sum__2/PCIN[47]
+    DSP48_X1Y6           DSP48E1 (Prop_dsp48e1_PCIN[47]_P[0])
+                                                      1.518    13.681 r  u_soc/u_acc/acc_sum__2/P[0]
+                         net (fo=3, routed)           0.714    14.395    u_soc/u_acc/g_ybank[1].u_y/P[0]
+    SLICE_X53Y15                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/DI[0]
+    SLICE_X53Y15         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    14.921 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/CO[3]
+                         net (fo=1, routed)           0.000    14.921    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96_n_0
+    SLICE_X53Y16                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CI
+    SLICE_X53Y16         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.035 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CO[3]
+                         net (fo=1, routed)           0.000    15.035    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95_n_0
+    SLICE_X53Y17                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CI
+    SLICE_X53Y17         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.149 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CO[3]
+                         net (fo=1, routed)           0.000    15.149    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94_n_0
+    SLICE_X53Y18                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CI
+    SLICE_X53Y18         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.263 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CO[3]
+                         net (fo=1, routed)           0.000    15.263    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74_n_0
+    SLICE_X53Y19                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CI
+    SLICE_X53Y19         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.377 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CO[3]
+                         net (fo=1, routed)           0.000    15.377    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73_n_0
+    SLICE_X53Y20                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CI
+    SLICE_X53Y20         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.491 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CO[3]
+                         net (fo=1, routed)           0.000    15.491    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70_n_0
+    SLICE_X53Y21                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CI
+    SLICE_X53Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.605 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CO[3]
+                         net (fo=1, routed)           0.000    15.605    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71_n_0
+    SLICE_X53Y22                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CI
+    SLICE_X53Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.719 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CO[3]
+                         net (fo=1, routed)           0.000    15.719    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69_n_0
+    SLICE_X53Y23                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CI
+    SLICE_X53Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.833 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CO[3]
+                         net (fo=1, routed)           0.000    15.833    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72_n_0
+    SLICE_X53Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/CI
+    SLICE_X53Y24         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.313    16.146 f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/O[3]
+                         net (fo=43, routed)          0.811    16.957    u_soc/u_acc/g_ybank[1].u_y/O[1]
+    SLICE_X57Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/I2
+    SLICE_X57Y24         LUT5 (Prop_lut5_I2_O)        0.306    17.263 f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/O
+                         net (fo=4, routed)           0.859    18.123    u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4_n_0
+    SLICE_X57Y25                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/I1
+    SLICE_X57Y25         LUT6 (Prop_lut6_I1_O)        0.124    18.247 f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/O
+                         net (fo=10, routed)          0.942    19.188    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[1]_4
+    SLICE_X60Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/I0
+    SLICE_X60Y24         LUT4 (Prop_lut4_I0_O)        0.124    19.312 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/O
+                         net (fo=1, routed)           0.000    19.312    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1_n_0
+    SLICE_X60Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/S[0]
+    SLICE_X60Y24         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.513    19.825 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/CO[3]
+                         net (fo=1, routed)           0.009    19.834    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85_n_0
+    SLICE_X60Y25                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CI
+    SLICE_X60Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117    19.951 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CO[3]
+                         net (fo=1, routed)           0.000    19.951    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50_n_0
+    SLICE_X60Y26                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CI
+    SLICE_X60Y26         CARRY4 (Prop_carry4_CI_CO[0])
+                                                      0.254    20.205 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CO[0]
+                         net (fo=17, routed)          0.675    20.880    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[2]_5[0]
+    SLICE_X63Y27                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_9__6_comp/I0
+    SLICE_X63Y27         LUT3 (Prop_lut3_I0_O)        0.367    21.247 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_9__6_comp/O
+                         net (fo=2, routed)           0.704    21.951    u_soc/u_acc/g_ybank[0].u_y/mem_reg_17[9]
+    RAMB18_X2Y10         RAMB18E1                                     r  u_soc/u_acc/g_ybank[0].u_y/mem_reg/DIADI[9]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_pll rise edge)   16.000    16.000 r  <hidden>
+    E3                                                0.000    16.000 r  CLK100MHZ
+                         net (fo=0)                   0.000    16.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.418    17.418 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.181    18.599    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.083    18.682 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.576    20.258    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.091    20.349 r  u_bufg_replica/O
+                         net (fo=2, routed)           0.133    20.482    clk_repN
+    BUFGCTRL_X0Y16                                                    r  u_bufg/I
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    20.573 r  u_bufg/O
+                         net (fo=5092, routed)        1.487    22.060    u_soc/u_acc/g_ybank[0].u_y/clk
+    RAMB18_X2Y10         RAMB18E1                                     r  u_soc/u_acc/g_ybank[0].u_y/mem_reg/CLKARDCLK
+                         clock pessimism              0.232    22.292    <hidden>
+                         clock uncertainty           -0.079    22.213    <hidden>
+    RAMB18_X2Y10         RAMB18E1 (Setup_ramb18e1_CLKARDCLK_DIADI[9])
+                                                     -0.241    21.972    u_soc/u_acc/g_ybank[0].u_y/mem_reg
+  -------------------------------------------------------------------
+                         required time                         21.972    <hidden>
+                         arrival time                         -21.951    <hidden>
+  -------------------------------------------------------------------
+                         slack                                  0.021    <hidden>
+
+Slack (MET) :             0.028ns  (required time - arrival time)
+  Source:                 u_soc/u_acc/acc_sum/CLK
+                            (rising edge-triggered cell DSP48E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Destination:            u_soc/u_acc/g_ybank[0].u_y/mem_reg/DIADI[12]
+                            (rising edge-triggered cell RAMB18E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Path Group:             clk_pll
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            16.000ns  (clk_pll rise@16.000ns - clk_pll rise@0.000ns)
+  Data Path Delay:        15.701ns  (logic 10.988ns (69.981%)  route 4.713ns (30.019%))
+  Logic Levels:           20  (CARRY4=13 DSP48E1=3 LUT3=1 LUT4=1 LUT5=1 LUT6=1)
+  Clock Path Skew:        0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.060ns = ( 22.060 - 16.000 ) 
+    Source Clock Delay      (SCD):    6.243ns
+    Clock Pessimism Removal (CPR):    0.232ns
+  Clock Uncertainty:      0.079ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.141ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_pll rise edge)    0.000     0.000 r  <hidden>
+    E3                                                0.000     0.000 r  CLK100MHZ
+                         net (fo=0)                   0.000     0.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.489     1.489 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.253     2.742    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.088     2.830 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.655     4.485    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.096     4.581 r  u_bufg_replica/O
+                         net (fo=2, routed)           1.662     6.243    u_soc/u_acc/clk_repN_alias
+    DSP48_X1Y3           DSP48E1                                      r  u_soc/u_acc/acc_sum/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48_X1Y3           DSP48E1 (Prop_dsp48e1_CLK_PCOUT[47])
+                                                      2.488     8.731 r  u_soc/u_acc/acc_sum/PCOUT[47]
+                         net (fo=1, routed)           0.002     8.733    u_soc/u_acc/acc_sum_n_106
+    DSP48_X1Y4                                                        r  u_soc/u_acc/acc_sum__0/PCIN[47]
+    DSP48_X1Y4           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    10.446 r  u_soc/u_acc/acc_sum__0/PCOUT[47]
+                         net (fo=1, routed)           0.002    10.448    u_soc/u_acc/acc_sum__0_n_106
+    DSP48_X1Y5                                                        r  u_soc/u_acc/acc_sum__1/PCIN[47]
+    DSP48_X1Y5           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    12.161 r  u_soc/u_acc/acc_sum__1/PCOUT[47]
+                         net (fo=1, routed)           0.002    12.163    u_soc/u_acc/acc_sum__1_n_106
+    DSP48_X1Y6                                                        r  u_soc/u_acc/acc_sum__2/PCIN[47]
+    DSP48_X1Y6           DSP48E1 (Prop_dsp48e1_PCIN[47]_P[0])
+                                                      1.518    13.681 r  u_soc/u_acc/acc_sum__2/P[0]
+                         net (fo=3, routed)           0.714    14.395    u_soc/u_acc/g_ybank[1].u_y/P[0]
+    SLICE_X53Y15                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/DI[0]
+    SLICE_X53Y15         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    14.921 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/CO[3]
+                         net (fo=1, routed)           0.000    14.921    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96_n_0
+    SLICE_X53Y16                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CI
+    SLICE_X53Y16         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.035 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CO[3]
+                         net (fo=1, routed)           0.000    15.035    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95_n_0
+    SLICE_X53Y17                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CI
+    SLICE_X53Y17         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.149 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CO[3]
+                         net (fo=1, routed)           0.000    15.149    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94_n_0
+    SLICE_X53Y18                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CI
+    SLICE_X53Y18         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.263 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CO[3]
+                         net (fo=1, routed)           0.000    15.263    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74_n_0
+    SLICE_X53Y19                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CI
+    SLICE_X53Y19         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.377 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CO[3]
+                         net (fo=1, routed)           0.000    15.377    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73_n_0
+    SLICE_X53Y20                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CI
+    SLICE_X53Y20         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.491 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CO[3]
+                         net (fo=1, routed)           0.000    15.491    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70_n_0
+    SLICE_X53Y21                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CI
+    SLICE_X53Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.605 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CO[3]
+                         net (fo=1, routed)           0.000    15.605    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71_n_0
+    SLICE_X53Y22                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CI
+    SLICE_X53Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.719 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CO[3]
+                         net (fo=1, routed)           0.000    15.719    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69_n_0
+    SLICE_X53Y23                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CI
+    SLICE_X53Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.833 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CO[3]
+                         net (fo=1, routed)           0.000    15.833    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72_n_0
+    SLICE_X53Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/CI
+    SLICE_X53Y24         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.313    16.146 f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/O[3]
+                         net (fo=43, routed)          0.811    16.957    u_soc/u_acc/g_ybank[1].u_y/O[1]
+    SLICE_X57Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/I2
+    SLICE_X57Y24         LUT5 (Prop_lut5_I2_O)        0.306    17.263 f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/O
+                         net (fo=4, routed)           0.859    18.123    u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4_n_0
+    SLICE_X57Y25                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/I1
+    SLICE_X57Y25         LUT6 (Prop_lut6_I1_O)        0.124    18.247 f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/O
+                         net (fo=10, routed)          0.942    19.188    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[1]_4
+    SLICE_X60Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/I0
+    SLICE_X60Y24         LUT4 (Prop_lut4_I0_O)        0.124    19.312 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/O
+                         net (fo=1, routed)           0.000    19.312    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1_n_0
+    SLICE_X60Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/S[0]
+    SLICE_X60Y24         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.513    19.825 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/CO[3]
+                         net (fo=1, routed)           0.009    19.834    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85_n_0
+    SLICE_X60Y25                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CI
+    SLICE_X60Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117    19.951 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CO[3]
+                         net (fo=1, routed)           0.000    19.951    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50_n_0
+    SLICE_X60Y26                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CI
+    SLICE_X60Y26         CARRY4 (Prop_carry4_CI_CO[0])
+                                                      0.254    20.205 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CO[0]
+                         net (fo=17, routed)          0.826    21.031    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[2]_5[0]
+    SLICE_X58Y28                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_6__8_comp/I0
+    SLICE_X58Y28         LUT3 (Prop_lut3_I0_O)        0.367    21.398 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_6__8_comp/O
+                         net (fo=2, routed)           0.546    21.945    u_soc/u_acc/g_ybank[0].u_y/mem_reg_17[12]
+    RAMB18_X2Y10         RAMB18E1                                     r  u_soc/u_acc/g_ybank[0].u_y/mem_reg/DIADI[12]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_pll rise edge)   16.000    16.000 r  <hidden>
+    E3                                                0.000    16.000 r  CLK100MHZ
+                         net (fo=0)                   0.000    16.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.418    17.418 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.181    18.599    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.083    18.682 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.576    20.258    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.091    20.349 r  u_bufg_replica/O
+                         net (fo=2, routed)           0.133    20.482    clk_repN
+    BUFGCTRL_X0Y16                                                    r  u_bufg/I
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    20.573 r  u_bufg/O
+                         net (fo=5092, routed)        1.487    22.060    u_soc/u_acc/g_ybank[0].u_y/clk
+    RAMB18_X2Y10         RAMB18E1                                     r  u_soc/u_acc/g_ybank[0].u_y/mem_reg/CLKARDCLK
+                         clock pessimism              0.232    22.292    <hidden>
+                         clock uncertainty           -0.079    22.213    <hidden>
+    RAMB18_X2Y10         RAMB18E1 (Setup_ramb18e1_CLKARDCLK_DIADI[12])
+                                                     -0.241    21.972    u_soc/u_acc/g_ybank[0].u_y/mem_reg
+  -------------------------------------------------------------------
+                         required time                         21.972    <hidden>
+                         arrival time                         -21.945    <hidden>
+  -------------------------------------------------------------------
+                         slack                                  0.028    <hidden>
+
+Slack (MET) :             0.029ns  (required time - arrival time)
+  Source:                 u_soc/u_acc/acc_sum/CLK
+                            (rising edge-triggered cell DSP48E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Destination:            u_soc/u_acc/g_ybank[1].u_y/mem_reg/DIADI[12]
+                            (rising edge-triggered cell RAMB18E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Path Group:             clk_pll
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            16.000ns  (clk_pll rise@16.000ns - clk_pll rise@0.000ns)
+  Data Path Delay:        15.700ns  (logic 10.988ns (69.986%)  route 4.712ns (30.014%))
+  Logic Levels:           20  (CARRY4=13 DSP48E1=3 LUT3=1 LUT4=1 LUT5=1 LUT6=1)
+  Clock Path Skew:        0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.060ns = ( 22.060 - 16.000 ) 
+    Source Clock Delay      (SCD):    6.243ns
+    Clock Pessimism Removal (CPR):    0.232ns
+  Clock Uncertainty:      0.079ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.141ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_pll rise edge)    0.000     0.000 r  <hidden>
+    E3                                                0.000     0.000 r  CLK100MHZ
+                         net (fo=0)                   0.000     0.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.489     1.489 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.253     2.742    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.088     2.830 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.655     4.485    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.096     4.581 r  u_bufg_replica/O
+                         net (fo=2, routed)           1.662     6.243    u_soc/u_acc/clk_repN_alias
+    DSP48_X1Y3           DSP48E1                                      r  u_soc/u_acc/acc_sum/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48_X1Y3           DSP48E1 (Prop_dsp48e1_CLK_PCOUT[47])
+                                                      2.488     8.731 r  u_soc/u_acc/acc_sum/PCOUT[47]
+                         net (fo=1, routed)           0.002     8.733    u_soc/u_acc/acc_sum_n_106
+    DSP48_X1Y4                                                        r  u_soc/u_acc/acc_sum__0/PCIN[47]
+    DSP48_X1Y4           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    10.446 r  u_soc/u_acc/acc_sum__0/PCOUT[47]
+                         net (fo=1, routed)           0.002    10.448    u_soc/u_acc/acc_sum__0_n_106
+    DSP48_X1Y5                                                        r  u_soc/u_acc/acc_sum__1/PCIN[47]
+    DSP48_X1Y5           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    12.161 r  u_soc/u_acc/acc_sum__1/PCOUT[47]
+                         net (fo=1, routed)           0.002    12.163    u_soc/u_acc/acc_sum__1_n_106
+    DSP48_X1Y6                                                        r  u_soc/u_acc/acc_sum__2/PCIN[47]
+    DSP48_X1Y6           DSP48E1 (Prop_dsp48e1_PCIN[47]_P[0])
+                                                      1.518    13.681 r  u_soc/u_acc/acc_sum__2/P[0]
+                         net (fo=3, routed)           0.714    14.395    u_soc/u_acc/g_ybank[1].u_y/P[0]
+    SLICE_X53Y15                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/DI[0]
+    SLICE_X53Y15         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    14.921 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/CO[3]
+                         net (fo=1, routed)           0.000    14.921    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96_n_0
+    SLICE_X53Y16                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CI
+    SLICE_X53Y16         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.035 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CO[3]
+                         net (fo=1, routed)           0.000    15.035    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95_n_0
+    SLICE_X53Y17                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CI
+    SLICE_X53Y17         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.149 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CO[3]
+                         net (fo=1, routed)           0.000    15.149    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94_n_0
+    SLICE_X53Y18                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CI
+    SLICE_X53Y18         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.263 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CO[3]
+                         net (fo=1, routed)           0.000    15.263    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74_n_0
+    SLICE_X53Y19                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CI
+    SLICE_X53Y19         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.377 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CO[3]
+                         net (fo=1, routed)           0.000    15.377    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73_n_0
+    SLICE_X53Y20                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CI
+    SLICE_X53Y20         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.491 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CO[3]
+                         net (fo=1, routed)           0.000    15.491    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70_n_0
+    SLICE_X53Y21                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CI
+    SLICE_X53Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.605 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CO[3]
+                         net (fo=1, routed)           0.000    15.605    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71_n_0
+    SLICE_X53Y22                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CI
+    SLICE_X53Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.719 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CO[3]
+                         net (fo=1, routed)           0.000    15.719    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69_n_0
+    SLICE_X53Y23                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CI
+    SLICE_X53Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.833 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CO[3]
+                         net (fo=1, routed)           0.000    15.833    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72_n_0
+    SLICE_X53Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/CI
+    SLICE_X53Y24         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.313    16.146 f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/O[3]
+                         net (fo=43, routed)          0.811    16.957    u_soc/u_acc/g_ybank[1].u_y/O[1]
+    SLICE_X57Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/I2
+    SLICE_X57Y24         LUT5 (Prop_lut5_I2_O)        0.306    17.263 f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/O
+                         net (fo=4, routed)           0.859    18.123    u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4_n_0
+    SLICE_X57Y25                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/I1
+    SLICE_X57Y25         LUT6 (Prop_lut6_I1_O)        0.124    18.247 f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/O
+                         net (fo=10, routed)          0.942    19.188    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[1]_4
+    SLICE_X60Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/I0
+    SLICE_X60Y24         LUT4 (Prop_lut4_I0_O)        0.124    19.312 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/O
+                         net (fo=1, routed)           0.000    19.312    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1_n_0
+    SLICE_X60Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/S[0]
+    SLICE_X60Y24         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.513    19.825 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/CO[3]
+                         net (fo=1, routed)           0.009    19.834    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85_n_0
+    SLICE_X60Y25                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CI
+    SLICE_X60Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117    19.951 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CO[3]
+                         net (fo=1, routed)           0.000    19.951    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50_n_0
+    SLICE_X60Y26                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CI
+    SLICE_X60Y26         CARRY4 (Prop_carry4_CI_CO[0])
+                                                      0.254    20.205 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CO[0]
+                         net (fo=17, routed)          0.826    21.031    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[2]_5[0]
+    SLICE_X58Y28                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_6__8_comp/I0
+    SLICE_X58Y28         LUT3 (Prop_lut3_I0_O)        0.367    21.398 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_6__8_comp/O
+                         net (fo=2, routed)           0.545    21.944    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[0][12]
+    RAMB18_X2Y11         RAMB18E1                                     r  u_soc/u_acc/g_ybank[1].u_y/mem_reg/DIADI[12]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_pll rise edge)   16.000    16.000 r  <hidden>
+    E3                                                0.000    16.000 r  CLK100MHZ
+                         net (fo=0)                   0.000    16.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.418    17.418 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.181    18.599    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.083    18.682 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.576    20.258    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.091    20.349 r  u_bufg_replica/O
+                         net (fo=2, routed)           0.133    20.482    clk_repN
+    BUFGCTRL_X0Y16                                                    r  u_bufg/I
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    20.573 r  u_bufg/O
+                         net (fo=5092, routed)        1.487    22.060    u_soc/u_acc/g_ybank[1].u_y/clk
+    RAMB18_X2Y11         RAMB18E1                                     r  u_soc/u_acc/g_ybank[1].u_y/mem_reg/CLKARDCLK
+                         clock pessimism              0.232    22.292    <hidden>
+                         clock uncertainty           -0.079    22.213    <hidden>
+    RAMB18_X2Y11         RAMB18E1 (Setup_ramb18e1_CLKARDCLK_DIADI[12])
+                                                     -0.241    21.972    u_soc/u_acc/g_ybank[1].u_y/mem_reg
+  -------------------------------------------------------------------
+                         required time                         21.972    <hidden>
+                         arrival time                         -21.944    <hidden>
+  -------------------------------------------------------------------
+                         slack                                  0.029    <hidden>
+
+Slack (MET) :             0.031ns  (required time - arrival time)
+  Source:                 u_soc/u_dcache/FSM_sequential_state_reg[3]_replica/C
+                            (rising edge-triggered cell FDRE clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Destination:            u_soc/u_acc/acc_sum__2/RSTB
+                            (rising edge-triggered cell DSP48E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Path Group:             clk_pll
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            16.000ns  (clk_pll rise@16.000ns - clk_pll rise@0.000ns)
+  Data Path Delay:        15.323ns  (logic 2.564ns (16.733%)  route 12.759ns (83.267%))
+  Logic Levels:           17  (LUT2=2 LUT3=4 LUT5=2 LUT6=9)
+  Clock Path Skew:        -0.024ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.111ns = ( 22.111 - 16.000 ) 
+    Source Clock Delay      (SCD):    6.387ns
+    Clock Pessimism Removal (CPR):    0.251ns
+  Clock Uncertainty:      0.079ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.141ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_pll rise edge)    0.000     0.000 r  <hidden>
+    E3                                                0.000     0.000 r  CLK100MHZ
+                         net (fo=0)                   0.000     0.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.489     1.489 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.253     2.742    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.088     2.830 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.655     4.485    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.096     4.581 r  u_bufg_replica/O
+                         net (fo=2, routed)           0.140     4.721    clk_repN
+    BUFGCTRL_X0Y16                                                    r  u_bufg/I
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.096     4.817 r  u_bufg/O
+                         net (fo=5092, routed)        1.569     6.387    u_soc/u_dcache/clk
+    SLICE_X29Y49         FDRE                                         r  u_soc/u_dcache/FSM_sequential_state_reg[3]_replica/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X29Y49         FDRE (Prop_fdre_C_Q)         0.456     6.843 r  u_soc/u_dcache/FSM_sequential_state_reg[3]_replica/Q
+                         net (fo=278, routed)         0.886     7.729    u_soc/u_dcache/state[3]_repN
+    SLICE_X29Y48                                                      r  u_soc/u_dcache/own_q[1]_i_4/I0
+    SLICE_X29Y48         LUT5 (Prop_lut5_I0_O)        0.124     7.853 f  u_soc/u_dcache/own_q[1]_i_4/O
+                         net (fo=5, routed)           0.445     8.298    u_soc/u_dcache/u_data/own_q_reg[0]
+    SLICE_X31Y48                                                      f  u_soc/u_dcache/u_data/own_q[1]_i_6/I0
+    SLICE_X31Y48         LUT2 (Prop_lut2_I0_O)        0.124     8.422 f  u_soc/u_dcache/u_data/own_q[1]_i_6/O
+                         net (fo=7, routed)           0.647     9.068    u_soc/u_dma/reqs[0]
+    SLICE_X31Y46                                                      f  u_soc/u_dma/own_q[1]_i_2/I4
+    SLICE_X31Y46         LUT6 (Prop_lut6_I4_O)        0.124     9.192 r  u_soc/u_dma/own_q[1]_i_2/O
+                         net (fo=2, routed)           0.489     9.682    u_soc/u_dma/FSM_onehot_state_reg[4]_0[1]
+    SLICE_X33Y47                                                      r  u_soc/u_dma/wr_q_i_1/I3
+    SLICE_X33Y47         LUT6 (Prop_lut6_I3_O)        0.124     9.806 r  u_soc/u_dma/wr_q_i_1/O
+                         net (fo=45, routed)          0.948    10.754    u_soc/u_dma/cur_wr
+    SLICE_X34Y48                                                      r  u_soc/u_dma/i_3_LOPT_REMAP/I4
+    SLICE_X34Y48         LUT6 (Prop_lut6_I4_O)        0.124    10.878 f  u_soc/u_dma/i_3_LOPT_REMAP/O
+                         net (fo=1, routed)           0.445    11.324    u_soc/u_dma/i_3/O_n
+    SLICE_X36Y47                                                      f  u_soc/u_dma/i_0_LOPT_REMAP/I0
+    SLICE_X36Y47         LUT6 (Prop_lut6_I0_O)        0.124    11.448 f  u_soc/u_dma/i_0_LOPT_REMAP/O
+                         net (fo=3, routed)           0.185    11.633    u_soc/u_xbar/slv_q_reg[0]_2
+    SLICE_X36Y47                                                      f  u_soc/u_xbar/slv_q[3]_i_10/I1
+    SLICE_X36Y47         LUT2 (Prop_lut2_I1_O)        0.124    11.757 f  u_soc/u_xbar/slv_q[3]_i_10/O
+                         net (fo=3, routed)           0.812    12.569    u_soc/u_xbar/slv_q[3]_i_10_n_0
+    SLICE_X39Y47                                                      f  u_soc/u_xbar/slv_q[3]_i_2/I5
+    SLICE_X39Y47         LUT6 (Prop_lut6_I5_O)        0.124    12.693 f  u_soc/u_xbar/slv_q[3]_i_2/O
+                         net (fo=3, routed)           0.821    13.514    u_soc/u_xbar/slv_q[3]_i_2_n_0
+    SLICE_X39Y46                                                      f  u_soc/u_xbar/slv_q[1]_i_2/I4
+    SLICE_X39Y46         LUT6 (Prop_lut6_I4_O)        0.124    13.638 f  u_soc/u_xbar/slv_q[1]_i_2/O
+                         net (fo=12, routed)          0.688    14.325    u_soc/u_xbar/slv_q[1]_i_2_n_0
+    SLICE_X38Y47                                                      f  u_soc/u_xbar/def_len_q[5]_i_3/I2
+    SLICE_X38Y47         LUT6 (Prop_lut6_I2_O)        0.124    14.449 f  u_soc/u_xbar/def_len_q[5]_i_3/O
+                         net (fo=109, routed)         0.377    14.826    u_soc/u_xbar/sel_def
+    SLICE_X39Y46                                                      f  u_soc/u_xbar/FSM_sequential_state[1]_i_9__0/I0
+    SLICE_X39Y46         LUT3 (Prop_lut3_I0_O)        0.124    14.950 r  u_soc/u_xbar/FSM_sequential_state[1]_i_9__0/O
+                         net (fo=19, routed)          0.868    15.818    u_soc/u_xbar/FSM_sequential_state[1]_i_9__0_n_0
+    SLICE_X43Y40                                                      r  u_soc/u_xbar/cnt_q[7]_i_3__0/I0
+    SLICE_X43Y40         LUT3 (Prop_lut3_I0_O)        0.124    15.942 r  u_soc/u_xbar/cnt_q[7]_i_3__0/O
+                         net (fo=3, routed)           0.677    16.619    u_soc/g_bridge[7].u_br/s_rready__0[0]
+    SLICE_X49Y39                                                      r  u_soc/g_bridge[7].u_br/rd_region_q[1]_i_3/I3
+    SLICE_X49Y39         LUT5 (Prop_lut5_I3_O)        0.124    16.743 r  u_soc/g_bridge[7].u_br/rd_region_q[1]_i_3/O
+                         net (fo=11, routed)          0.345    17.087    u_soc/u_dma/rd_bank_q_reg[1]
+    SLICE_X48Y38                                                      r  u_soc/u_dma/rd_bank_q[1]_i_2/I2
+    SLICE_X48Y38         LUT3 (Prop_lut3_I2_O)        0.124    17.211 r  u_soc/u_dma/rd_bank_q[1]_i_2/O
+                         net (fo=18, routed)          0.878    18.089    u_soc/g_bridge[7].u_br/r_req_7
+    SLICE_X48Y35                                                      r  u_soc/g_bridge[7].u_br/mem_reg_i_16/I0
+    SLICE_X48Y35         LUT3 (Prop_lut3_I0_O)        0.124    18.213 f  u_soc/g_bridge[7].u_br/mem_reg_i_16/O
+                         net (fo=61, routed)          0.918    19.131    u_soc/g_bridge[7].u_br/r_addr_224[1]
+    SLICE_X48Y35                                                      f  u_soc/g_bridge[7].u_br/acc_sum__2_i_3/I3
+    SLICE_X48Y35         LUT6 (Prop_lut6_I3_O)        0.124    19.255 f  u_soc/g_bridge[7].u_br/acc_sum__2_i_3/O
+                         net (fo=2, routed)           0.982    20.237    u_soc/u_acc/acc_sum__2_i_3_n_0_alias
+    SLICE_X54Y27                                                      f  u_soc/u_acc/acc_sum__2_i_1_comp/I4
+    SLICE_X54Y27         LUT6 (Prop_lut6_I4_O)        0.124    20.361 r  u_soc/u_acc/acc_sum__2_i_1_comp/O
+                         net (fo=2, routed)           1.348    21.710    u_soc/u_acc/acc_sum__2_i_1_n_0
+    DSP48_X1Y6           DSP48E1                                      r  u_soc/u_acc/acc_sum__2/RSTB
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_pll rise edge)   16.000    16.000 r  <hidden>
+    E3                                                0.000    16.000 r  CLK100MHZ
+                         net (fo=0)                   0.000    16.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.418    17.418 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.181    18.599    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.083    18.682 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.576    20.258    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.091    20.349 r  u_bufg_replica/O
+                         net (fo=2, routed)           0.133    20.482    clk_repN
+    BUFGCTRL_X0Y16                                                    r  u_bufg/I
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    20.573 r  u_bufg/O
+                         net (fo=5092, routed)        1.538    22.111    u_soc/u_acc/clk
+    DSP48_X1Y6           DSP48E1                                      r  u_soc/u_acc/acc_sum__2/CLK
+                         clock pessimism              0.251    22.362    <hidden>
+                         clock uncertainty           -0.079    22.283    <hidden>
+    DSP48_X1Y6           DSP48E1 (Setup_dsp48e1_CLK_RSTB)
+                                                     -0.543    21.740    u_soc/u_acc/acc_sum__2
+  -------------------------------------------------------------------
+                         required time                         21.740    <hidden>
+                         arrival time                         -21.710    <hidden>
+  -------------------------------------------------------------------
+                         slack                                  0.031    <hidden>
+
+Slack (MET) :             0.036ns  (required time - arrival time)
+  Source:                 u_soc/u_acc/acc_sum/CLK
+                            (rising edge-triggered cell DSP48E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Destination:            u_soc/u_acc/g_ybank[1].u_y/mem_reg/DIADI[9]
+                            (rising edge-triggered cell RAMB18E1 clocked by clk_pll  {rise@0.000ns fall@8.000ns period=16.000ns})
+  Path Group:             clk_pll
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            16.000ns  (clk_pll rise@16.000ns - clk_pll rise@0.000ns)
+  Data Path Delay:        15.693ns  (logic 10.988ns (70.017%)  route 4.705ns (29.983%))
+  Logic Levels:           20  (CARRY4=13 DSP48E1=3 LUT3=1 LUT4=1 LUT5=1 LUT6=1)
+  Clock Path Skew:        0.049ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    6.060ns = ( 22.060 - 16.000 ) 
+    Source Clock Delay      (SCD):    6.243ns
+    Clock Pessimism Removal (CPR):    0.232ns
+  Clock Uncertainty:      0.079ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.141ns
+    Phase Error              (PE):    0.000ns
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_pll rise edge)    0.000     0.000 r  <hidden>
+    E3                                                0.000     0.000 r  CLK100MHZ
+                         net (fo=0)                   0.000     0.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.489     1.489 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.253     2.742    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.088     2.830 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.655     4.485    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.096     4.581 r  u_bufg_replica/O
+                         net (fo=2, routed)           1.662     6.243    u_soc/u_acc/clk_repN_alias
+    DSP48_X1Y3           DSP48E1                                      r  u_soc/u_acc/acc_sum/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48_X1Y3           DSP48E1 (Prop_dsp48e1_CLK_PCOUT[47])
+                                                      2.488     8.731 r  u_soc/u_acc/acc_sum/PCOUT[47]
+                         net (fo=1, routed)           0.002     8.733    u_soc/u_acc/acc_sum_n_106
+    DSP48_X1Y4                                                        r  u_soc/u_acc/acc_sum__0/PCIN[47]
+    DSP48_X1Y4           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    10.446 r  u_soc/u_acc/acc_sum__0/PCOUT[47]
+                         net (fo=1, routed)           0.002    10.448    u_soc/u_acc/acc_sum__0_n_106
+    DSP48_X1Y5                                                        r  u_soc/u_acc/acc_sum__1/PCIN[47]
+    DSP48_X1Y5           DSP48E1 (Prop_dsp48e1_PCIN[47]_PCOUT[47])
+                                                      1.713    12.161 r  u_soc/u_acc/acc_sum__1/PCOUT[47]
+                         net (fo=1, routed)           0.002    12.163    u_soc/u_acc/acc_sum__1_n_106
+    DSP48_X1Y6                                                        r  u_soc/u_acc/acc_sum__2/PCIN[47]
+    DSP48_X1Y6           DSP48E1 (Prop_dsp48e1_PCIN[47]_P[0])
+                                                      1.518    13.681 r  u_soc/u_acc/acc_sum__2/P[0]
+                         net (fo=3, routed)           0.714    14.395    u_soc/u_acc/g_ybank[1].u_y/P[0]
+    SLICE_X53Y15                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/DI[0]
+    SLICE_X53Y15         CARRY4 (Prop_carry4_DI[0]_CO[3])
+                                                      0.526    14.921 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96/CO[3]
+                         net (fo=1, routed)           0.000    14.921    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_96_n_0
+    SLICE_X53Y16                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CI
+    SLICE_X53Y16         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.035 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95/CO[3]
+                         net (fo=1, routed)           0.000    15.035    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_95_n_0
+    SLICE_X53Y17                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CI
+    SLICE_X53Y17         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.149 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94/CO[3]
+                         net (fo=1, routed)           0.000    15.149    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_94_n_0
+    SLICE_X53Y18                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CI
+    SLICE_X53Y18         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.263 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74/CO[3]
+                         net (fo=1, routed)           0.000    15.263    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_74_n_0
+    SLICE_X53Y19                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CI
+    SLICE_X53Y19         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.377 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73/CO[3]
+                         net (fo=1, routed)           0.000    15.377    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_73_n_0
+    SLICE_X53Y20                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CI
+    SLICE_X53Y20         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.491 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70/CO[3]
+                         net (fo=1, routed)           0.000    15.491    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_70_n_0
+    SLICE_X53Y21                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CI
+    SLICE_X53Y21         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.605 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71/CO[3]
+                         net (fo=1, routed)           0.000    15.605    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_71_n_0
+    SLICE_X53Y22                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CI
+    SLICE_X53Y22         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.719 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69/CO[3]
+                         net (fo=1, routed)           0.000    15.719    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_69_n_0
+    SLICE_X53Y23                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CI
+    SLICE_X53Y23         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    15.833 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72/CO[3]
+                         net (fo=1, routed)           0.000    15.833    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_72_n_0
+    SLICE_X53Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/CI
+    SLICE_X53Y24         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.313    16.146 f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_68/O[3]
+                         net (fo=43, routed)          0.811    16.957    u_soc/u_acc/g_ybank[1].u_y/O[1]
+    SLICE_X57Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/I2
+    SLICE_X57Y24         LUT5 (Prop_lut5_I2_O)        0.306    17.263 f  u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4/O
+                         net (fo=4, routed)           0.859    18.123    u_soc/u_acc/g_ybank[1].u_y/result_q[26]_i_4_n_0
+    SLICE_X57Y25                                                      f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/I1
+    SLICE_X57Y25         LUT6 (Prop_lut6_I1_O)        0.124    18.247 f  u_soc/u_acc/g_ybank[1].u_y/result_q[24]_i_2/O
+                         net (fo=10, routed)          0.942    19.188    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[1]_4
+    SLICE_X60Y24                                                      f  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/I0
+    SLICE_X60Y24         LUT4 (Prop_lut4_I0_O)        0.124    19.312 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1/O
+                         net (fo=1, routed)           0.000    19.312    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_139__1_n_0
+    SLICE_X60Y24                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/S[0]
+    SLICE_X60Y24         CARRY4 (Prop_carry4_S[0]_CO[3])
+                                                      0.513    19.825 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85/CO[3]
+                         net (fo=1, routed)           0.009    19.834    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_85_n_0
+    SLICE_X60Y25                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CI
+    SLICE_X60Y25         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117    19.951 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50/CO[3]
+                         net (fo=1, routed)           0.000    19.951    u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_50_n_0
+    SLICE_X60Y26                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CI
+    SLICE_X60Y26         CARRY4 (Prop_carry4_CI_CO[0])
+                                                      0.254    20.205 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_22__1/CO[0]
+                         net (fo=17, routed)          0.675    20.880    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[2]_5[0]
+    SLICE_X63Y27                                                      r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_9__6_comp/I0
+    SLICE_X63Y27         LUT3 (Prop_lut3_I0_O)        0.367    21.247 r  u_soc/u_acc/g_ybank[1].u_y/mem_reg_i_9__6_comp/O
+                         net (fo=2, routed)           0.690    21.937    u_soc/u_acc/g_ybank[1].u_y/shift_q_reg[0][9]
+    RAMB18_X2Y11         RAMB18E1                                     r  u_soc/u_acc/g_ybank[1].u_y/mem_reg/DIADI[9]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_pll rise edge)   16.000    16.000 r  <hidden>
+    E3                                                0.000    16.000 r  CLK100MHZ
+                         net (fo=0)                   0.000    16.000    CLK100MHZ
+    E3                                                                r  CLK100MHZ_IBUF_inst/I
+    E3                   IBUF (Prop_ibuf_I_O)         1.418    17.418 r  CLK100MHZ_IBUF_inst/O
+                         net (fo=1, routed)           1.181    18.599    CLK100MHZ_IBUF
+    PLLE2_ADV_X1Y1                                                    r  u_pll/CLKIN1
+    PLLE2_ADV_X1Y1       PLLE2_ADV (Prop_plle2_adv_CLKIN1_CLKOUT0)
+                                                      0.083    18.682 r  u_pll/CLKOUT0
+                         net (fo=1, routed)           1.576    20.258    clk_pll
+    BUFGCTRL_X0Y17                                                    r  u_bufg_replica/I
+    BUFGCTRL_X0Y17       BUFG (Prop_bufg_I_O)         0.091    20.349 r  u_bufg_replica/O
+                         net (fo=2, routed)           0.133    20.482    clk_repN
+    BUFGCTRL_X0Y16                                                    r  u_bufg/I
+    BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    20.573 r  u_bufg/O
+                         net (fo=5092, routed)        1.487    22.060    u_soc/u_acc/g_ybank[1].u_y/clk
+    RAMB18_X2Y11         RAMB18E1                                     r  u_soc/u_acc/g_ybank[1].u_y/mem_reg/CLKARDCLK
+                         clock pessimism              0.232    22.292    <hidden>
+                         clock uncertainty           -0.079    22.213    <hidden>
+    RAMB18_X2Y11         RAMB18E1 (Setup_ramb18e1_CLKARDCLK_DIADI[9])
+                                                     -0.241    21.972    u_soc/u_acc/g_ybank[1].u_y/mem_reg
+  -------------------------------------------------------------------
+                         required time                         21.972    <hidden>
+                         arrival time                         -21.937    <hidden>
+  -------------------------------------------------------------------
+                         slack                                  0.036    <hidden>
+
+
+
+

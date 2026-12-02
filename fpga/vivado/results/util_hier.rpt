@@ -1,0 +1,69 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
+| Date         : Wed Dec  2 19:12:02 2026
+| Host         : onion-vivado running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_utilization -hierarchical -file build/div16/util_hier.rpt
+| Design       : arty_top
+| Device       : xc7a35tcsg324-1
+| Speed File   : -1
+| Design State : Physopt postRoute
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-----------------------+----------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|        Instance       |           Module           | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++-----------------------+----------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| arty_top              |                      (top) |      12381 |      12247 |     134 |    0 | 4771 |     21 |     12 |          5 |
+|   (arty_top)          |                      (top) |         10 |         10 |       0 |    0 |   45 |      0 |      0 |          0 |
+|   u_soc               |                    soc_top |      12372 |      12238 |     134 |    0 | 4726 |     21 |     12 |          5 |
+|     u_xbar            |                  axil_xbar |       1121 |       1121 |       0 |    0 |   26 |      0 |      0 |          0 |
+|     g_bridge[0].u_br  |            axil_reg_bridge |         51 |         51 |       0 |    0 |   29 |      0 |      0 |          0 |
+|     g_bridge[10].u_br |          axil_reg_bridge_0 |         56 |         56 |       0 |    0 |   23 |      0 |      0 |          0 |
+|     g_bridge[12].u_br |          axil_reg_bridge_2 |         59 |         59 |       0 |    0 |   23 |      0 |      0 |          0 |
+|     g_bridge[13].u_br |          axil_reg_bridge_3 |         51 |         51 |       0 |    0 |   30 |      0 |      0 |          0 |
+|     g_bridge[1].u_br  |          axil_reg_bridge_4 |        106 |        106 |       0 |    0 |   34 |      0 |      0 |          0 |
+|     g_bridge[3].u_br  |          axil_reg_bridge_6 |        115 |        115 |       0 |    0 |   23 |      0 |      0 |          0 |
+|     g_bridge[4].u_br  |          axil_reg_bridge_7 |        103 |        103 |       0 |    0 |   23 |      0 |      0 |          0 |
+|     g_bridge[7].u_br  |         axil_reg_bridge_10 |        102 |        102 |       0 |    0 |   29 |      0 |      0 |          0 |
+|     u_acc             |                  mac_accel |        460 |        460 |       0 |    0 |  173 |      0 |     10 |          5 |
+|       (u_acc)         |                  mac_accel |        172 |        172 |       0 |    0 |  173 |      0 |      0 |          5 |
+|       g_bank[1].u_x   | sdp_ram__parameterized2_17 |         72 |         72 |       0 |    0 |    0 |      0 |      1 |          0 |
+|       g_ybank[1].u_y  | sdp_ram__parameterized3_22 |        181 |        181 |       0 |    0 |    0 |      0 |      1 |          0 |
+|     u_core            |                       core |       4920 |       4820 |     100 |    0 | 1246 |      0 |      0 |          0 |
+|       (u_core)        |                       core |       2619 |       2619 |       0 |    0 |  662 |      0 |      0 |          0 |
+|       u_bpred         |                      bpred |        466 |        410 |      56 |    0 |  154 |      0 |      0 |          0 |
+|       u_csr           |                        csr |       1450 |       1450 |       0 |    0 |  290 |      0 |      0 |          0 |
+|       u_mdu           |                        mdu |        283 |        283 |       0 |    0 |  140 |      0 |      0 |          0 |
+|       u_rf            |                    regfile |        108 |         64 |      44 |    0 |    0 |      0 |      0 |          0 |
+|     u_dcache          |                     dcache |       2388 |       2388 |       0 |    0 |  639 |      1 |      1 |          0 |
+|       (u_dcache)      |                     dcache |       1950 |       1950 |       0 |    0 |  639 |      0 |      0 |          0 |
+|       u_data          |    sdp_ram__parameterized1 |        161 |        161 |       0 |    0 |    0 |      1 |      0 |          0 |
+|       u_tag           |                 sdp_ram_14 |        278 |        278 |       0 |    0 |    0 |      0 |      1 |          0 |
+|     u_dma             |                        dma |       1644 |       1644 |       0 |    0 |  780 |      0 |      0 |          0 |
+|     u_gpio            |                       gpio |        108 |        108 |       0 |    0 |  256 |      0 |      0 |          0 |
+|       (u_gpio)        |                       gpio |         13 |         13 |       0 |    0 |  192 |      0 |      0 |          0 |
+|       u_sync          |      sync2__parameterized0 |         96 |         96 |       0 |    0 |   64 |      0 |      0 |          0 |
+|     u_i2c             |                        i2c |         84 |         84 |       0 |    0 |   99 |      0 |      0 |          0 |
+|       (u_i2c)         |                        i2c |         50 |         50 |       0 |    0 |   95 |      0 |      0 |          0 |
+|     u_icache          |                     icache |        152 |        130 |      22 |    0 |  305 |      1 |      1 |          0 |
+|       (u_icache)      |                     icache |        133 |        111 |      22 |    0 |  305 |      0 |      0 |          0 |
+|     u_pwm             |                        pwm |        119 |        119 |       0 |    0 |  189 |      0 |      0 |          0 |
+|     u_spi             |                        spi |         61 |         61 |       0 |    0 |   87 |      0 |      0 |          0 |
+|       (u_spi)         |                        spi |         59 |         59 |       0 |    0 |   85 |      0 |      0 |          0 |
+|     u_timer           |                      timer |        114 |        114 |       0 |    0 |  225 |      0 |      0 |          0 |
+|     u_uart            |                       uart |        134 |        122 |      12 |    0 |  119 |      0 |      0 |          0 |
+|       (u_uart)        |                       uart |         57 |         57 |       0 |    0 |   97 |      0 |      0 |          0 |
+|     u_wdt             |                        wdt |        165 |        165 |       0 |    0 |  172 |      0 |      0 |          0 |
++-----------------------+----------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

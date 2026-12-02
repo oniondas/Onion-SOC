@@ -1,0 +1,9 @@
+div20: pll_div=20 strategy=perf period_ns=20.000 wns_ns=0.779 whs_ns=0.061 fmax_est_mhz=52.03 impl_s=596
+div17: pll_div=17 strategy=perf period_ns=17.000 wns_ns=0.151 whs_ns=0.045 fmax_est_mhz=59.35 impl_s=775
+div16: pll_div=16 strategy=perf period_ns=16.000 wns_ns=0.021 whs_ns=0.037 fmax_est_mhz=62.58 impl_s=1309
+div15: pll_div=15 strategy=perf period_ns=15.000 wns_ns=-0.792 whs_ns=0.051 fmax_est_mhz=63.32 impl_s=1071
+div14: pll_div=14 strategy=perf period_ns=14.000 wns_ns=-1.748 whs_ns=0.047 fmax_est_mhz=63.50 impl_s=1085
+div13: pll_div=13 strategy=perf period_ns=13.000 wns_ns=-2.690 whs_ns=0.044 fmax_est_mhz=63.73 impl_s=1081
+div12: pll_div=12 strategy=perf period_ns=12.000 wns_ns=-3.884 whs_ns=0.044 fmax_est_mhz=62.96 impl_s=969
+solo17 (perf, alone on 12 cores): pll_div=17 strategy=perf period_ns=17.000 wns_ns=0.151 whs_ns=0.045 fmax_est_mhz=59.35 impl_s=737
+def17 (default directives): pll_div=17 strategy=default period_ns=17.000 wns_ns=0.168 whs_ns=0.073 fmax_est_mhz=59.41 impl_s=588

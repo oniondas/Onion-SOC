@@ -11,6 +11,9 @@ Arty's USB serial port.
 
 ## Results (measured on the board, 2 Dec 2026)
 
+The same RTL built with AMD Vivado instead runs on this board at 62.5 MHz (212 CoreMark) with
+29 % fewer LUTs: see [`../vivado/`](../vivado/README.md) for the side-by-side comparison.
+
 | | |
 |---|---|
 | Clock | **33.33 MHz** (PLL: 100 MHz × 10 / 30) |
