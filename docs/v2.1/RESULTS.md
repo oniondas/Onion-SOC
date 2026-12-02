@@ -71,9 +71,34 @@ detailed routing, so differences under ~0.5 ns are within the tool's run-to-run 
 The slow corner was not analysed at this stage.
 
 The unregistered EX redirect (2-cycle mispredict instead of 3) also did not lengthen the
-critical path here, and gives CoreMark 3.433 (+1.3 %) and Dhrystone 0.945. Full layout
-runs of both (registered = shipped, unregistered = candidate), all corners, 10 ns target:
-**pending**; the faster Fmax × IPC wins.
+critical path here, and gives CoreMark 3.433 (+1.3 %) and Dhrystone 0.945. Its full layout
+run is still going; it ships only if its Fmax × IPC beats the registered core.
+
+### Full layout (shipped core)
+
+LibreLane 3.0.17, Sky130 HD, same SDC as v1, 10 ns target, core utilisation 30 % and
+placement density 40 % (lowered from 40 / 50 so detailed routing converges; the run at the
+default density was still routing 11 600 violations when this one finished).
+
+| | v1 (12.5 ns run) | v2.1 (10 ns run) |
+|---|---|---|
+| Fmax tt, register-to-register | 87.1 MHz (WNS +1.022 ns) | **89.9 MHz** (WNS −1.119 ns) |
+| Fmax ss | 46 MHz | **47.2 MHz** (WNS −11.179 ns, register-to-register) |
+| Fmax tt, all paths (v1's headline number) | 84.8 MHz (flop → I-cache address port) | 81.6 MHz (debug port → debug port, WNS −2.252 ns) |
+| Std-cell area | 0.536 mm² | **0.502 mm²** |
+| Die | 0.896 mm² | 1.025 mm² (lower utilisation) |
+| DRC / LVS / antenna | 0 / clean / 0 | 0 / clean / 0 |
+| Cells | | 238 205 |
+| Power (tt, 10 ns, vectorless) | | 244 mW |
+
+The worst tt paths overall run from the debug register port to the debug register port. In
+a core-only run they have generic I/O delays and no flop on either side; in the SoC they
+end in debug-module flops. The 24 (ss) and 2 (tt) hold violations are on
+the same port paths; register-to-register hold is clean.
+
+The layout gain over v1 (register-to-register: +3 % tt, +3 % ss) is smaller than the global-route estimate suggested
+(−14 % critical path). Detailed-route parasitics and the lower placement density lengthen
+wires. The 12.5 ns run (v1's target) is still routing and is the like-for-like comparison.
 
 ## System tests (all pass, normal and FPGA builds)
 

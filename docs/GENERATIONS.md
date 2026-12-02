@@ -27,9 +27,9 @@ Nothing has run on an FPGA or on silicon yet.
 | FIR 16 taps × 256 samples vs software, CPU copies data | sim | 7.84× | 7.93× | 7.39× (accelerator unchanged; the software baseline got faster) | |
 | FIR vs software, best path | sim | 7.84× | **32.5×** (DMA, data in scratchpad) | 30.2× (same hardware; faster software baseline) | |
 | FIR vs software, data in cached SRAM | sim | 7.84× | **26.8×** (DMA + flush) | not re-measured (DMA unchanged) | |
-| Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | **pending** | |
-| Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | **pending** | |
-| Core std-cell area after layout | layout | 0.536 mm² (die 0.896 mm²) | **pending** | **pending** | |
+| Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | **89.9 MHz** reg-to-reg (81.6 incl. debug-port paths, see note) | |
+| Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | **47.2 MHz** | |
+| Core std-cell area after layout | layout | 0.536 mm² (die 0.896 mm²) | **pending** | **0.502 mm²** (die 1.025 mm², 30 % utilisation) | |
 | Core area, Sky130 HD | synth | 236 523 µm² | **213 920 µm²** (−9.6 %) | **212 453 µm²** (−0.7 % vs v2) | |
 | Core flops / clock gates | synth | 4 413 / 0 | 4 528 / **86** | 4 596 / 86 | |
 | Core clock-pin energy, CoreMark | model | 203.4 µW/MHz | **40.9 µW/MHz** (−80 %) | not re-measured | |
@@ -51,7 +51,7 @@ v2.1 changed nothing on the feature list; each change answers a weak spot in the
 |---|---|---|
 | Hardware gain at `-O2`: +0.0 % over v1 (2.714) | **2.902** (+6.9 % over v2, same `-O2` binary) | load-fed branches resolved in MEM (66 % of load-use stalls were load → branch); MUL forwarded again after the split |
 | Hardware gain with the v2 flags: +6.1 % | **3.294** (+4.7 % over v2, +11.1 % over v1, same binary) | same, plus BTB-missed branches redirected from ID on the BHT bit |
-| Deepest logic path: single-cycle 33×33 multiplier (67 levels) | reg-to-reg critical path 9.70 → 8.36 ns (tt, after global route) | multiplier split; full-layout Fmax **pending** |
+| Deepest logic path: single-cycle 33×33 multiplier (67 levels) | reg-to-reg critical path 9.70 → 8.36 ns (tt, after global route); full layout: 89.9 MHz tt, 47.2 MHz ss | multiplier split. The layout gain is smaller than the global-route estimate (see note) |
 | Artix-7 size doubled (regfile, BTB, BHT not in LUT-RAM) | 11 344 LUTs / 5 030 FFs (−18 % / −40 %) | FPGA build writes them as arrays |
 | Coverage below v1 (line 90.7 %) | **98.1 %** line, above v1 | JTAG test on the coverage build, new checks; found 2 debug-module spec bugs |
 | Toggle coverage below v1 | 90.1 % / 97.8 %: **still below v1** (91.0 / 99.1) | the design is about twice v1's size; the rest is left visible, not excluded |
@@ -111,6 +111,17 @@ placement, buffering and repair.
   two retirement traces match instruction by instruction. v1's 50 = 49 riscv-tests + 1 CSR/trap test.
 * **FIR**: v1 `sw/demo`, v2 `sw/demo` (CPU copies) and `sw/v2demo` (DMA variants A–D, docs/v2/dma.md).
   Every variant checks the output bit-exact against software.
+* **v2.1 Fmax and layout**: LibreLane 3.0.17, same SDC as v1, 10 ns target, core utilisation 30 % and
+  placement density 40 % (v1: 40 / 50; lowered so detailed routing converges). Post-route STA with
+  extracted parasitics. Register-to-register setup WNS: tt −1.119 ns → 1 / 11.119 ns = 89.9 MHz;
+  ss −11.179 ns → 1 / 21.179 ns = 47.2 MHz (ss is limited by a register-to-register path). The
+  worst tt paths overall are core-port to core-port paths of the debug register interface
+  (WNS −2.252 ns → 81.6 MHz): with the generic I/O delays of a core-only run these ports have no
+  flop on either side; in the SoC they connect to debug-module flops. v1's 84.8 MHz is its overall
+  WNS (a flop → I-cache address port path); v1's register-to-register WNS (+1.022 ns at 12.5 ns)
+  is 87.1 MHz, so like for like: 87.1 → 89.9 MHz tt (+3 %), 46 → 47.2 MHz ss. Hold: 0 register-to-register violations; 24 (ss) and
+  2 (tt) on the same port paths. DRC 0 (Magic, KLayout), LVS clean, antenna 0. Single run,
+  not a sign-off frequency; the 12.5 ns run (v1's target) is still routing.
 * **Fmax and layout area**: v1 from `syn/openlane` results, LibreLane 3.0.17, v2 SDC, 12.5 ns run:
   tt setup WNS +0.712 ns → 1 / 11.788 ns = 84.8 MHz; ss WNS −9.27 ns → 1 / 21.77 ns ≈ 46 MHz.
   DRC 0, LVS clean, antenna 0. Single-corner Fmax from WNS, not a sign-off frequency.
