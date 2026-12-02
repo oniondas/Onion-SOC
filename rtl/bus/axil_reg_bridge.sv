@@ -71,9 +71,12 @@ module axil_reg_bridge (
   logic        rd_acc, wr_acc, r_next, w_next;
 
   // next beat address (see header)
-  logic [31:0] wmask;
-  assign wmask   = {22'd0, len_q, 2'b00};
-  assign addr_nx = wrap_q ? ((addr_q & ~wmask) | ((addr_q + 32'd4) & wmask)) : (addr_q + 32'd4);
+  // v2.1: the wrap mask only spans bits 9:0 (len_q is 8 bits, beats are 4 bytes), so it is
+  // 10 bits wide; above bit 9 a WRAP burst never changes the address.
+  logic [9:0]  wmask, lo_inc;
+  assign wmask   = {len_q, 2'b00};
+  assign lo_inc  = addr_q[9:0] + 10'd4;
+  assign addr_nx = wrap_q ? {addr_q[31:10], (addr_q[9:0] & ~wmask) | (lo_inc & wmask)} : (addr_q + 32'd4);
 
   assign rd_acc = (state == S_IDLE) && s_arvalid;
   assign wr_acc = (state == S_IDLE) && !s_arvalid && s_awvalid && s_wvalid;

@@ -144,8 +144,8 @@ module dm (
       default: ;
     endcase
   end
-  logic [31:0] sb_inc;
-  assign sb_inc = (sbaccess == 3'd0) ? 32'd1 : (sbaccess == 3'd1) ? 32'd2 : 32'd4;
+  logic [2:0]  sb_inc;     // access size in bytes: 1, 2 or 4
+  assign sb_inc = (sbaccess == 3'd0) ? 3'd1 : (sbaccess == 3'd1) ? 3'd2 : 3'd4;
 
   // a new SBA access may start only when idle and no error is latched
   logic sb_ok;
@@ -202,6 +202,12 @@ module dm (
             if (!dmi_wdata[0]) begin            // dmactive = 0: reset the DM
               ndmreset <= 1'b0; haltreq_q <= 1'b0; resumereq_q <= 1'b0;
               cmderr <= '0; hartsel <= '0;
+              // v2.1: debug spec 0.13.2, dmactive = 0 returns the DM's registers to their
+              // reset values. v2 kept DATA0 and the SBA configuration/errors; an access
+              // already on the bus finishes (sbbusy, sbaddr and sbdata are left alone).
+              data0 <= '0;
+              sberror <= '0; sbbusyerror <= 1'b0;
+              sbaccess <= 3'd2; sbreadonaddr <= 1'b0; sbreadondata <= 1'b0; sbautoinc <= 1'b0;
             end else begin
               ndmreset  <= dmi_wdata[1];
               hartsel   <= dmi_wdata[25:16];
@@ -252,8 +258,10 @@ module dm (
         w_done     <= 1'b0;
       end else if ((wr && (dmi_addr == A_SBDATA0 || (dmi_addr == A_SBADDRESS0 && sbreadonaddr))) ||
                    (rd && dmi_addr == A_SBDATA0 && sbreadondata)) begin
-        if (sb_ok && !sb_align_ok) sberror <= 3'd3;
-        else if (sb_ok && !sb_size_ok) sberror <= 3'd4;
+        // v2.1: an unsupported size is reported as such (4) even though the alignment
+        // check, which only knows sizes 0-2, also fails for it (v2 reported 3)
+        if (sb_ok && !sb_size_ok)       sberror <= 3'd4;
+        else if (sb_ok && !sb_align_ok) sberror <= 3'd3;
       end
 
       // ---- SBA bus side
@@ -264,7 +272,7 @@ module dm (
         if (m_rresp != 2'b00) sberror <= 3'd2;
         else begin
           sbdata <= sb_rext;
-          if (sbautoinc) sbaddr <= sbaddr + sb_inc;
+          if (sbautoinc) sbaddr <= sbaddr + 32'(sb_inc);
         end
       end
       if (sb_wr_pend) begin
@@ -274,7 +282,7 @@ module dm (
           sb_wr_pend <= 1'b0;
           sbbusy     <= 1'b0;
           if (m_bresp != 2'b00) sberror <= 3'd2;
-          else if (sbautoinc)   sbaddr <= sbaddr + sb_inc;
+          else if (sbautoinc)   sbaddr <= sbaddr + 32'(sb_inc);
         end
       end
 
