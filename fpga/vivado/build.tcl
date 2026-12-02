@@ -24,6 +24,9 @@
 set PLL_DIV  [lindex $argv 0]
 set OUT      [lindex $argv 1]
 set STRAT    [expr {[llength $argv] > 2 ? [lindex $argv 2] : "perf"}]
+# v2.2: optional VCO multiplier (env PLL_MULT, default 10): clk = 100 MHz * PLL_MULT / PLL_DIV
+set PLL_MULT [expr {[info exists ::env(PLL_MULT)] ? $::env(PLL_MULT) : 10}]
+set TAG      [expr {$PLL_MULT == 10 ? "div$PLL_DIV" : "m${PLL_MULT}d$PLL_DIV"}]
 set ROOT     [file normalize [file dirname [info script]]/../..]
 set PART     xc7a35tcsg324-1
 file mkdir $OUT
@@ -41,7 +44,7 @@ read_xdc         $ROOT/fpga/arty/arty.xdc
 # SYNTHESIS removes simulation-only code; ONION_NO_CG turns the core's clock
 # gates into clock enables (an FPGA has no glitch-free gate in the fabric that
 # Vivado would time correctly through a LUT, and BUFGCE count is tiny).
-set syn_opts [list -top arty_top -part $PART -generic PLL_DIV=$PLL_DIV \
+set syn_opts [list -top arty_top -part $PART -generic PLL_DIV=$PLL_DIV -generic PLL_MULT=$PLL_MULT \
                    -verilog_define SYNTHESIS -verilog_define ONION_NO_CG]
 if {$STRAT eq "perf"} { lappend syn_opts -directive PerformanceOptimized -retiming }
 set t0 [clock seconds]
@@ -76,9 +79,9 @@ set whs [get_property SLACK [get_timing_paths -delay_type min -max_paths 1]]
 set per [get_property PERIOD [get_clocks -of_objects [get_pins u_bufg/O]]]
 set fmax [format %.2f [expr {1000.0 / ($per - $wns)}]]
 set fp [open $OUT/summary.txt w]
-puts $fp "pll_div=$PLL_DIV strategy=$STRAT period_ns=$per wns_ns=$wns whs_ns=$whs fmax_est_mhz=$fmax impl_s=[expr {$t1 - $t0}]"
+puts $fp "pll_mult=$PLL_MULT pll_div=$PLL_DIV strategy=$STRAT period_ns=$per wns_ns=$wns whs_ns=$whs fmax_est_mhz=$fmax impl_s=[expr {$t1 - $t0}]"
 close $fp
 
 if {$wns >= 0 && $whs >= 0} {
-  write_bitstream -force $OUT/onion_arty_div$PLL_DIV.bit
+  write_bitstream -force $OUT/onion_arty_$TAG.bit
 }
