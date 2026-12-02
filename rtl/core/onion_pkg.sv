@@ -107,6 +107,12 @@ package onion_pkg;
   localparam logic [11:0] CSR_MIE       = 12'h304;
   localparam logic [11:0] CSR_MTVEC     = 12'h305;
   localparam logic [11:0] CSR_MCOUNTEREN = 12'h306;   // v2.2
+  localparam logic [11:0] CSR_MTVT      = 12'h307;    // v2.2 CLIC
+  localparam logic [11:0] CSR_MNXTI     = 12'h345;
+  localparam logic [11:0] CSR_MINTTHRESH = 12'h347;
+  localparam logic [11:0] CSR_MSCRATCHCSW  = 12'h348;
+  localparam logic [11:0] CSR_MSCRATCHCSWL = 12'h349;
+  localparam logic [11:0] CSR_MINTSTATUS = 12'hFB1;
   localparam logic [11:0] CSR_PMPCFG0   = 12'h3A0;    // v2.2 PMP
   localparam logic [11:0] CSR_PMPCFG1   = 12'h3A1;
   localparam logic [11:0] CSR_PMPADDR0  = 12'h3B0;

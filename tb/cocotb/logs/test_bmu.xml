@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796181825" />
-    <testcase name="corners_and_random" classname="test_bmu" file="/home/user/onion/tb/cocotb/test_bmu.py" lineno="23" time="1.6800079345703125" sim_time_ns="32880.001" ratio_time="19571.33673205511" />
+    <property name="random_seed" value="1796244859" />
+    <testcase name="corners_and_random" classname="test_bmu" file="/home/user/onion-soc/tb/cocotb/test_bmu.py" lineno="23" time="1.436629295349121" sim_time_ns="32880.001" ratio_time="22886.906947007297" />
   </testsuite>
 </testsuites>

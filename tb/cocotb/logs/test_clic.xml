@@ -1,0 +1,8 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1796245246" />
+    <testcase name="random_arbitration" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="46" time="0.8407893180847168" sim_time_ns="108050.001" ratio_time="128510.19711588799" />
+    <testcase name="pending_rules" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="87" time="0.12959527969360352" sim_time_ns="15510.00099999999" ratio_time="119680.29265162752" />
+    <testcase name="ack_masks_one_cycle" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="134" time="0.0015859603881835938" sim_time_ns="190.00100000000384" ratio_time="119801.85723151175" />
+  </testsuite>
+</testsuites>

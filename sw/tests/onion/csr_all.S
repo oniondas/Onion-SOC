@@ -103,7 +103,15 @@ _start:
     li   t1, -1
     csrw mtvec, t1
     csrr t0, mtvec
-    CHECK t0, 0xfffffffd
+    CHECK t0, 0xffffffc3        # v2.2: mode 11 = CLIC mode, base 64-byte aligned
+    li   t1, -2
+    csrw mtvec, t1              # mode 10 (reserved) -> 00
+    csrr t0, mtvec
+    CHECK t0, 0xfffffffc
+    li   t1, 0x10000041
+    csrw mtvec, t1
+    csrr t0, mtvec
+    CHECK t0, 0x10000041
     csrw mtvec, s1
     NEXT                        # 10 64-bit counters: write and read high halves
     csrw mcycle, x0

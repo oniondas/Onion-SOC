@@ -67,6 +67,15 @@ results["v2 peripherals"] = ("PASS" if v2ok else "FAIL") + \
     f" (WDT x2 resets, I2C EEPROM, PWM pins {'ok' if pwm_ok else 'BAD'}, DMA; FIR {fir.group(1) if fir else '?'}x with DMA, {fir21.group(1) if fir21 else '?'}x scratchpad+packed)"
 ok_all &= v2ok
 
+# v2.2 CLIC: latency, nesting, tail chaining, threshold, mnlbits, timer, WFI, table fault, MRET vectoring
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/clictest")], capture_output=True)
+p = run("clic", ["+sram=sw/clictest/build/clictest.hex", "+uart_div=4", "+max_cycles=3000000"])
+lat = re.search(r"vectored (\d+) cycles, common entry (\d+) cycles", p.stdout)
+cok = p.returncode == 0 and "CLIC TEST PASSED" in p.stdout
+results["clic"] = ("PASS" if cok else "FAIL") + \
+    f" ({p.stdout.count('[PASS]')} checks; latency {lat.group(1) if lat else '?'} vectored, {lat.group(2) if lat else '?'} common entry)"
+ok_all &= cok
+
 # JTAG debug: OpenOCD-style bit-banging of the TAP/DTM/DM against the running SoC
 gdb = ["--gdb"] if shutil.which("openocd") and shutil.which("gdb-multiarch") else []
 p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/debug_test.py")] + gdb,

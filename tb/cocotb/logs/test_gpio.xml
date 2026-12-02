@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796181907" />
-    <testcase name="registers_and_irq" classname="test_gpio" file="/home/user/onion/tb/cocotb/test_gpio.py" lineno="9" time="0.11082172393798828" sim_time_ns="10920.001" ratio_time="98536.64617336604" />
+    <property name="random_seed" value="1796245053" />
+    <testcase name="registers_and_irq" classname="test_gpio" file="/home/user/onion-soc/tb/cocotb/test_gpio.py" lineno="9" time="0.061504364013671875" sim_time_ns="10920.001" ratio_time="177548.39311195188" />
   </testsuite>
 </testsuites>

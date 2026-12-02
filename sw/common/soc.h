@@ -132,6 +132,52 @@
 #define DMA_ST_DONE   (1u << 1)
 #define DMA_ST_ERR    (1u << 2)
 
+/* v2.2: CLIC (core-local interrupt controller, Smclic + Smclicshv draft). Active when
+   mtvec[1:0] = 3; see docs/v2.2/clic.md. */
+#define CLIC_BASE      0x20020000u
+#define CLIC_CFG       REG32(CLIC_BASE + 0x0000)   /* [3:0] mnlbits */
+#define CLIC_INFO      REG32(CLIC_BASE + 0x0004)
+#define CLIC_INT(i)    REG32(CLIC_BASE + 0x1000 + 4 * (i))
+#define CLIC_IP(i)     (*(volatile uint8_t *)(CLIC_BASE + 0x1000 + 4 * (i) + 0))
+#define CLIC_IE(i)     (*(volatile uint8_t *)(CLIC_BASE + 0x1000 + 4 * (i) + 1))
+#define CLIC_ATTR(i)   (*(volatile uint8_t *)(CLIC_BASE + 0x1000 + 4 * (i) + 2))
+#define CLIC_CTL(i)    (*(volatile uint8_t *)(CLIC_BASE + 0x1000 + 4 * (i) + 3))
+#define CLIC_ATTR_SHV  (1u << 0)   /* hardware vectored */
+#define CLIC_ATTR_EDGE (1u << 1)   /* edge (1) / level (0) triggered */
+#define CLIC_ATTR_NEG  (1u << 2)   /* falling / active low */
+#define CLIC_ID_MSI    3
+#define CLIC_ID_MTI    7
+#define CLIC_ID_MEI    11
+#define CLIC_ID_UART   16
+#define CLIC_ID_GPIO   17
+#define CLIC_ID_SPI    18
+#define CLIC_ID_ACC    19
+#define CLIC_ID_I2C    20
+#define CLIC_ID_PWM    21
+#define CLIC_ID_WDT    22
+#define CLIC_ID_DMA    23
+
+/* v2.2: power management unit (docs/v2.2/pmu.md) */
+#define PMU_BASE       0x2000A000u
+#define PMU_CTRL       REG32(PMU_BASE + 0x00)
+#define PMU_CLKEN      REG32(PMU_BASE + 0x04)
+#define PMU_STATUS     REG32(PMU_BASE + 0x08)
+#define PMU_SLEEPCYC   REG32(PMU_BASE + 0x0C)
+#define PMU_STOPCYC    REG32(PMU_BASE + 0x10)
+#define PMU_WAKES      REG32(PMU_BASE + 0x14)
+#define PMU_CTRL_DEEP        (1u << 0)
+#define PMU_CTRL_SLEEPONEXIT (1u << 1)
+#define PMU_CLK_UART   (1u << 0)
+#define PMU_CLK_GPIO   (1u << 1)
+#define PMU_CLK_SPI    (1u << 2)
+#define PMU_CLK_ACC    (1u << 3)
+#define PMU_CLK_I2C    (1u << 4)
+#define PMU_CLK_PWM    (1u << 5)
+#define PMU_CLK_DMA    (1u << 6)
+#define PMU_CLK_ALL    0x7Fu
+#define PMU_ST_LASTSTOP (1u << 0)
+#define PMU_ST_HELDOFF  (1u << 1)
+
 #define SIM_EXIT      REG32(0x2000F000u)
 #define SIM_PUTC      REG32(0x2000F004u)
 

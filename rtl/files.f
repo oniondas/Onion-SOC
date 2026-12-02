@@ -30,6 +30,7 @@ rtl/periph/dma.sv
 rtl/debug/jtag_dtm.sv
 rtl/debug/dm.sv
 rtl/periph/intc.sv
+rtl/periph/clic.sv
 rtl/periph/simctrl.sv
 rtl/accel/mac_accel.sv
 rtl/top/soc_top.sv

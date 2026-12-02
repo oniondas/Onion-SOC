@@ -26,7 +26,9 @@ CSR = dict(mstatus=0x300, misa=0x301, mie=0x304, mtvec=0x305, mscratch=0x340, me
            mcause=0x342, mtval=0x343, mip=0x344, mcycle=0xB00, minstret=0xB02,
            mcycleh=0xB80, minstreth=0xB82, cycle=0xC00, time=0xC01, instret=0xC02,
            cycleh=0xC80, timeh=0xC81, instreth=0xC82, mvendorid=0xF11, marchid=0xF12,
-           mimpid=0xF13, mhartid=0xF14, mcounteren=0x306)
+           mimpid=0xF13, mhartid=0xF14, mcounteren=0x306,
+           mtvt=0x307, mnxti=0x345, mintthresh=0x347, mscratchcsw=0x348, mscratchcswl=0x349,
+           mintstatus=0xFB1)
 MISA_VAL = (1 << 30) | (1 << 8) | (1 << 12) | (1 << 20)   # MXL=1 (32-bit), I, M, U (v2.2)
 NPMP = 8
 
@@ -78,6 +80,11 @@ class ISS:
         self.mcounteren = 0
         self.pmpcfg = [0] * NPMP
         self.pmpaddr = [0] * NPMP
+        self.mtvt = 0             # v2.2 CLIC (no interrupts in lock-step runs: mnxti reads 0)
+        self.mth = 0
+        self.mil = 0
+        self.mpil = 0
+        self.minhv = 0
         self.mip_ext = 0          # externally driven pending bits (unused in lockstep runs)
         self.cycle = 0
         self.instret = 0
@@ -175,6 +182,22 @@ class ISS:
             return MISA_VAL
         if a == CSR["mip"]:
             return self.mip_ext
+        if a == CSR["mcause"] and self.clic():
+            c = self.csr["mcause"]
+            return ((c & 0x8000_0FFF) | (self.minhv << 30) | (3 * self.mpp_m << 28) |
+                    (self.mstatus_mpie << 27) | (self.mpil << 16))
+        if a == CSR["mtvt"]:
+            return self.mtvt
+        if a == CSR["mintstatus"]:
+            return self.mil << 24
+        if a == CSR["mintthresh"]:
+            return self.mth
+        if a == CSR["mnxti"]:
+            return 0
+        if a == CSR["mscratchcsw"]:
+            return self.csw_src if self.mpp_m else self.csr["mscratch"]
+        if a == CSR["mscratchcswl"]:
+            return self.csr["mscratch"] if self.swap_l() else self.csw_src
         for k in ("mie", "mtvec", "mscratch", "mepc", "mcause", "mtval"):
             if a == CSR[k]:
                 return self.csr[k]
@@ -223,13 +246,31 @@ class ISS:
             pass                                       # read-only zero
         elif a == CSR["mie"]:
             self.csr["mie"] = v & 0x888
-        elif a == CSR["mtvec"]:
-            self.csr["mtvec"] = v & ~2 & MASK32          # modes 0 and 1 only
+        elif a == CSR["mtvec"]:                           # 00 direct, 01 vectored, 11 CLIC
+            self.csr["mtvec"] = (v & ~0x3C) if (v & 3) == 3 else (v & ~2 & MASK32)
+        elif a == CSR["mtvt"]:
+            self.mtvt = v & ~0x3F
+        elif a == CSR["mintthresh"]:
+            self.mth = v & 0xFF
+        elif a == CSR["mnxti"]:
+            pass                                          # mstatus side effect: see execute()
+        elif a == CSR["mscratchcsw"]:
+            if not self.mpp_m:
+                self.csr["mscratch"] = v
+        elif a == CSR["mscratchcswl"]:
+            if self.swap_l():
+                self.csr["mscratch"] = v
         elif a == CSR["mepc"]:
             self.csr["mepc"] = v & ~3 & MASK32
-        elif a in (CSR["mscratch"], CSR["mcause"], CSR["mtval"]):
-            self.csr[{CSR["mscratch"]: "mscratch", CSR["mcause"]: "mcause",
-                      CSR["mtval"]: "mtval"}[a]] = v
+        elif a == CSR["mcause"]:
+            self.csr["mcause"] = v
+            if self.clic():                               # mpp / mpie alias mstatus
+                self.minhv = (v >> 30) & 1
+                self.mpil = (v >> 16) & 0xFF
+                self.mpp_m = int(((v >> 28) & 3) == 3)
+                self.mstatus_mpie = (v >> 27) & 1
+        elif a in (CSR["mscratch"], CSR["mtval"]):
+            self.csr[{CSR["mscratch"]: "mscratch", CSR["mtval"]: "mtval"}[a]] = v
         elif a == CSR["mcycle"]:
             self.cycle = (self.cycle & ~MASK32) | v
         elif a == CSR["mcycleh"]:
@@ -245,14 +286,24 @@ class ISS:
         else:
             raise Trap(2)
 
+    def clic(self):
+        return (self.csr["mtvec"] & 3) == 3
+
+    def swap_l(self):
+        return (self.mpil == 0) != (self.mil == 0)
+
     def take_trap(self, cause, tval, interrupt=False):
         self.csr["mepc"] = self.pc
         self.csr["mcause"] = ((1 << 31) | cause) if interrupt else cause
         self.csr["mtval"] = tval
         self.mstatus_mpie, self.mstatus_mie = self.mstatus_mie, 0
         self.mpp_m, self.priv_m = self.priv_m, 1
+        self.mpil = self.mil
+        self.minhv = 0
         base = self.csr["mtvec"] & ~3
-        if interrupt and (self.csr["mtvec"] & 1):
+        if self.clic():
+            self.pc = self.csr["mtvec"] & ~0x3F       # exceptions (no interrupts in the ISS)
+        elif interrupt and (self.csr["mtvec"] & 1):
             self.pc = u32(base + 4 * cause)
         else:
             self.pc = base
@@ -368,6 +419,10 @@ class ISS:
                     self.priv_m, self.mpp_m = self.mpp_m, 0
                     if not self.priv_m:
                         self.mprv = 0
+                    self.mil = self.mpil
+                    if self.clic() and self.minhv:           # refetch the vector at mepc
+                        self.minhv = 0
+                        return 0, 0, self.fetch(self.csr["mepc"]) & ~1
                     return 0, 0, self.csr["mepc"]
                 if insn == 0x10500073:                   # WFI = nop (illegal in U if TW)
                     if not self.priv_m and self.tw:
@@ -379,9 +434,19 @@ class ISS:
             csr_a = insn >> 20
             self.csr_priv(csr_a)
             src = rs1 if f3 & 4 else a                   # immediate forms use zimm
-            old = self.csr_read(csr_a)
             kind = f3 & 3
+            if (csr_a in (CSR["mscratchcsw"], CSR["mscratchcswl"]) and kind != 1) or \
+               (csr_a == CSR["mnxti"] and kind == 1):
+                raise Trap(2, insn)
+            self.csw_src = src
+            old = self.csr_read(csr_a)
             do_write = kind == 1 or rs1 != 0
+            if csr_a == CSR["mnxti"] and do_write:          # updates mstatus.MIE like mstatus
+                if (csr_a >> 10) == 3:
+                    raise Trap(2, insn)
+                bit = (src >> 3) & 1
+                self.mstatus_mie = (self.mstatus_mie | bit) if kind == 2 else (self.mstatus_mie & ~bit & 1)
+                return rd, old, npc
             if do_write:
                 new = {1: src, 2: old | src, 3: old & ~src & MASK32}[kind]
                 self.csr_write(csr_a, new)

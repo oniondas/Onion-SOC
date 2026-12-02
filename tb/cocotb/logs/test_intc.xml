@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796181973" />
-    <testcase name="random_patterns" classname="test_intc" file="/home/user/onion/tb/cocotb/test_intc.py" lineno="9" time="0.30197596549987793" sim_time_ns="36050.001" ratio_time="119380.36505761108" />
+    <property name="random_seed" value="1796245208" />
+    <testcase name="random_patterns" classname="test_intc" file="/home/user/onion-soc/tb/cocotb/test_intc.py" lineno="9" time="0.2872195243835449" sim_time_ns="36050.001" ratio_time="125513.75494884475" />
   </testsuite>
 </testsuites>

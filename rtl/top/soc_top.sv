@@ -70,6 +70,9 @@ module soc_top #(
   logic        irq_msip, irq_mtip, irq_meip;
   logic [63:0] mtime;
   logic        core_sleep;
+  logic        clic_valid, clic_shv, clic_ack;      // v2.2 CLIC
+  logic [4:0]  clic_id, clic_ack_id;
+  logic [7:0]  clic_level;
   // debug: core <-> Debug Module
   logic        dbg_haltreq, dbg_resumereq, dbg_halted, dbg_resumeack;
   logic        dbg_reg_req, dbg_reg_we, dbg_reg_err;
@@ -84,12 +87,13 @@ module soc_top #(
     .dc_rdata, .dc_stall,
     .irq_msip, .irq_mtip, .irq_meip, .mtime,
     .sleep_o (core_sleep),
+    .clic_valid, .clic_id, .clic_level, .clic_shv, .clic_ack, .clic_ack_id,
     .dbg_haltreq, .dbg_resumereq, .dbg_halted, .dbg_resumeack,
     .dbg_reg_req, .dbg_reg_we, .dbg_reg_addr, .dbg_reg_wdata, .dbg_reg_rdata, .dbg_reg_err
   );
 
   localparam int NM = 4;
-  localparam int NS = 14;
+  localparam int NS = 15;
   // master 0 = D-cache, master 1 = I-cache, master 2 = DMA, master 3 = debug SBA
   logic [NM-1:0]    m_awvalid, m_awready, m_wvalid, m_wready, m_bvalid, m_bready;
   logic [NM-1:0]    m_arvalid, m_arready, m_rvalid, m_rready;
@@ -137,6 +141,7 @@ module soc_top #(
 
   // ------------------------------------------------------------ interconnect
   localparam logic [NS*32-1:0] SLV_BASE = {
+    32'h2002_0000,   // 14 CLIC (v2.2), 8 KB
     32'h2001_0000,   // 13 scratchpad 8 KB (uncached)
     32'h2000_9000,   // 12 dma registers
     32'h2000_8000,   // 11 wdt
@@ -153,6 +158,7 @@ module soc_top #(
     32'h0000_0000    // 0 rom
   };
   localparam logic [NS*32-1:0] SLV_MASK = {
+    32'hFFFF_E000,   // CLIC 8 KB
     32'hFFFF_E000,   // scratchpad 8 KB
     {11{32'hFFFF_F000}},
     32'hFFFF_0000,   // sram 64 KB
@@ -221,6 +227,13 @@ module soc_top #(
                    .src({irq_dma, irq_wdt, irq_pwm, irq_i2c, irq_acc, irq_spi, irq_gpio, irq_uart, 1'b0}),
                    .meip(irq_meip));
   mac_accel u_acc (.clk, .rst, `SLV(7), .irq(irq_acc));
+  // v2.2: CLIC. MSI/MTI/MEI keep their standard ids (3/7/11; MEI is the old
+  // PLIC-lite, so CLINT-mode software is unchanged), peripherals from id 16.
+  clic #(.NINT(32)) u_clic (.clk, .rst, `SLV(14),
+    .src({8'd0, irq_dma, irq_wdt, irq_pwm, irq_i2c, irq_acc, irq_spi, irq_gpio, irq_uart,
+          4'd0, irq_meip, 3'd0, irq_mtip, 3'd0, irq_msip, 3'd0}),
+    .irq_valid (clic_valid), .irq_id (clic_id), .irq_level (clic_level), .irq_shv (clic_shv),
+    .ack (clic_ack), .ack_id (clic_ack_id));
   simctrl u_sim   (.clk, .rst, `SLV(8), .exit_valid(sim_exit_valid), .exit_code(sim_exit_code));
   i2c     u_i2c   (.clk, .rst, `SLV(9), .irq(irq_i2c), .scl_i(i2c_scl_i), .sda_i(i2c_sda_i),
                    .scl_oe(i2c_scl_oe), .sda_oe(i2c_sda_oe));

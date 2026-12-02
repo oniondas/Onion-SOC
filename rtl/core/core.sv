@@ -51,6 +51,13 @@ module core
   input  logic        irq_meip,
   input  logic [63:0] mtime,
   output logic        sleep_o,        // v2: core clock stopped by WFI
+  // ---- v2.2 CLIC (rtl/periph/clic.sv): best pending interrupt, registered
+  input  logic        clic_valid,
+  input  logic [4:0]  clic_id,
+  input  logic [7:0]  clic_level,
+  input  logic        clic_shv,
+  output logic        clic_ack,
+  output logic [4:0]  clic_ack_id,
   // ---- v2 debug (RISC-V External Debug Support 0.13: halt / resume / step,
   //      abstract register access; driven by rtl/debug/dm.sv)
   input  logic        dbg_haltreq,
@@ -76,6 +83,7 @@ module core
     logic [31:0] pred_target;
     logic        fault;
     logic        bht_t;      // v2.1: BHT direction bit, read in IF even on a BTB miss
+    logic        vec;        // v2.2: failed CLIC vector-table fetch (fault = 1)
   } if_id_t;
 
   typedef struct packed {
@@ -88,6 +96,7 @@ module core
     logic        pred_taken;
     logic [31:0] pred_target;
     logic        fault;
+    logic        vec;        // v2.2: see if_id_t
     logic        late;       // v2.1: branch whose operand comes from the load ahead of it
     logic        late_a;     //       rs1 / rs2 is that load's rd
     logic        late_b;
@@ -147,7 +156,11 @@ module core
   logic [31:0] ex_redirect_pc, mem_redirect_pc;
   logic ex_commit, ex_advance;
   logic redir_q, mdu_busy;            // v2: registered EX redirect
-  logic [31:0] redir_pc_q;
+  logic vf_start, vf_arm_q, vf_wait_q, vf_go_q, vf_dead_q, vec_done;   // v2.2 CLIC vectoring
+  logic [31:0] vf_tgt_q;
+  logic trap_shv, mret_vec;
+  logic [31:0] redir_pc_q, exc_pc_q;
+  logic        exc_ovr_q;
   // v2 debug state (see the "Debug" section below)
   logic        halted_q, flushed_q, step_armed_q, step_done_q, ebreakm_q, step_q;
   logic [2:0]  dcause_q;
@@ -258,7 +271,9 @@ module core
   always_comb begin
     if (rst)                 ic_next = onion_pkg::RESET_PC;
     else if (mem_redirect_u) ic_next = mem_redirect_pc;
-    else if (redir_q)        ic_next = redir_pc_q;
+    else if (redir_q)        ic_next = exc_ovr_q ? exc_pc_q : redir_pc_q;
+    else if (vf_go_q)        ic_next = vf_tgt_q;           // v2.2: CLIC vector pointer
+    else if (vf_wait_q || vf_dead_q) ic_next = pc_f;       //       table word in IF
     else if (mdu_busy || id_hold || late_hold_u) ic_next = pc_f;
     else if (id_redirect_u)  ic_next = id_redirect_pc;
     else if (!fetch_ok)      ic_next = pc_f;
@@ -277,11 +292,54 @@ module core
   always_ff @(posedge cclk) begin
     if (rst)            redir_q <= 1'b0;
     else if (!g_stall)  redir_q <= ex_redirect && !mem_redirect;
-    if (ex_redirect)    redir_pc_q <= ex_redirect_pc;
+    if (!g_stall) begin
+      redir_pc_q <= ex_redirect_pc;
+      // exception trap or late-branch replay: target chosen here, not in EX
+      exc_ovr_q  <= ex_act_u && !mis_m_u && !dbg_take_u && exc;
+      exc_pc_q   <= m_late_v ? e_q.pc : tvec_exc;
+    end
   end
 
   assign ic_addr_next = ic_next;
   assign ic_addr_cur  = pc_f;
+
+  // ---- v2.2: CLIC hardware vectoring (Smclicshv)
+  // A hardware-vectored interrupt (or an MRET with mcause.minhv = 1) redirects
+  // fetch to the table entry (mtvt + 4·id, or mepc). The word fetched there is
+  // a pointer, not an instruction: it is captured into vf_tgt_q and fetch is
+  // redirected once more, to the handler. Registering the pointer keeps the
+  // I-cache data output out of the I-cache address path (the critical path of
+  // v1). Timing, trap in EX at t: t+1 redirect, t+2 table word in IF,
+  // t+3 redirect to the handler, t+4 handler in IF, t+6 handler in EX
+  // (two cycles more than a jump to a fixed vector, and no software dispatch).
+  // The pipeline is empty during this (everything younger was flushed by the
+  // trap), so nothing else can redirect fetch meanwhile. If the table fetch
+  // faults (PMP, or a non-executable region), the word goes down the pipe as a
+  // faulting NOP marked `vec`, EX raises an instruction access fault with
+  // mepc = table address, and mcause.minhv stays 1 so MRET can retry.
+  assign vec_done = vf_wait_q && fetch_ok && !if_fault && !g_stall;
+  always_ff @(posedge cclk) begin
+    if (rst) begin
+      vf_arm_q  <= 1'b0;
+      vf_wait_q <= 1'b0;
+      vf_go_q   <= 1'b0;
+      vf_dead_q <= 1'b0;
+    end else if (!g_stall) begin
+      vf_arm_q <= vf_start;
+      vf_go_q  <= 1'b0;
+      if (mem_redirect || (ex_redirect && !vf_start)) begin
+        vf_wait_q <= 1'b0;
+        vf_dead_q <= 1'b0;
+      end else if (vf_arm_q) begin
+        vf_wait_q <= 1'b1;
+      end else if (vf_wait_q && fetch_ok) begin
+        vf_wait_q <= 1'b0;
+        vf_go_q   <= !if_fault;
+        vf_dead_q <= if_fault;
+      end
+    end
+    if (vec_done) vf_tgt_q <= {ic_instr[31:1], 1'b0};
+  end
 
   // IF → ID
   always_ff @(posedge cclk) begin
@@ -295,6 +353,15 @@ module core
       d_q <= d_q;
     end else if (id_redirect) begin
       d_q.valid <= 1'b0;      // the instruction in IF is the wrong path
+    end else if (vf_wait_q || vf_go_q || vf_dead_q || vf_arm_q) begin
+      // v2.2: a vector-table word is not an instruction; only a failed
+      // table fetch goes down the pipe (as a fault)
+      d_q.valid       <= vf_wait_q && fetch_ok && if_fault;
+      d_q.pc          <= pc_f;
+      d_q.instr       <= onion_pkg::NOP_INSTR;
+      d_q.pred_taken  <= 1'b0;
+      d_q.fault       <= 1'b1;
+      d_q.vec         <= 1'b1;
     end else if (fetch_ok) begin
       d_q.valid       <= 1'b1;
       d_q.pc          <= pc_f;
@@ -302,6 +369,7 @@ module core
       d_q.pred_taken  <= bp_taken && !if_fault;
       d_q.pred_target <= bp_target;
       d_q.fault       <= if_fault;
+      d_q.vec         <= 1'b0;
       d_q.bht_t       <= bp_dir;
     end else begin
       d_q.valid <= 1'b0;
@@ -480,7 +548,7 @@ module core
   );
 
   // ---- CSR + traps
-  logic [31:0] csr_rdata, trap_vector, mepc;
+  logic [31:0] csr_rdata, tvec_exc, tvec_irq, mepc;
   logic        csr_illegal, irq_pending;
   logic [4:0]  irq_cause;
   logic        exc;
@@ -572,11 +640,19 @@ module core
   assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u || mis_m_u || y_replay_u ||
                          pmp_refetch_u;
   assign ex_redirect   = ex_redirect_u && !g_stall;
+  // Redirect target. v2.2: everything that depends on `exc` (an exception in
+  // EX: misalignment and PMP come from the address adder) is resolved one
+  // cycle later. ex_redirect_pc assumes no exception; exc_ovr_q / exc_pc_q
+  // record that an exception (or a late-branch replay, which also depends on
+  // exc) overrides it, and IF picks between the two registered values. The
+  // only exc-dependent logic left in EX ends at single flops (redir_q,
+  // exc_ovr_q, the CSR trap updates), not at a 32-bit target mux behind the
+  // trap-vector adder.
   always_comb begin
     if (mis_m_u)        ex_redirect_pc = m_redirect_pc;   // older than anything in EX
-    else if (dbg_take_u || y_replay_u) ex_redirect_pc = e_q.pc;  // refetched later
-    else if (take_trap_u) ex_redirect_pc = trap_vector;
-    else if (mret_u)    ex_redirect_pc = mepc;
+    else if (dbg_take_u) ex_redirect_pc = e_q.pc;          // refetched later
+    else if (irq_pending && !m_late_v && !step_armed_q && !step_done_q) ex_redirect_pc = tvec_irq;
+    else if (e_q.c.is_mret) ex_redirect_pc = mepc;
     else                ex_redirect_pc = act_taken ? act_target : pc_plus4;
   end
 
@@ -601,7 +677,8 @@ module core
     .trap_pc     (e_q.pc),
     .trap_tval   (exc ? exc_tval : 32'd0),
     .mret_take   (mret_take),
-    .trap_vector (trap_vector),
+    .tvec_exc    (tvec_exc),
+    .tvec_irq    (tvec_irq),
     .mepc_o      (mepc),
     .irq_msip, .irq_mtip, .irq_meip,
     .irq_pending (irq_pending),
@@ -617,8 +694,14 @@ module core
     .dpriv_m_o   (dpriv_m),
     .tw_o        (mstatus_tw),
     .pmp_cfg_o   (pmp_cfg),
-    .pmp_addr_o  (pmp_addr)
+    .pmp_addr_o  (pmp_addr),
+    .clic_valid, .clic_id, .clic_level, .clic_shv, .clic_ack, .clic_ack_id,
+    .trap_shv_o  (trap_shv),
+    .mret_vec_o  (mret_vec),
+    .trap_minhv  (exc && e_q.fault && e_q.vec),
+    .vec_done    (vec_done)
   );
+  assign vf_start = (take_trap && !exc && trap_shv) || (mret_take && mret_vec);
 
   // branch predictor training
   // v2.1: a late branch trains the predictor from MEM when it resolves. The
@@ -683,6 +766,7 @@ module core
       e_q.pred_taken  <= d_q.pred_taken || id_redirect;
       e_q.pred_target <= id_redirect ? id_redirect_pc : d_q.pred_target;
       e_q.fault       <= d_q.fault;
+      e_q.vec         <= d_q.vec;
       e_q.late        <= late_ok;
       e_q.late_a      <= late_ok && lu_a;
       e_q.late_b      <= late_ok && lu_b;

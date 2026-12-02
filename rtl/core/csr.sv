@@ -20,6 +20,25 @@
 //   mstatus.MPIE ← MIE,  MIE ← 0
 //   next pc = mtvec.BASE (+ 4·cause if vectored and interrupt)
 // MRET: MIE ← MPIE, MPIE ← 1, next pc = mepc.
+//
+// v2.2 CLIC mode (mtvec.mode = 11; Smclic + Smclicshv, v0.9 draft subset):
+//   interrupts come from clic.sv as one pre-arbitrated {valid, id, level, shv}.
+//   Taken when level > max(mintstatus.mil, mintthresh) and (MIE or in U-mode);
+//   mie/mip are not used. Trap entry: mcause.mpil ← mil, mil ← level; a
+//   hardware-vectored (shv) interrupt jumps through the table at mtvt + 4·id
+//   (core.sv fetches the pointer; mcause.minhv = 1 until it has), anything
+//   else goes to mtvec[31:6]·64. MRET: mil ← mpil (and if minhv is set, the
+//   core refetches the pointer at mepc). mcause.mpp / mpie are the same
+//   flops as mstatus.MPP / MPIE.
+//   mnxti (CSRRSI/CSRRCI): updates mstatus.MIE like mstatus, and returns the
+//   table address of the best pending non-shv interrupt whose level exceeds
+//   max(mcause.mpil, mintthresh), else 0. If it returns one and the
+//   instruction writes (uimm ≠ 0), that interrupt is claimed: mil ← its
+//   level, mcause.exccode ← id, an edge-triggered pending bit is cleared.
+//   This is RISC-V's tail-chaining: a handler loops on mnxti instead of
+//   returning and re-entering.
+//   mscratchcsw / mscratchcswl (CSRRW only): swap with mscratch when the trap
+//   came from another privilege mode / from interrupt level 0.
 // =============================================================================
 module csr
 (
@@ -40,7 +59,8 @@ module csr
   input  logic [31:0] trap_pc,
   input  logic [31:0] trap_tval,
   input  logic        mret_take,
-  output logic [31:0] trap_vector,   // target for the trap being taken now
+  output logic [31:0] tvec_exc,      // trap target for an exception
+  output logic [31:0] tvec_irq,      // trap target for the interrupt in irq_cause
   output logic [31:0] mepc_o,
   // interrupts
   input  logic        irq_msip,
@@ -58,6 +78,17 @@ module csr
   output logic        tw_o,          // mstatus.TW
   output logic [63:0] pmp_cfg_o,     // pmpcfg0..1 (8 entries)
   output logic [255:0] pmp_addr_o,   // pmpaddr0..7
+  // v2.2 CLIC
+  input  logic        clic_valid,
+  input  logic [4:0]  clic_id,
+  input  logic [7:0]  clic_level,
+  input  logic        clic_shv,
+  output logic        clic_ack,      // edge pending bit of clic_id to clear
+  output logic [4:0]  clic_ack_id,
+  output logic        trap_shv_o,    // the interrupt being taken is hardware-vectored
+  output logic        mret_vec_o,    // MRET must refetch the vector at mepc (minhv)
+  input  logic        trap_minhv,    // the exception is a failed vector-table fetch
+  input  logic        vec_done,      // the vector-table pointer was fetched
   // counters
   input  logic        instret_inc,
   input  logic        hold,          // v2.2: core asleep (WFI); only used by the FPGA build
@@ -69,6 +100,21 @@ module csr
   logic [7:0]  pmpcfg_q [8];
   logic [31:0] pmpaddr_q [8];
   logic [31:0] mie_q, mtvec_q, mscratch_q, mepc_q, mcause_q, mtval_q;
+  logic [31:0] mtvt_q;                             // v2.2 CLIC
+  logic [7:0]  mth_q, mil_q, mpil_q;
+  logic        minhv_q;
+  logic        clic_mode, nxti_avail, swap_l;
+  logic [7:0]  thr;
+  logic [31:0] nxti_val, mcause_r;
+  assign clic_mode  = mtvec_q[1:0] == 2'b11;
+  assign thr        = (mil_q > mth_q) ? mil_q : mth_q;
+  assign nxti_avail = clic_mode && clic_valid && !clic_shv &&
+                      clic_level > ((mpil_q > mth_q) ? mpil_q : mth_q);
+  assign nxti_val   = nxti_avail ? (mtvt_q + {25'd0, clic_id, 2'b00}) : 32'd0;
+  assign swap_l     = (mpil_q == 8'd0) != (mil_q == 8'd0);
+  assign mcause_r   = clic_mode ? {mcause_q[31], minhv_q, {2{mpp_m}}, mpie_bit, 3'b0, mpil_q, 4'b0,
+                                   mcause_q[11:0]}
+                                : mcause_q;
   logic [63:0] mcycle_q, minstret_q;
   logic [31:0] mip_w;
 
@@ -90,7 +136,13 @@ module csr
       onion_pkg::CSR_MTVEC:     csr_rdata = mtvec_q;
       onion_pkg::CSR_MSCRATCH:  csr_rdata = mscratch_q;
       onion_pkg::CSR_MEPC:      csr_rdata = mepc_q;
-      onion_pkg::CSR_MCAUSE:    csr_rdata = mcause_q;
+      onion_pkg::CSR_MCAUSE:    csr_rdata = mcause_r;
+      onion_pkg::CSR_MTVT:      csr_rdata = mtvt_q;
+      onion_pkg::CSR_MINTSTATUS: csr_rdata = {mil_q, 24'd0};
+      onion_pkg::CSR_MINTTHRESH: csr_rdata = {24'd0, mth_q};
+      onion_pkg::CSR_MNXTI:     csr_rdata = nxti_val;
+      onion_pkg::CSR_MSCRATCHCSW:  csr_rdata = mpp_m  ? csr_operand : mscratch_q;
+      onion_pkg::CSR_MSCRATCHCSWL: csr_rdata = swap_l ? mscratch_q : csr_operand;
       onion_pkg::CSR_MTVAL:     csr_rdata = mtval_q;
       onion_pkg::CSR_MIP:       csr_rdata = mip_w;
       onion_pkg::CSR_MCYCLE,   onion_pkg::CSR_CYCLE:    csr_rdata = mcycle_q[31:0];
@@ -119,8 +171,12 @@ module csr
                     (csr_addr[9:8] != 2'b00 || (is_ucnt && !mcounteren_q[csr_addr[1:0]]));
 
   // illegal: unknown CSR, or a write to the read-only space (addr[11:10]==11)
+  logic form_bad;     // CSRRW only for mscratchcsw(l); no CSRRW for mnxti
+  assign form_bad = ((csr_addr == onion_pkg::CSR_MSCRATCHCSW || csr_addr == onion_pkg::CSR_MSCRATCHCSWL) &&
+                     csr_op != onion_pkg::CSR_RW) ||
+                    (csr_addr == onion_pkg::CSR_MNXTI && csr_op == onion_pkg::CSR_RW);
   assign csr_illegal = (csr_op != onion_pkg::CSR_NONE) &&
-                       (!known || priv_bad || (csr_wr && csr_addr[11:10] == 2'b11));
+                       (!known || priv_bad || form_bad || (csr_wr && csr_addr[11:10] == 2'b11));
 
   logic [31:0] wval;
   always_comb begin
@@ -137,17 +193,38 @@ module csr
 
   // ------------------------------------------------------------------ interrupts
   logic [31:0] pend;
+  logic        clic_ok;
   assign pend        = mip_w & mie_q;
-  assign irq_pending = (mie_bit || !priv_m) && (pend != 32'd0);
-  assign irq_wake    = (pend != 32'd0);
+  assign clic_ok     = clic_valid && (clic_level > thr);
+  assign irq_wake    = clic_mode ? clic_ok : (pend != 32'd0);
+  assign irq_pending = (mie_bit || !priv_m) && irq_wake;
   always_comb begin
-    if (pend[11])      irq_cause = onion_pkg::IRQ_MEI;
+    if (clic_mode)     irq_cause = clic_id;
+    else if (pend[11]) irq_cause = onion_pkg::IRQ_MEI;
     else if (pend[3])  irq_cause = onion_pkg::IRQ_MSI;
     else               irq_cause = onion_pkg::IRQ_MTI;
   end
 
-  assign trap_vector = (trap_irq && mtvec_q[0]) ? ({mtvec_q[31:2], 2'b00} + {25'b0, trap_cause, 2'b00})
-                                                : {mtvec_q[31:2], 2'b00};
+  // v2.2: the two trap targets are computed separately, from CSR and
+  // interrupt-controller flops only. Which one is used depends on whether the
+  // instruction in EX raises an exception, and that is known late (the
+  // misalignment and PMP checks sit behind the address adder), so the choice
+  // is made one cycle later, from registered state (core.sv, exc_ovr_q).
+  // That keeps the mtvec + 4·cause adder and this mux off the EX path.
+  assign tvec_exc = clic_mode ? {mtvec_q[31:6], 6'b0} : {mtvec_q[31:2], 2'b00};
+  always_comb begin
+    if (clic_mode)
+      tvec_irq = clic_shv ? (mtvt_q + {25'b0, irq_cause, 2'b00}) : {mtvec_q[31:6], 6'b0};
+    else
+      tvec_irq = mtvec_q[0] ? ({mtvec_q[31:2], 2'b00} + {25'b0, irq_cause, 2'b00})
+                            : {mtvec_q[31:2], 2'b00};
+  end
+  assign trap_shv_o = clic_mode && trap_irq && clic_shv;
+  assign mret_vec_o = clic_mode && minhv_q;
+  logic nxti_claim;
+  assign nxti_claim  = do_write && csr_addr == onion_pkg::CSR_MNXTI && nxti_avail;
+  assign clic_ack    = clic_mode && ((trap_take && trap_irq && clic_shv) || nxti_claim);
+  assign clic_ack_id = clic_id;
   assign mepc_o = mepc_q;
   assign priv_m_o  = priv_m;
   assign dpriv_m_o = priv_m && (!mprv || mpp_m);
@@ -191,6 +268,8 @@ module csr
       mcause_q   <= 32'd0;
       mtval_q    <= 32'd0;
       mcounteren_q <= 3'd0;
+      mtvt_q     <= 32'd0;
+      mth_q      <= 8'd0;
       for (int i = 0; i < 8; i++) begin
         pmpcfg_q[i]  <= 8'd0;
         pmpaddr_q[i] <= 32'd0;
@@ -202,10 +281,17 @@ module csr
     end else if (do_write && !mret_take) begin
       unique case (csr_addr)
         onion_pkg::CSR_MIE:      mie_q      <= wval & 32'h0000_0888;
-        onion_pkg::CSR_MTVEC:    mtvec_q    <= {wval[31:2], 1'b0, wval[0]};
+        // mode 11 = CLIC (base 64-byte aligned), else 00 direct / 01 vectored
+        onion_pkg::CSR_MTVEC:    mtvec_q    <= (wval[1:0] == 2'b11) ? {wval[31:6], 4'b0, 2'b11}
+                                                                     : {wval[31:2], 1'b0, wval[0]};
         onion_pkg::CSR_MSCRATCH: mscratch_q <= wval;
+        onion_pkg::CSR_MSCRATCHCSW:  if (!mpp_m) mscratch_q <= wval;
+        onion_pkg::CSR_MSCRATCHCSWL: if (swap_l) mscratch_q <= wval;
         onion_pkg::CSR_MEPC:     mepc_q     <= {wval[31:2], 2'b00};
         onion_pkg::CSR_MCAUSE:   mcause_q   <= wval;
+        onion_pkg::CSR_MNXTI:    if (nxti_avail) mcause_q <= {1'b1, 26'd0, clic_id};
+        onion_pkg::CSR_MTVT:     mtvt_q     <= {wval[31:6], 6'b0};
+        onion_pkg::CSR_MINTTHRESH: mth_q    <= wval[7:0];
         onion_pkg::CSR_MTVAL:    mtval_q    <= wval;
         onion_pkg::CSR_MCOUNTEREN: mcounteren_q <= wval[2:0];
         onion_pkg::CSR_PMPCFG0, onion_pkg::CSR_PMPCFG1:
@@ -229,7 +315,24 @@ module csr
       tw         <= 1'b0;
       mcycle_q   <= 64'd0;
       minstret_q <= 64'd0;
+      mil_q      <= 8'd0;
+      mpil_q     <= 8'd0;
+      minhv_q    <= 1'b0;
     end else begin
+      // v2.2 CLIC level state
+      if (trap_take) begin
+        mpil_q  <= mil_q;
+        if (clic_mode && trap_irq) mil_q <= clic_level;
+        minhv_q <= trap_shv_o || trap_minhv;
+      end else if (mret_take) begin
+        mil_q   <= mpil_q;
+      end else if (nxti_claim) begin
+        mil_q   <= clic_level;
+      end else if (do_write && clic_mode && csr_addr == onion_pkg::CSR_MCAUSE) begin
+        minhv_q <= wval[30];
+        mpil_q  <= wval[23:16];
+      end
+      if (vec_done) minhv_q <= 1'b0;
       // a CSR write to either half of a counter replaces that cycle's
       // increment (privileged spec §3.1.10: "the write is done instead of
       // the increment"; riscv-tests rv32mi-instret_overflow checks it)
@@ -261,6 +364,12 @@ module csr
             mpp_m   <= wval[12:11] == 2'b11;          // WARL: S/reserved → U
             mprv    <= wval[17];
             tw      <= wval[21];
+          end
+          onion_pkg::CSR_MNXTI:    mie_bit <= (csr_op == onion_pkg::CSR_RS) ? (mie_bit | csr_operand[3])
+                                                                            : (mie_bit & ~csr_operand[3]);
+          onion_pkg::CSR_MCAUSE:   if (clic_mode) begin       // mcause.mpp / mpie alias mstatus
+            mpp_m    <= wval[29:28] == 2'b11;
+            mpie_bit <= wval[27];
           end
           onion_pkg::CSR_MCYCLE:   mcycle_q[31:0]    <= wval;
           onion_pkg::CSR_MCYCLEH:  mcycle_q[63:32]   <= wval;
