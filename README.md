@@ -28,66 +28,84 @@ then RTL, then a cocotb test that checks the RTL against the model.
 - **Run it locally:** `scripts/demo.sh` builds the firmware and the simulator, boots the SoC and
   writes a waveform ([details](#demo)).
 - **Read the design:** [design and verification report](docs/report/REPORT.md), one
-  [document per block](docs/modules/), one [document per v2 change](docs/v2/).
+  [document per block](docs/modules/), one document per change for [v2](docs/v2/) and
+  [v2.1](docs/v2.1/).
 
-![OnionSoC v2 top-level block diagram](docs/figures/soc_top.svg)
+![OnionSoC top-level block diagram](docs/figures/soc_top.svg)
 
-## v1 and v2 at a glance
+## v1, v2 and v2.1 at a glance
 
-v1 is commit `20616f2`; v2 is `main`. Every number was re-measured on a clean checkout of each.
-The full table, with the evidence type and method for every row, is
-[docs/GENERATIONS.md](docs/GENERATIONS.md).
+v1 is commit `20616f2`, v2 is `3a910b7`, v2.1 is `main`. Every number was re-measured on a
+clean checkout of each. The full table, with the evidence type and method for every row, is
+[docs/GENERATIONS.md](docs/GENERATIONS.md); the v2.1 step-by-step numbers are in
+[docs/v2.1/RESULTS.md](docs/v2.1/RESULTS.md).
 
-| | v1 | v2 |
+| | v1 | v2 | v2.1 |
+|---|---|---|---|
+| ISA | RV32IM + Zicsr + Zifencei | RV32IM + Zba + Zbb + Zicsr + Zifencei | same as v2 |
+| CoreMark/MHz (each version's own build) | 2.713 | 3.218 | **3.390** |
+| CoreMark/MHz (same binary on all three) | 2.965 | 3.145 | **3.294** |
+| CoreMark/MHz (same plain `-O2` binary) | 2.713 | 2.714 | **2.902** |
+| Dhrystone DMIPS/MHz (`-O2 -fno-inline`) | 0.855 | 0.889 | **0.940** |
+| CPI, CoreMark (own build) | 1.176 | 1.169 | **1.110** |
+| Branch mispredicts, Dhrystone | 23.8 % | 6.3 % | **2.5 %** |
+| Core Fmax after layout, tt / ss (register to register) | 87.1 / 46 MHz | not routed | **89.9 / 47.2 MHz** |
+| Core std-cell area after layout | 0.536 mm² | not routed | **0.502 mm²** |
+| Core area, Sky130 HD synthesis | 236 523 µm² | 213 920 µm² | 212 453 µm² |
+| Whole SoC on Artix-7, logic LUTs / flip-flops | 6 982 / 3 399 | 13 916 / 8 338 | **11 344 / 5 030** |
+| Clock gates / core clock-pin energy | 0 / 203 µW/MHz | 86 / 41 µW/MHz | 86 / not re-measured |
+| Bus | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first refill | same as v2 |
+| Added blocks | | I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad, JTAG debug | none (audit release) |
+| FIR on the accelerator vs software, best path | 7.8× | 32.5× | 30.2× (faster software baseline) |
+| riscv-tests, RTL vs ISS trace match | 50/50 | 71/71 | 72/72 |
+| Line coverage / toggle coverage (raw) | 97.9 % / 91.0 % | 90.7 % / 81.6 % | **98.1 %** / 90.1 % |
+
+v2 Artix-7 numbers use the same fixed script as v2.1 (`syn/soc_xc7.sh`). v1's Fmax here is the
+register-to-register figure, the same measure as v2.1; v1's headline 84.8 MHz counted every path.
+
+**What v2.1 is.** v2 added features; v2.1 added none. Each change was picked from a profile or a
+measurement of v2's weak spots, and each one is measured on its own:
+
+| v2 weak spot | v2.1 change | Diagram |
 |---|---|---|
-| ISA | RV32IM + Zicsr + Zifencei | RV32IM + Zba + Zbb + Zicsr + Zifencei |
-| CoreMark/MHz (each version's own build) | 2.713 | 3.218 |
-| CoreMark/MHz (same binary on both) | 2.965 | 3.145 (+6.1 %) |
-| Dhrystone DMIPS/MHz (`-O2 -fno-inline`) | 0.855 | 0.889 |
-| Branch mispredicts, Dhrystone | 23.8 % | 6.3 % |
-| Bus | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first refill |
-| Added blocks | | I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad, JTAG debug |
-| FIR on the accelerator vs software | 7.8× | 32.5× (DMA, data in scratchpad) |
-| Core area, Sky130 HD synthesis | 236 523 µm² | 213 920 µm² (−9.6 %) |
-| Clock gates / core clock-pin energy | 0 / 203 µW/MHz | 86 / 41 µW/MHz |
-| Core Fmax after layout, tt / ss (v2.1) | 84.8 / 46 MHz | v2.1: 89.9 / 47.2 MHz register-to-register |
-| riscv-tests, RTL vs ISS trace match | 50/50 | 71/71 |
+| 66 % of load-use stalls were a load followed by a branch on the loaded value | the branch goes on and is resolved one stage later, in MEM | [core_pipeline.svg](docs/figures/core_pipeline.svg) |
+| deepest logic path: a single-cycle 33 × 33 multiplier in EX (67 levels) | Booth + carry-save tree in EX, final add in MEM; MUL's low word still forwarded | [mul_split.svg](docs/figures/mul_split.svg) |
+| 58 % of mispredicts were branches that missed the BTB | ID redirects them to `pc + imm` when the BHT says taken | [bpred.svg](docs/figures/bpred.svg) |
+| FPGA size doubled: register file and predictor no longer in LUT-RAM | the FPGA build writes them as arrays | [fpga_lutram.md](docs/v2.1/fpga_lutram.md) |
+| coverage fell to 90.7 % line: the JTAG test never ran with coverage | JTAG test on the coverage build, new checks; found 2 debug-module spec bugs | [coverage.md](docs/v2.1/coverage.md) |
 
-How to read the CoreMark gain: of the +18.6 % from v1's build to v2's, the compiler flags give
+How to read the CoreMark numbers: from v1's build to v2's (+18.6 %), the compiler flags give
 +9.3 %, the v2 hardware +6.1 % and the Zba/Zbb instructions +2.3 %. On a plain `-O2` binary
-the v2 hardware is no faster than v1, because the pipelined multiplier trades the old multiply
-stall for a use stall that only instruction scheduling hides. The v2 core is still in
-place-and-route, so its Fmax row stays empty until that run finishes.
+v2's hardware was no faster than v1; v2.1 is the first version that is faster on the same
+`-O2` binary (+6.9 %), mainly from the late branches.
+
+Where v2.1 is still weak, stated plainly: toggle coverage (90.1 % raw, 97.8 % with documented
+exclusions) is still below v1's 91.0 / 99.1 %. The layout gain is smaller than the pre-route
+estimate (+3 % Fmax against −14 % critical path after global route), because routed wires and
+the lower placement density lengthen the paths. Counting every path, the worst typical-corner
+path of the core is debug port to debug port (81.6 MHz), which exists only when the core is timed
+on its own; inside the SoC those ports end in debug-module flops.
 
 Nothing has run on an FPGA or on silicon yet. Results are cycle-accurate RTL simulation,
 synthesis, and post-route static timing.
 
 The layout at the top of this page is the v2.1 core, routed with LibreLane 3.0.17 at a 10 ns
-target: 89.9 MHz register-to-register at the typical corner and 47.2 MHz at the slow corner
-(v1, same measure: 87.1 and 46 MHz), DRC 0, LVS clean, antenna 0. Counting every path, the
-worst tt path is a debug-port to debug-port path that only exists when the core is timed on
-its own (81.6 MHz). v2.1 is the audit release of v2: CoreMark/MHz 3.218 → 3.390, Dhrystone
-0.889 → 0.940, Artix-7 LUTs −18 %, line coverage 98.1 %
-([docs/v2.1/RESULTS.md](docs/v2.1/RESULTS.md), [docs/GENERATIONS.md](docs/GENERATIONS.md)).
-
-| v2.1 change | Diagram |
-|---|---|
-| Load-fed branches resolved one stage later, in MEM (66 % of load-use stalls were load → branch) | [core_pipeline.svg](docs/figures/core_pipeline.svg) |
-| Multiplier split: Booth + carry-save tree in EX, final add in MEM; MUL low word forwarded | [mul_split.svg](docs/figures/mul_split.svg) |
-| BTB-missed branches redirected from ID when the BHT says taken | [bpred.svg](docs/figures/bpred.svg) |
+target, utilisation 30 %: DRC 0, LVS clean, antenna 0.
 
 ## Virtual dev board
 
 [oniondas.github.io/Onion-SOC/board](https://oniondas.github.io/Onion-SOC/board/) clocks the
 Verilator model of the full SoC cycle by cycle in the browser. The board has LEDs, a 7-segment
 display, switches and buttons, a UART shell, a real-time FIR on the accelerator feeding an SPI DAC,
-a PWM RGB LED, an I²C EEPROM and the watchdog. Switch between the v1 and v2 chips, then press
+a PWM RGB LED, an I²C EEPROM and the watchdog. Switch between the chip versions, then press
 **Show chip live**: the block diagrams are driven by the RTL's own signals and show every AXI
 handshake on the crossbar, the instruction in each pipeline stage, forwarding and stalls, and the
 state of every state machine, cycle by cycle. Tap any block for its live registers.
 Source in [web/](web/), built by `web/build.sh`.
 
 ## Architecture
+
+![v2.1 core pipeline](docs/figures/core_pipeline.svg)
 
 **Core** (`rtl/core/`, [core.md](docs/modules/core.md)). Five stages, IF ID EX MEM WB, with full
 forwarding and a load-use interlock. Branches resolve in EX with a 3-cycle mispredict penalty (registered redirect);
@@ -136,13 +154,15 @@ simulator (`model/iss.py`).
 
 - **Unit tests:** 22 cocotb suites run each block's RTL against its model
   (`tb/cocotb/`, results in `tb/cocotb/logs/`).
-- **ISA compliance:** 71 riscv-tests (rv32ui, rv32um, Zba, Zbb) run on the full SoC; every retired
-  instruction (PC, register write, CSR reads, traps) is compared with the ISS.
+- **ISA compliance:** 71 riscv-tests (rv32ui, rv32um, Zba, Zbb) plus a directed late-branch test
+  run on the full SoC, on both the ASIC and the FPGA build; every retired instruction (PC, register
+  write, CSR reads, traps) is compared with the ISS.
 - **System tests:** the demo, UART boot, v2 peripherals with all four DMA/FIR variants,
-  JTAG debug through stock OpenOCD and GDB, CoreMark and Dhrystone.
-- **Coverage:** Verilator line and toggle coverage merged over all runs: 90.7 % line,
-  81.6 % raw toggle. The JTAG test runs on a separate model without coverage, so the debug module's
-  figure is a known gap. Plan and method: [verification.md](docs/spec/verification.md).
+  JTAG debug through stock OpenOCD and GDB (45 checks), CoreMark and Dhrystone.
+- **Coverage:** Verilator line and toggle coverage merged over all runs, the JTAG test included:
+  98.1 % line + branch, 90.1 % raw toggle (97.8 % with documented exclusions). What is still not
+  covered, and why: [coverage.md](docs/v2.1/coverage.md). Plan and method:
+  [verification.md](docs/spec/verification.md).
 
 ## Demo
 
@@ -153,7 +173,7 @@ below is printed by the chip's own UART; the testbench decodes the `uart_tx_o` p
 | Console line | What it shows |
 |---|---|
 | `misa=40001100 (RV32IM)` | the core boots, runs C from SRAM and reads its CSRs |
-| `software : 56432 cycles`, `accel : 7189 cycles`, `speed-up : 7.84x` | the accelerator runs the FIR, checked bit-exact against software |
+| `software : 52802 cycles`, `accel : 7140 cycles`, `speed-up : 7.39x` | the accelerator runs the FIR, checked bit-exact against software |
 | `[PASS] 3 machine-timer interrupts`, `accelerator-done external interrupt`, `software interrupt` | timer, interrupt controller and trap handling |
 | `[PASS] 8 bytes echoed` | SPI master, MOSI looped back to MISO |
 | `out=00c0ffee in=c0ffee00` and the LED chaser | GPIO outputs and inputs |
@@ -189,6 +209,7 @@ web/              virtual dev board source (Verilator to WebAssembly)
 docs/spec/        architecture, memory map and verification plan
 docs/modules/     one document per block: purpose, maths, trade-offs, timing
 docs/v2/          one document per v2 change, and step-by-step results
+docs/v2.1/        one document per v2.1 change, and step-by-step results
 docs/report/      design and verification report, PDF build
 docs/figures/     diagrams, generated from source
 docs/board/       the hosted board (GitHub Pages)
@@ -205,7 +226,7 @@ make -C sw/bootrom && make -C sw/tests && make -C sw/demo
 make -C sw/bench/coremark && make -C sw/bench/dhrystone
 make -C tb/verilator
 
-python3 scripts/run_isa_tests.py        # 71 riscv-tests, trace-compared against the ISS
+python3 scripts/run_isa_tests.py        # 72 tests, trace-compared against the ISS
 python3 scripts/run_system_tests.py     # demo, peripherals, JTAG debug, CoreMark, Dhrystone
 (cd tb/cocotb && python3 run_all.py)    # unit tests
 
