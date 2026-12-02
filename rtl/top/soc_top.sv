@@ -56,9 +56,22 @@ module soc_top #(
   output logic        sim_exit_valid,
   output logic [30:0] sim_exit_code
 );
+  // ------------------------------------------------------------ clocks (v2.2)
+  // Every clock in the SoC is `clk` through one gate: aclk (always-on, never
+  // gated), sclk (the PMU's stop domain) and the per-block clocks. All of them
+  // have the same depth from `clk`, so on the FPGA (one BUFGCE each) they get
+  // the same insertion delay and paths between them see no extra skew. The
+  // board can feed `clk` straight from the PLL, without a BUFG of its own.
+  logic aclk;
+`ifdef ONION_NO_CG
+  clk_gate_root u_cg_aon (.clk, .en(1'b1), .gclk(aclk));   // FPGA: a BUFGCE like the others
+`else
+  assign aclk = clk;                                        // ASIC: CTS balances the ICGs
+`endif
+
   // ------------------------------------------------------------ reset sync
   logic rst_s1, por, rst, wdt_rst, ndmreset;
-  always_ff @(posedge clk) begin
+  always_ff @(posedge aclk) begin
     rst_s1 <= ~rst_ni;
     por    <= rst_s1;
     rst    <= rst_s1 | wdt_rst | ndmreset;   // registered: no combinational reset path
@@ -269,29 +282,29 @@ module soc_top #(
   sram #(.BYTES(8192), .PRELOAD(0)) u_spm (.clk(sclk), `SLV(13));
   uart    u_uart  (.clk(uart_clk), .rst, `SLV(2), .irq(irq_uart), .rx_i(uart_rx_i), .tx_o(uart_tx_o));
   gpio    u_gpio  (.clk(gpio_clk), .rst, `SLV(3), .irq(irq_gpio), .gpio_i, .gpio_o, .gpio_oe);
-  timer   u_timer (.clk, .rst, `SLV(4), .mtip(irq_mtip), .msip(irq_msip), .mtime);
+  timer   u_timer (.clk(aclk), .rst, `SLV(4), .mtip(irq_mtip), .msip(irq_msip), .mtime);
   spi     u_spi   (.clk(spi_clk), .rst, `SLV(5), .irq(irq_spi), .sck_o(spi_sck_o), .mosi_o(spi_mosi_o),
                    .miso_i(spi_miso_i), .cs_n_o(spi_cs_n_o));
-  intc #(.NSRC(9)) u_intc (.clk, .rst, `SLV(6),
+  intc #(.NSRC(9)) u_intc (.clk(aclk), .rst, `SLV(6),
                    .src({irq_dma, irq_wdt, irq_pwm, irq_i2c, irq_acc, irq_spi, irq_gpio, irq_uart, 1'b0}),
                    .meip(irq_meip));
   mac_accel u_acc (.clk(acc_clk), .rst, `SLV(7), .irq(irq_acc));
   // v2.2: CLIC. MSI/MTI/MEI keep their standard ids (3/7/11; MEI is the old
   // PLIC-lite, so CLINT-mode software is unchanged), peripherals from id 16.
-  clic #(.NINT(32)) u_clic (.clk, .rst, `SLV(14),
+  clic #(.NINT(32)) u_clic (.clk(aclk), .rst, `SLV(14),
     .src({8'd0, irq_dma, irq_wdt, irq_pwm, irq_i2c, irq_acc, irq_spi, irq_gpio, irq_uart,
           4'd0, irq_meip, 3'd0, irq_mtip, 3'd0, irq_msip, 3'd0}),
     .irq_valid (clic_valid), .irq_id (clic_id), .irq_level (clic_level), .irq_shv (clic_shv),
     .ack (clic_ack), .ack_id (clic_ack_id));
-  pmu     u_pmu   (.clk, .rst, `SLV(15), .core_sleep, .wake(core_wake),
+  pmu     u_pmu   (.clk(aclk), .rst, `SLV(15), .core_sleep, .wake(core_wake),
                    .dbg_req(dbg_haltreq || m_arvalid[3] || m_awvalid[3] || m_wvalid[3]),
                    .dma_busy, .stop_o(pmu_stop), .deep_o(), .sleep_on_exit_o(pmu_soe),
                    .clken_o(pmu_clken));
-  simctrl u_sim   (.clk, .rst, `SLV(8), .exit_valid(sim_exit_valid), .exit_code(sim_exit_code));
+  simctrl u_sim   (.clk(aclk), .rst, `SLV(8), .exit_valid(sim_exit_valid), .exit_code(sim_exit_code));
   i2c     u_i2c   (.clk(i2c_clk), .rst, `SLV(9), .irq(irq_i2c), .scl_i(i2c_scl_i), .sda_i(i2c_sda_i),
                    .scl_oe(i2c_scl_oe), .sda_oe(i2c_sda_oe));
   pwm     u_pwm   (.clk(pwm_clk), .rst, `SLV(10), .irq(irq_pwm), .pwm_o, .pwm_n_o);
-  wdt     u_wdt   (.clk, .rst(por), .halt(dbg_halted), `SLV(11), .irq(irq_wdt), .rst_o(wdt_rst));
+  wdt     u_wdt   (.clk(aclk), .rst(por), .halt(dbg_halted), `SLV(11), .irq(irq_wdt), .rst_o(wdt_rst));
   dma     u_dma   (.clk(dma_clk), .rst, `SLV(12), .irq(irq_dma), .busy(dma_busy),
     .m_awvalid (m_awvalid[2]), .m_awready (m_awready[2]), .m_awaddr (m_awaddr[95:64]),
     .m_awlen   (m_awlen[23:16]), .m_awburst (m_awburst[5:4]),
@@ -314,11 +327,11 @@ module soc_top #(
   logic [1:0]  dmi_op, dmi_resp_op;
   jtag_dtm u_dtm (
     .tck(jtag_tck), .tms(jtag_tms), .tdi(jtag_tdi), .tdo(jtag_tdo), .trst(~rst_ni),
-    .clk, .rst(por),
+    .clk(aclk), .rst(por),
     .dmi_req, .dmi_addr, .dmi_wdata, .dmi_op, .dmi_resp, .dmi_rdata, .dmi_resp_op
   );
   dm u_dm (
-    .clk, .rst(por),
+    .clk(aclk), .rst(por),
     .dmi_req, .dmi_addr, .dmi_wdata, .dmi_op, .dmi_resp, .dmi_rdata, .dmi_resp_op,
     .hart_rst  (rst),
     .haltreq   (dbg_haltreq), .resumereq (dbg_resumereq),
