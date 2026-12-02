@@ -1,0 +1,35 @@
+
+41. Printing statistics.
+
+=== arty_top ===
+
+        +----------Local Count, excluding submodules.
+        | 
+    15115 wires
+    43017 wire bits
+      408 public wires
+     6064 public wire bits
+        8 ports
+       20 port bits
+    18985 cells
+       70   $scopeinfo
+        1   BUFG
+      467   CARRY4
+        4   DSP48E1
+     4432   FDRE
+      174   FDSE
+        3   IBUF
+      274   INV
+     3225   LUT2
+     2365   LUT3
+     2267   LUT4
+     3584   LUT5
+     1938   LUT6
+       17   OBUF
+        1   PLLE2_BASE
+        4   RAM128X1D
+       64   RAM32M
+       72   RAM64M
+        2   RAMB18E1
+       21   RAMB36E1
+

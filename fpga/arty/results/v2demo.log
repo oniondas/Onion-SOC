@@ -1,0 +1,80 @@
+15:11:34 programming FPGA: onion_arty.bit
+15:11:36   empty
+15:11:36   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+15:11:36   Open file DONE
+15:11:36   Parse file DONE
+15:11:36   load program
+15:11:36   Load SRAM: [===========================                       ] 54.00%
+15:11:36   Load SRAM: [==================================================] 100.00%
+15:11:36   Done
+15:11:36   Shift IR 35
+15:11:36   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+15:11:36 | OSOC
+15:11:36 OSOC banner seen: sending v2demo.bin (8180 bytes, sum 0x0009633e)
+15:11:38 boot ROM checksum echo: 0x0009633e -> OK
+15:11:38 | 
+15:11:38 | === OnionSoC v2 peripherals ===
+15:11:38 | 
+15:11:38 | -- watchdog: hang with the dog armed --
+15:11:38 |   armed+locked, CTRL=5; now hanging...
+15:11:39 | OSOC
+15:11:39 OSOC banner seen: sending v2demo.bin (8180 bytes, sum 0x0009633e)
+15:11:41 boot ROM checksum echo: 0x0009633e -> OK
+15:11:41 | 
+15:11:41 |   rebooted, CAUSE=1
+15:11:41 |   [PASS] watchdog TIMEOUT reset, cause survived the reset
+15:11:41 | 
+15:11:41 | -- watchdog: wild write to KICK --
+15:11:41 | OSOC
+15:11:41 OSOC banner seen: sending v2demo.bin (8180 bytes, sum 0x0009633e)
+15:11:43 boot ROM checksum echo: 0x0009633e -> OK
+15:11:43 | 
+15:11:43 |   rebooted, CAUSE=3
+15:11:43 |   [PASS] watchdog BADKEY reset, cause survived the reset
+15:11:43 | 
+15:11:43 | -- I2C: 24C02 EEPROM at 0x50 --
+15:11:43 |   [FAIL] page write of 8 bytes ACKed
+15:11:43 |   random read of 8 bytes: 2850 cycles (123 SCL periods of 23)
+15:11:43 |   [FAIL] read back equals written bytes
+15:11:43 |   [PASS] absent address 0x23 is NACKed
+15:11:43 |   [PASS] bus idle after STOP
+15:11:43 | 
+15:11:43 | -- PWM: ch0 30 % duty, complementary, dead time 3 --
+15:11:43 |   PWM periods=20 top=99 cmp=30 dt=3 (pins measured by the testbench)
+15:11:43 |   [PASS] PWM ran 20 periods
+15:11:43 | 
+15:11:43 | -- DMA: SRAM to SRAM copy, 512 words --
+15:11:43 |   [PASS] CPU copy correct
+15:11:43 |   CPU word copy (cache-hot, unrolled): 1303 cycles; DMA: 1280 cycles + 2292 for 2 cache flushes
+15:11:43 |   [PASS] DMA copy correct
+15:11:43 | 
+15:11:43 | -- DMA with the CPU asleep (WFI until the DMA-done interrupt) --
+15:11:43 |   elapsed 1374 cycles (mtime), core clocked 1374 of them
+15:11:43 |   [PASS] DMA-done interrupt woke the core, copy correct
+15:11:43 |   [FAIL] core clock gated during the transfer
+15:11:43 | 
+15:11:43 | -- FIR 16 taps x 256 samples: accelerator fed by CPU vs. DMA --
+15:11:43 |   phases: flush 938, dma in 596, engine 990, dma out 509, flush 13
+15:11:43 |   software           : 52800 cycles
+15:11:43 |   accel, CPU copies  : 5919 cycles (8.92x)
+15:11:43 |   accel, DMA copies  : 3046 cycles (17.33x), engine 966
+15:11:43 |   FIR speed-up: 17.33x end-to-end with DMA
+15:11:43 |   [PASS] CPU-copy FIR bit-exact
+15:11:43 |   [PASS] DMA-fed FIR bit-exact
+15:11:43 | 
+15:11:43 | -- FIR via DMA: operand placement x bus format (v2.1) --
+15:11:43 |   A SRAM+flush, 1/word: 2466 cycles = 21.41x  (flush 333, in 599, engine 989, out 530, flush 15) bit-exact
+15:11:43 |   [PASS] A SRAM+flush, 1/word
+15:11:43 |   B SRAM+flush, packed: 2119 cycles = 24.91x  (flush 331, in 416, engine 994, out 355, flush 23) bit-exact
+15:11:43 |   [PASS] B SRAM+flush, packed
+15:11:43 |   C scratchpad, 1/word: 2126 cycles = 24.83x  (flush 1, in 594, engine 993, out 533, flush 5) bit-exact
+15:11:43 |   [PASS] C scratchpad, 1/word
+15:11:43 |   D scratchpad, packed: 1745 cycles = 30.25x  (flush 1, in 402, engine 993, out 343, flush 6) bit-exact
+15:11:43 |   [PASS] D scratchpad, packed
+15:11:43 |   FIR speed-up v2.1: 30.25x end-to-end (scratchpad + packed DMA)
+15:11:43 | 
+15:11:43 | -- DMA bus error --
+15:11:43 |   [PASS] read from unmapped address sets ERR
+15:11:43 | 
+15:11:43 | V2 PERIPHERALS FAILED: 3 failure(s)
+15:11:43 done, 3 load(s)

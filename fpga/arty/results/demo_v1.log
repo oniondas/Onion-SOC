@@ -1,0 +1,53 @@
+15:05:19 programming FPGA: onion_arty.bit
+15:05:21   empty
+15:05:21   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+15:05:21   Open file DONE
+15:05:21   Parse file DONE
+15:05:21   load program
+15:05:21   Load SRAM: [===========================                       ] 54.00%
+15:05:21   Load SRAM: [==================================================] 100.00%
+15:05:21   Done
+15:05:21   Shift IR 35
+15:05:21   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+15:05:21 | 
+15:05:21 | OSOC
+15:05:21 OSOC banner seen: sending demo.bin (5120 bytes, sum 0x0005f706)
+15:05:22 boot ROM checksum echo: 0x0005f706 -> OK
+15:05:22 | OSOC
+15:05:22 | 
+15:05:22 | === OnionSoC v1 demo ===
+15:05:22 | misa=40001100 (RV32IM) mimpid=1
+15:05:22 |   [PASS] misa reports RV32IM
+15:05:22 | 
+15:05:22 | -- MAC accelerator: 16-tap FIR over 256 samples --
+15:05:22 |   software : 52815 cycles
+15:05:22 |   accel    : 7142 cycles total (engine 966, rest = bus copies)
+15:05:22 |   speed-up : 7.39x end-to-end, 54x engine-only
+15:05:22 |   y[0..3]  : -12104 -10552 -8834 -7353
+15:05:22 |   [PASS] FIR output bit-exact vs software
+15:05:22 | 
+15:05:23 | -- dot product, 256 pairs --
+15:05:23 |   sw=73045 (3128 cycles) hw=73045 (engine 66 cycles)
+15:05:23 |   [PASS] dot product matches
+15:05:23 | 
+15:05:23 | -- interrupts --
+15:05:23 |   [PASS] 3 machine-timer interrupts
+15:05:23 |   [PASS] accelerator-done external interrupt
+15:05:23 |   [PASS] software interrupt
+15:05:23 | 
+15:05:23 | -- WFI sleep: core clock gated until the timer fires --
+15:05:23 |   mtime +12, mcycle +7
+15:05:23 |   [FAIL] WFI waited for the timer
+15:05:23 |   [PASS] core clock stopped while asleep (mcycle << mtime)
+15:05:23 | 
+15:05:23 | -- SPI loop-back (MOSI->MISO), mode 0 --
+15:05:23 |   [PASS] 8 bytes echoed
+15:05:23 | 
+15:05:23 | -- GPIO loop-back (board rotates outputs by 8) --
+15:05:23 |   out=00c0ffee in=c0ffee01
+15:05:23 |   [PASS] GPIO input = rotl(out, 8)
+15:05:23 | 
+15:05:23 | -- GPIO LED chaser on gpio_o[7:0] (shown by the testbench with +leds) --
+15:05:23 | 
+15:05:23 | DEMO FAILED: 1 failure(s)
+15:05:33 done, 1 load(s)

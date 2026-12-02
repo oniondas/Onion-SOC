@@ -92,8 +92,11 @@ the lower placement density lengthen the paths. Counting every path, the worst t
 path of the core is debug port to debug port (81.6 MHz), which exists only when the core is timed
 on its own; inside the SoC those ports end in debug-module flops.
 
-Nothing has run on an FPGA or on silicon yet. Results are cycle-accurate RTL simulation,
-synthesis, and post-route static timing.
+v2.1 runs on a real FPGA: a Digilent Arty A7-35T at 33.33 MHz, built only with open-source
+tools (Yosys + nextpnr-xilinx, no Vivado). On the board CoreMark reports **3.390 CoreMark/MHz**,
+"Correct operation validated", the same cycle count as the RTL simulation. Details, logs and the
+two checks that fail on the board (no I2C EEPROM on the Arty; WFI does not wait in the
+clock-gate-free FPGA build) are in [fpga/arty](fpga/arty/README.md). It has not been on silicon.
 
 The layout at the top of this page is the v2.1 core, routed with LibreLane 3.0.17 at a 10 ns
 target, utilisation 30 %: DRC 0, LVS clean, antenna 0.

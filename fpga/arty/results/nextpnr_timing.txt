@@ -1,0 +1,2 @@
+Max frequency for clock 'clk': 34.72 MHz (PASS at 33.33 MHz)
+Max frequency for clock 'clk': 34.72 MHz (PASS at 33.33 MHz)

@@ -75,6 +75,13 @@ static void dma_wait(int ch) { while (DMA_STATUS(ch) & DMA_ST_BUSY) { } }
 
 static int32_t sat16(int64_t v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : (int32_t)v; }
 
+// Watchdog timeout for test 1. 20 000 cycles suits the simulator's fast UART; on the
+// FPGA board (38 400 baud) the "armed" line takes ~350 000 cycles to send, so the
+// board build passes -DWDT_CYCLES=2000000 (fpga/arty/README.md).
+#ifndef WDT_CYCLES
+#define WDT_CYCLES 20000
+#endif
+
 int main(void) {
     uart_init(UART_DIV);
     uint32_t cause = (WDT_STATUS >> 1) & 3;
@@ -82,7 +89,8 @@ int main(void) {
     // ---------------------------------------------------------------- 1. watchdog
     if (cause == 0) {
         printf("\n=== OnionSoC v2 peripherals ===\n\n-- watchdog: hang with the dog armed --\n");
-        WDT_LOAD = 20000;
+        uart_drain();                              // on a real UART the text takes ms to leave
+        WDT_LOAD = WDT_CYCLES;
         WDT_CTRL = 1u | (1u << 2);                 // EN | LOCK
         WDT_CTRL = 0;                              // locked: must be ignored
         printf("  armed+locked, CTRL=%x; now hanging...\n", WDT_CTRL);

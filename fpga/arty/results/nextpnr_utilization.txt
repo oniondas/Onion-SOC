@@ -1,0 +1,13 @@
+Device utilisation:
+	          SLICE_LUTX:   17477/  20800    84%
+	           SLICE_FFX:    4606/  41600    11%
+	              CARRY4:     481/   8150     5%
+	               HARD0:       0/   1664     0%
+	             DSP48E1:       4/     90     4%
+	                 PAD:      20/    210     9%
+	       IOB33M_OUTBUF:       0/    100     0%
+	       IOB33S_OUTBUF:       0/    102     0%
+	             DSP48E1:       4/     90     4%
+	            RAMB18E1:       2/    100     2%
+	            RAMB36E1:      21/     50    42%
+	        RAMBFIFO36E1:       0/     50     0%

@@ -1,0 +1,41 @@
+15:05:51 programming FPGA: onion_arty.bit
+15:05:53   empty
+15:05:53   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+15:05:53   Open file DONE
+15:05:53   Parse file DONE
+15:05:53   load program
+15:05:53   Load SRAM: [===========================                       ] 54.00%
+15:05:53   Load SRAM: [==================================================] 100.00%
+15:05:53   Done
+15:05:53   Shift IR 35
+15:05:53   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+15:05:53 | OSOC
+15:05:53 OSOC banner seen: sending ledshow_slow.bin (2264 bytes, sum 0x00026dcf)
+15:05:54 boot ROM checksum echo: 0x00026dcf -> OK
+15:05:54 | OSOC
+15:05:54 | 
+15:05:54 | === OnionSoC v2.1 on Arty A7-35T: LED chaser ===
+15:05:54 | clk 33333333 Hz, 700 ms per step, LEDs = gpio_o[7:0]
+15:05:54 | LD0 red
+15:05:56 | LD0 green
+15:05:58 | LD0 blue
+15:06:00 | LD0 yellow
+15:06:02 | LD0 magenta
+15:06:04 | LD0 cyan
+15:06:06 | LD0 white
+15:06:08 | LD0 off
+15:06:10 | LD0 red
+15:06:12 | LD0 green
+15:06:14 | LD0 blue
+15:06:16 | LD0 yellow
+15:06:18 | LD0 magenta
+15:06:20 | LD0 cyan
+15:06:22 | LD0 white
+15:06:24 | LD0 off
+15:06:36 | sweep 1: 326663678 cycles for 14 steps (23333119 per step)
+15:06:46 | sweep 2: 326663666 cycles for 14 steps (23333119 per step)
+15:06:56 | sweep 3: 326663666 cycles for 14 steps (23333119 per step)
+15:07:05 | sweep 4: 326663666 cycles for 14 steps (23333119 per step)
+15:07:05 | all LEDs on
+15:07:07 | all LEDs off
+15:07:08 done, 1 load(s)
