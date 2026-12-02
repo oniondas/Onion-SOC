@@ -1,9 +1,8 @@
-Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
      -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796130380
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796181936
      0.00ns INFO     cocotb.regression                  Found test test_wdt.lockstep_random
      0.00ns INFO     cocotb.regression                  Found test test_wdt.directed
      0.00ns INFO     cocotb.regression                  running lockstep_random (1/2)
@@ -14,10 +13,10 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
 200810.00ns INFO     cocotb.regression                  **************************************************************************************
                                                         ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                         **************************************************************************************
-                                                        ** test_wdt.lockstep_random       PASS      199350.00           1.85     107698.66  **
-                                                        ** test_wdt.directed              PASS        1460.00           0.01     109462.99  **
+                                                        ** test_wdt.lockstep_random       PASS      199350.00           2.85      69831.38  **
+                                                        ** test_wdt.directed              PASS        1460.00           0.02      77211.08  **
                                                         **************************************************************************************
-                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0             200810.00           1.93     104127.05  **
+                                                        ** TESTS=2 PASS=2 FAIL=0 SKIP=0             200810.00           2.97      67721.53  **
                                                         **************************************************************************************
                                                         
 - :0: Verilog $finish

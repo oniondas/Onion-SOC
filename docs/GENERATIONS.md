@@ -24,8 +24,8 @@ Nothing has run on an FPGA or on silicon yet.
 | Branch mispredict rate, Dhrystone | sim | 23.8 % | **6.3 %** | **2.5 %** | |
 | Branch mispredict rate, CoreMark (same binary) | sim | 13.0 % | **9.1 %** | **6.9 %** | |
 | ISA tests passed, RTL vs ISS trace match | sim | 50/50 | **71/71** (+21 Zba/Zbb) | **72/72** (+1 late-branch test) | |
-| FIR 16 taps × 256 samples vs software, CPU copies data | sim | 7.84× | 7.93× | 7.93× (accelerator unchanged) | |
-| FIR vs software, best path | sim | 7.84× | **32.5×** (DMA, data in scratchpad) | 32.4× (DMA unchanged) | |
+| FIR 16 taps × 256 samples vs software, CPU copies data | sim | 7.84× | 7.93× | 7.39× (accelerator unchanged; the software baseline got faster) | |
+| FIR vs software, best path | sim | 7.84× | **32.5×** (DMA, data in scratchpad) | 30.2× (same hardware; faster software baseline) | |
 | FIR vs software, data in cached SRAM | sim | 7.84× | **26.8×** (DMA + flush) | not re-measured (DMA unchanged) | |
 | Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | **pending** | |
 | Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | **pending** | |

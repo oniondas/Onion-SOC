@@ -78,7 +78,8 @@ runs of both (registered = shipped, unregistered = candidate), all corners, 10 n
 ## System tests (all pass, normal and FPGA builds)
 
 riscv-tests 72/72 trace-matched against the ISS, profiling-log run, demo (accelerator
-7.93× end-to-end), v2 peripherals (FIR 18.61× with DMA, 32.36× scratchpad + packed),
+7.39× end-to-end), v2 peripherals (FIR 17.34× with DMA, 30.16× scratchpad + packed;
+lower than v2 only because the software reference loop runs faster on the v2.1 core),
 JTAG debug (45 checks), toggle test, UART boot, CoreMark, Dhrystone. Unit tests: 22/22
 cocotb suites.
 

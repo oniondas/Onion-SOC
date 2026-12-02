@@ -1,9 +1,8 @@
-Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
      -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796130410
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796181949
      0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.tap_walk
      0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.ids
      0.00ns INFO     cocotb.regression                  Found test test_jtag_dtm.dmi_random
@@ -26,14 +25,14 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
 1772570.01ns INFO     cocotb.regression                  **************************************************************************************
                                                          ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                          **************************************************************************************
-                                                         ** test_jtag_dtm.tap_walk         PASS      121240.00           1.33      91327.03  **
-                                                         ** test_jtag_dtm.ids              PASS        6950.00           0.05     143365.76  **
-                                                         ** test_jtag_dtm.dmi_random       PASS     1224810.00           8.63     141878.37  **
-                                                         ** test_jtag_dtm.dmi_busy         PASS      403030.00           3.29     122318.77  **
-                                                         ** test_jtag_dtm.dmi_fail         PASS       14010.00           0.18      78804.36  **
-                                                         ** test_jtag_dtm.trst             PASS        2530.00           0.02     133025.70  **
+                                                         ** test_jtag_dtm.tap_walk         PASS      121240.00           1.77      68358.40  **
+                                                         ** test_jtag_dtm.ids              PASS        6950.00           0.07      96856.50  **
+                                                         ** test_jtag_dtm.dmi_random       PASS     1224810.00          12.98      94359.43  **
+                                                         ** test_jtag_dtm.dmi_busy         PASS      403030.00           4.83      83498.18  **
+                                                         ** test_jtag_dtm.dmi_fail         PASS       14010.00           0.16      85390.94  **
+                                                         ** test_jtag_dtm.trst             PASS        2530.00           0.04      65781.81  **
                                                          **************************************************************************************
-                                                         ** TESTS=6 PASS=6 FAIL=0 SKIP=0            1772570.01          13.57     130631.39  **
+                                                         ** TESTS=6 PASS=6 FAIL=0 SKIP=0            1772570.01          19.95      88869.29  **
                                                          **************************************************************************************
                                                          
 - :0: Verilog $finish
