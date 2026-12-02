@@ -1,9 +1,8 @@
-Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
      -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796245772
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796247765
      0.00ns INFO     cocotb.regression                  Found test test_mdu.corners_and_random
      0.00ns INFO     cocotb.regression                  Found test test_mdu.kill_in_flight
      0.00ns INFO     cocotb.regression                  running corners_and_random (1/2)
@@ -14,10 +13,10 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
 1224500.00ns INFO     cocotb.regression                  **************************************************************************************
                                                          ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                          **************************************************************************************
-                                                         ** test_mdu.corners_and_random    PASS     1224030.00           8.16     150010.40  **
-                                                         ** test_mdu.kill_in_flight        PASS         470.00           0.00     145668.15  **
+                                                         ** test_mdu.corners_and_random    PASS     1224030.00           6.03     203041.04  **
+                                                         ** test_mdu.kill_in_flight        PASS         470.00           0.00     203083.04  **
                                                          **************************************************************************************
-                                                         ** TESTS=2 PASS=2 FAIL=0 SKIP=0            1224500.00           8.23     148768.99  **
+                                                         ** TESTS=2 PASS=2 FAIL=0 SKIP=0            1224500.00           6.09     201129.75  **
                                                          **************************************************************************************
                                                          
 - :0: Verilog $finish

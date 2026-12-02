@@ -4,8 +4,9 @@
 | test_mdu | mdu | 2 | 0 | PASS |
 | test_mul | mul | 1 | 0 | PASS |
 | test_bmu | bmu | 1 | 0 | PASS |
+| test_simd | simd | 3 | 0 | PASS |
 | test_regfile | regfile | 1 | 0 | PASS |
-| test_decoder | decoder_wrap | 2 | 0 | PASS |
+| test_decoder | decoder_wrap | 3 | 0 | PASS |
 | test_bpred | bpred | 1 | 0 | PASS |
 | test_icache | icache | 3 | 0 | PASS |
 | test_dcache | dcache | 2 | 0 | PASS |

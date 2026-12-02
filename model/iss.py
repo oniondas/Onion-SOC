@@ -1,7 +1,7 @@
 """
 OnionSoC instruction-set simulator (golden reference for the whole core).
 
-Architectural, not cycle-accurate. It executes RV32IM + Zicsr + Zba/Zbb, M- and U-mode
+Architectural, not cycle-accurate. It executes RV32IM + Zicsr + Zba/Zbb + a P subset (v2.2), M- and U-mode
 (v2.2), PMP with 8 entries (v2.2), and traps, and
 produces a retirement trace in exactly the format the RTL trace writer uses:
 
@@ -16,6 +16,7 @@ for lock-step comparison must not depend on peripheral timing.
 import sys
 import argparse
 from rv32 import u32, s32, sext, alu, mdu, branch_taken, MASK32, bmu, decode_zb
+from psimd import decode_p, p_exec
 
 ROM_BASE, ROM_SIZE = 0x0000_0000, 4 * 1024
 RAM_BASE, RAM_SIZE = 0x1000_0000, 64 * 1024
@@ -378,6 +379,9 @@ class ISS:
             addr = u32(a + imm_s)
             self.write(addr, 1 << f3, b)
             return 0, 0, npc
+        pd = decode_p(insn)                             # v2.2: packed SIMD (P draft 020 subset)
+        if pd is not None:
+            return rd, p_exec(pd, a, rs2 if pd["imm"] else b, self.x[rd]), npc
         zb = decode_zb(insn) if self.zb else None       # v2: Zba/Zbb
         if zb is not None:
             return rd, bmu(zb, a, rs2 if op == 0x13 else b), npc

@@ -1,8 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796246227" />
-    <testcase name="random_arbitration" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="46" time="0.8423104286193848" sim_time_ns="108050.001" ratio_time="128278.12327707106" />
-    <testcase name="pending_rules" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="87" time="0.10079002380371094" sim_time_ns="15510.00099999999" ratio_time="153884.28749859007" />
-    <testcase name="ack_masks_one_cycle" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="134" time="0.0012328624725341797" sim_time_ns="190.00100000000384" ratio_time="154113.7022440565" />
+    <property name="random_seed" value="1796247898" />
+    <testcase name="random_arbitration" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="46" time="0.6477696895599365" sim_time_ns="108050.001" ratio_time="166803.11342354404" />
+    <testcase name="pending_rules" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="87" time="0.09468388557434082" sim_time_ns="15510.00099999999" ratio_time="163808.24367228095" />
+    <testcase name="ack_masks_one_cycle" classname="test_clic" file="/home/user/onion-soc/tb/cocotb/test_clic.py" lineno="134" time="0.0011737346649169922" sim_time_ns="190.00100000000384" ratio_time="161877.3013008361" />
   </testsuite>
 </testsuites>

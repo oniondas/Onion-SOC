@@ -95,6 +95,7 @@ module core
     onion_pkg::ctrl_t       c;
     logic [31:0] rs1_val;
     logic [31:0] rs2_val;
+    logic [31:0] rs3_val;    // v2.2: rd, the accumulator of a SIMD dot product
     logic        pred_taken;
     logic [31:0] pred_target;
     logic        fault;
@@ -390,7 +391,7 @@ module core
   // ID
   // ===========================================================================
   onion_pkg::ctrl_t       d_ctrl;
-  logic [31:0] rf_rd1, rf_rd2;
+  logic [31:0] rf_rd1, rf_rd2, rf_rd3;
 
   decoder u_dec (.instr(d_q.instr), .ctrl(d_ctrl));
 
@@ -401,8 +402,8 @@ module core
   assign dbg_gpr_we = dbg_gpr && dbg_reg_we;
   regfile u_rf (
     .clk(cclk),
-    .ra1 (halted_q ? dbg_reg_addr[4:0] : d_ctrl.rs1), .ra2 (d_ctrl.rs2),
-    .rd1 (rf_rd1),     .rd2 (rf_rd2),
+    .ra1 (halted_q ? dbg_reg_addr[4:0] : d_ctrl.rs1), .ra2 (d_ctrl.rs2), .ra3 (d_ctrl.rd),
+    .rd1 (rf_rd1),     .rd2 (rf_rd2),     .rd3 (rf_rd3),
     .we  ((w_q.valid && w_q.rf_we) || dbg_gpr_we),
     .wa  (dbg_gpr_we ? dbg_reg_addr[4:0] : w_q.rd),
     .wd  (dbg_gpr_we ? dbg_reg_wdata : w_q.data)
@@ -413,9 +414,10 @@ module core
   // v2.1: a multiply no longer uses this interlock. Its full product is
   // already in the EX/MEM register at the start of MEM, so it is forwarded
   // from MEM like an ALU result (see m_fwd_val below).
-  logic lu_a, lu_b, late_ok;
+  logic lu_a, lu_b, lu_c, late_ok;
   assign lu_a   = d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd;
   assign lu_b   = d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd;
+  assign lu_c   = d_ctrl.use_rs3 && d_ctrl.rd  == e_q.c.rd;    // v2.2: SIMD accumulator
   // v2.1: a conditional branch fed by the load directly ahead of it does NOT
   // wait here. It enters EX marked `late`, rides through EX unresolved, and is
   // resolved one stage later in MEM, where the load's data is already in the
@@ -428,7 +430,7 @@ module core
                    d_ctrl.is_branch && !d_ctrl.illegal && !d_ctrl.imm[1] && !d_q.fault &&
                    !step_armed_q && !step_done_q;
   assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || (ex_is_mul && mul_hi)) && (e_q.c.rd != 5'd0) &&
-                  (lu_a || lu_b) && !late_ok;
+                  (lu_a || lu_b || lu_c) && !late_ok;
 
   // ---- v2: ID-stage redirect for JAL and returns the BTB did not predict
   // A JAL's target (pc + imm) and a return's target (RAS top) are known in ID,
@@ -463,7 +465,7 @@ module core
   // ===========================================================================
   // EX
   // ===========================================================================
-  logic [31:0] fwd_a, fwd_b;      // forwarded rs1 / rs2 values
+  logic [31:0] fwd_a, fwd_b, fwd_c;   // forwarded rs1 / rs2 / rd (accumulator) values
   logic [31:0] op_a, op_b, alu_y;
   logic        m_fwd_ok;
 
@@ -490,6 +492,10 @@ module core
     if (m_fwd_ok && m_q.rd == e_q.c.rs2)                    fwd_b = m_fwd_val;
     else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rs2) fwd_b = w_q.data;
     if (e_q.c.rs2 == 5'd0) fwd_b = 32'd0;
+    fwd_c = e_q.rs3_val;
+    if (m_fwd_ok && m_q.rd == e_q.c.rd)                     fwd_c = m_fwd_val;
+    else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rd)  fwd_c = w_q.data;
+    if (e_q.c.rd == 5'd0) fwd_c = 32'd0;
   end
 
   always_comb begin
@@ -536,10 +542,19 @@ module core
   logic        mdu_done;
   logic [31:0] mdu_res;
   logic        mdu_req;
-  logic        mul_hi;
-  logic [63:0] mul_s, mul_c;
-  assign ex_is_mul = e_q.c.is_mdu && !e_q.c.mdu_op[2];
-  mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .sum(mul_s), .carry(mul_c), .want_hi(mul_hi));
+  logic        mul_hi, booth_hi;
+  logic [63:0] mul_s, mul_c, booth_s, booth_c;
+  mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .sum(booth_s), .carry(booth_c), .want_hi(booth_hi));
+  // v2.2 packed SIMD (simd.sv). Lane ops return in EX through ex_result; dot
+  // products leave EX as a carry-save pair in the multiplier's fields, so
+  // MEM's adder, the MUL forward and the MUL result select finish them.
+  logic [31:0] simd_y, simd_s, simd_c;
+  simd u_simd (.op(e_q.c.simd_op), .bmode(e_q.c.simd_b), .su(e_q.c.simd_su), .acc(e_q.c.use_rs3),
+               .a(fwd_a), .b(op_b), .c(fwd_c), .y(simd_y), .mac_s(simd_s), .mac_c(simd_c));
+  assign ex_is_mul = (e_q.c.is_mdu && !e_q.c.mdu_op[2]) || e_q.c.is_pmac;
+  assign mul_hi    = booth_hi && !e_q.c.is_pmac;
+  assign mul_s     = e_q.c.is_pmac ? {32'd0, simd_s} : booth_s;
+  assign mul_c     = e_q.c.is_pmac ? {32'd0, simd_c} : booth_c;
   assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2] && !late_hold_u;   // divides only
   assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !dbg_take_u && !mem_redirect_u;
   assign mdu_stall   = mdu_stall_u && !g_stall;
@@ -749,6 +764,7 @@ module core
       onion_pkg::WB_CSR:  ex_result = csr_rdata;
       onion_pkg::WB_MDU:  ex_result = mdu_res;
       onion_pkg::WB_BMU:  ex_result = bmu_y;
+      onion_pkg::WB_SIMD: ex_result = simd_y;
       default: ex_result = alu_y;
     endcase
     unique case (e_q.c.mem_size)
@@ -767,6 +783,7 @@ module core
       // lost when those stages move on (see docs/modules/core.md §hazards)
       e_q.rs1_val <= fwd_a;
       e_q.rs2_val <= fwd_b;
+      e_q.rs3_val <= fwd_c;
     end else if (mem_redirect || ex_redirect || id_hold || !d_q.valid) begin
       e_q.valid <= 1'b0;
     end else begin
@@ -776,6 +793,7 @@ module core
       e_q.c           <= d_ctrl;
       e_q.rs1_val     <= rf_rd1;
       e_q.rs2_val     <= rf_rd2;
+      e_q.rs3_val     <= rf_rd3;
       e_q.pred_taken  <= d_q.pred_taken || id_redirect;
       e_q.pred_target <= id_redirect ? id_redirect_pc : d_q.pred_target;
       e_q.fault       <= d_q.fault;

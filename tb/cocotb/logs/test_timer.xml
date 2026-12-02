@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796246048" />
-    <testcase name="compare_and_prescale" classname="test_timer" file="/home/user/onion-soc/tb/cocotb/test_timer.py" lineno="8" time="0.020729541778564453" sim_time_ns="2980.001" ratio_time="143756.2408196352" />
+    <property name="random_seed" value="1796247846" />
+    <testcase name="compare_and_prescale" classname="test_timer" file="/home/user/onion-soc/tb/cocotb/test_timer.py" lineno="8" time="0.011259794235229492" sim_time_ns="2980.001" ratio_time="264658.5663773689" />
   </testsuite>
 </testsuites>

@@ -6,6 +6,7 @@ rtl/core/clk_gate.sv
 rtl/core/regfile.sv
 rtl/core/mul.sv
 rtl/core/bmu.sv
+rtl/core/simd.sv
 rtl/core/mdu.sv
 rtl/core/bpred.sv
 rtl/core/pmp.sv

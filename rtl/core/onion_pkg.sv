@@ -60,7 +60,17 @@ package onion_pkg;
   typedef enum logic [1:0] { SRCA_RS1 = 2'd0, SRCA_PC = 2'd1, SRCA_ZERO = 2'd2 } srca_e;
   typedef enum logic [0:0] { SRCB_RS2 = 1'b0, SRCB_IMM = 1'b1 } srcb_e;
   typedef enum logic [2:0] { WB_ALU = 3'd0, WB_PC4 = 3'd1, WB_CSR = 3'd2,
-                             WB_MDU = 3'd3, WB_MEM = 3'd4, WB_BMU = 3'd5 } wbsel_e;
+                             WB_MDU = 3'd3, WB_MEM = 3'd4, WB_BMU = 3'd5,
+                             WB_SIMD = 3'd6 } wbsel_e;
+
+  // v2.2 packed SIMD (simd.sv): lane-ALU operation; the width is a separate bit
+  typedef enum logic [3:0] {
+    SIMD_ADD = 4'd0, SIMD_SUB = 4'd1, SIMD_SADD = 4'd2, SIMD_SSUB = 4'd3, SIMD_SADDU = 4'd4,
+    SIMD_MIN = 4'd5, SIMD_MAX = 4'd6, SIMD_MINU = 4'd7, SIMD_MAXU = 4'd8,
+    SIMD_SLL = 4'd9, SIMD_SRL = 4'd10, SIMD_SRA = 4'd11, SIMD_SEXTB = 4'd12
+  } simd_op_e;
+  localparam logic [6:0] OPC_OPIMM32 = 7'b0011011;   // v2.2: P extension (bit 31 = 1)
+  localparam logic [6:0] OPC_OP32    = 7'b0111011;
 
   // CSR operation (funct3[1:0])
   typedef enum logic [1:0] { CSR_NONE = 2'd0, CSR_RW = 2'd1, CSR_RS = 2'd2, CSR_RC = 2'd3 } csr_op_e;
@@ -99,6 +109,11 @@ package onion_pkg;
     logic        is_wfi;       // v2: WFI sleeps (core clock gated) until an enabled irq is pending
     logic        illegal;
     wbsel_e      wb_sel;
+    simd_op_e    simd_op;      // v2.2: valid when wb_sel == WB_SIMD
+    logic        simd_b;       //       8-bit lanes (else 16)
+    logic [1:0]  simd_su;      //       dot product: {rs1 signed, rs2 signed}
+    logic        is_pmac;      //       dot product (finished in MEM, like MUL)
+    logic        use_rs3;      //       reads rd as the accumulator
   } ctrl_t;
 
   // ---------------------------------------------------------------- CSR addresses

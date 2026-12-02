@@ -13,7 +13,7 @@ UI := simple add addi and andi auipc beq bge bgeu blt bltu bne fence_i jal jalr 
 UM := div divu mul mulh mulhsu mulhu rem remu
 ZBA := sh1add sh2add sh3add
 ZBB := andn clz cpop ctz max maxu min minu orc_b orn rev8 rol ror rori sext_b sext_h xnor zext_h
-ON := csr_all late_branch pmp
+ON := csr_all late_branch pmp simd
 MI := csr mcsr illegal ma_fetch ma_addr scall sbreak shamt lw-misaligned lh-misaligned sh-misaligned \
       sw-misaligned zicntr instret_overflow pmpaddr
 CFLAGS_P := $(subst -Ienv ,-Ienv_p -I$(RVTESTS)/env ,$(CFLAGS))

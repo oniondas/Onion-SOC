@@ -1,7 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796245862" />
-    <testcase name="legality_sweep" classname="test_decoder" file="/home/user/onion-soc/tb/cocotb/test_decoder.py" lineno="23" time="4.098105192184448" sim_time_ns="89584.001" ratio_time="21859.85883691977" />
-    <testcase name="immediates" classname="test_decoder" file="/home/user/onion-soc/tb/cocotb/test_decoder.py" lineno="67" time="0.21191000938415527" sim_time_ns="5000.000999999989" ratio_time="23594.92604681959" />
+    <property name="random_seed" value="1796247801" />
+    <testcase name="legality_sweep" classname="test_decoder" file="/home/user/onion-soc/tb/cocotb/test_decoder.py" lineno="24" time="2.940791368484497" sim_time_ns="89584.001" ratio_time="30462.548945172566" />
+    <testcase name="p_simd_sweep" classname="test_decoder" file="/home/user/onion-soc/tb/cocotb/test_decoder.py" lineno="50" time="2.009396553039551" sim_time_ns="65536.001" ratio_time="32614.76730457498" />
+    <testcase name="immediates" classname="test_decoder" file="/home/user/onion-soc/tb/cocotb/test_decoder.py" lineno="90" time="0.1310737133026123" sim_time_ns="5000.000999999989" ratio_time="38146.48165537505" />
   </testsuite>
 </testsuites>

@@ -1,8 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796246011" />
-    <testcase name="tx_waveform" classname="test_uart" file="/home/user/onion-soc/tb/cocotb/test_uart.py" lineno="19" time="0.0061266422271728516" sim_time_ns="770.001" ratio_time="125680.75161707592" />
-    <testcase name="loopback_random" classname="test_uart" file="/home/user/onion-soc/tb/cocotb/test_uart.py" lineno="41" time="0.4361858367919922" sim_time_ns="52240.001000000004" ratio_time="119765.4682788615" />
-    <testcase name="full_overrun_irq_glitch" classname="test_uart" file="/home/user/onion-soc/tb/cocotb/test_uart.py" lineno="69" time="0.10993027687072754" sim_time_ns="17590.000999999997" ratio_time="160010.52213017666" />
+    <property name="random_seed" value="1796247838" />
+    <testcase name="tx_waveform" classname="test_uart" file="/home/user/onion-soc/tb/cocotb/test_uart.py" lineno="19" time="0.00415349006652832" sim_time_ns="770.001" ratio_time="185386.5033180644" />
+    <testcase name="loopback_random" classname="test_uart" file="/home/user/onion-soc/tb/cocotb/test_uart.py" lineno="41" time="0.29979729652404785" sim_time_ns="52240.001000000004" ratio_time="174251.0743281824" />
+    <testcase name="full_overrun_irq_glitch" classname="test_uart" file="/home/user/onion-soc/tb/cocotb/test_uart.py" lineno="69" time="0.08603048324584961" sim_time_ns="17590.000999999997" ratio_time="204462.42234549572" />
   </testsuite>
 </testsuites>

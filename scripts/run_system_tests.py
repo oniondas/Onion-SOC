@@ -85,6 +85,15 @@ results["pmu"] = ("PASS" if pok else "FAIL") + f" ({p.stdout.count('[PASS]')} ch
     (f"; wake latency stop {st.group(2)} / sleep {st.group(3)} cycles)" if st else ")")
 ok_all &= pok
 
+# v2.2 packed SIMD: int8 dot, Q15 FIR, int8 FC layer vs RV32IM and the accelerator, all bit-exact
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/simdbench")], capture_output=True)
+p = run("simd", ["+sram=sw/simdbench/build/simdbench.hex", "+uart_div=4", "+max_cycles=3000000"])
+sok = p.returncode == 0 and "SIMD BENCH PASSED" in p.stdout
+sp = {k: re.search(k + r": SIMD (\S+)x", p.stdout) for k in ("dot64", "dot256", "fir", "fc")}
+results["simd"] = ("PASS" if sok else "FAIL") + f" ({p.stdout.count('[PASS]')} checks; SIMD vs RV32IM: " + \
+    ", ".join(f"{k} {m.group(1) if m else '?'}x" for k, m in sp.items()) + ")"
+ok_all &= sok
+
 # JTAG debug: OpenOCD-style bit-banging of the TAP/DTM/DM against the running SoC
 gdb = ["--gdb"] if shutil.which("openocd") and shutil.which("gdb-multiarch") else []
 p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/debug_test.py")] + gdb,
