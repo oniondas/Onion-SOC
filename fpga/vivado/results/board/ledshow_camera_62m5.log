@@ -1,0 +1,80 @@
+19:41:24 programming FPGA: onion_arty_div16.bit
+19:41:26   empty
+19:41:26   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+19:41:26   Open file DONE
+19:41:26   Parse file DONE
+19:41:26   load program
+19:41:26   Load SRAM: [===========================                       ] 54.00%
+19:41:26   Load SRAM: [==================================================] 100.00%
+19:41:26   Done
+19:41:26   Shift IR 35
+19:41:26   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+19:41:26 | 
+19:41:26 | OSOC
+19:41:26 OSOC banner seen: sending ledshow.bin (2264 bytes, sum 0x00026dcf)
+19:41:26 boot ROM checksum echo: 0x00026dcf -> OK
+19:41:26 | 
+19:41:26 | === OnionSoC v2.1 on Arty A7-35T: LED chaser ===
+19:41:26 | clk 33333333 Hz, 700 ms per step, LEDs = gpio_o[7:0]
+19:41:26 | LD0 red
+19:41:27 | LD0 green
+19:41:28 | LD0 blue
+19:41:29 | LD0 yellow
+19:41:30 | LD0 magenta
+19:41:31 | LD0 cyan
+19:41:32 | LD0 white
+19:41:33 | LD0 off
+19:41:35 | LD0 red
+19:41:36 | LD0 green
+19:41:37 | LD0 blue
+19:41:38 | LD0 yellow
+19:41:39 | LD0 magenta
+19:41:40 | LD0 cyan
+19:41:41 | LD0 white
+19:41:42 | LD0 off
+19:41:48 | sweep 1: 326663678 cycles for 14 steps (23333119 per step)
+19:41:53 | sweep 2: 326663666 cycles for 14 steps (23333119 per step)
+19:41:59 | sweep 3: 326663666 cycles for 14 steps (23333119 per step)
+19:42:04 | sweep 4: 326663666 cycles for 14 steps (23333119 per step)
+19:42:04 | all LEDs on
+19:42:05 | all LEDs off
+19:42:11 | sweep 5: 326663666 cycles for 14 steps (23333119 per step)
+19:42:17 | sweep 6: 326663666 cycles for 14 steps (23333119 per step)
+19:42:22 | sweep 7: 326663666 cycles for 14 steps (23333119 per step)
+19:42:27 | sweep 8: 326663666 cycles for 14 steps (23333119 per step)
+19:42:27 | all LEDs on
+19:42:28 | all LEDs off
+19:42:35 | sweep 9: 326663666 cycles for 14 steps (23333119 per step)
+19:42:40 | sweep 10: 326663666 cycles for 14 steps (23333119 per step)
+19:42:45 | sweep 11: 326663666 cycles for 14 steps (23333119 per step)
+19:42:50 | sweep 12: 326663666 cycles for 14 steps (23333119 per step)
+19:42:50 | all LEDs on
+19:42:51 | all LEDs off
+19:42:58 | sweep 13: 326663666 cycles for 14 steps (23333119 per step)
+19:43:03 | sweep 14: 326663666 cycles for 14 steps (23333119 per step)
+19:43:08 | sweep 15: 326663666 cycles for 14 steps (23333119 per step)
+19:43:13 | sweep 16: 326663666 cycles for 14 steps (23333119 per step)
+19:43:13 | all LEDs on
+19:43:15 | all LEDs off
+19:43:21 | sweep 17: 326663666 cycles for 14 steps (23333119 per step)
+19:43:26 | sweep 18: 326663666 cycles for 14 steps (23333119 per step)
+19:43:31 | sweep 19: 326663666 cycles for 14 steps (23333119 per step)
+19:43:37 | sweep 20: 326663666 cycles for 14 steps (23333119 per step)
+19:43:37 | all LEDs on
+19:43:38 | all LEDs off
+19:43:44 | sweep 21: 326663666 cycles for 14 steps (23333119 per step)
+19:43:49 | sweep 22: 326663666 cycles for 14 steps (23333119 per step)
+19:43:55 | sweep 23: 326663666 cycles for 14 steps (23333119 per step)
+19:44:00 | sweep 24: 326663666 cycles for 14 steps (23333119 per step)
+19:44:00 | all LEDs on
+19:44:01 | all LEDs off
+19:44:07 | sweep 25: 326663666 cycles for 14 steps (23333119 per step)
+19:44:13 | sweep 26: 326663666 cycles for 14 steps (23333119 per step)
+19:44:18 | sweep 27: 326663666 cycles for 14 steps (23333119 per step)
+19:44:23 | sweep 28: 326663666 cycles for 14 steps (23333119 per step)
+19:44:23 | all LEDs on
+19:44:24 | all LEDs off
+19:44:30 | sweep 29: 326663666 cycles for 14 steps (23333119 per step)
+19:44:36 | sweep 30: 326663666 cycles for 14 steps (23333119 per step)
+19:44:41 | sweep 31: 326663666 cycles for 14 steps (23333119 per step)
+19:44:46 done, 1 load(s)

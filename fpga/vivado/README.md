@@ -91,6 +91,25 @@ ONION: CPI=1.109 CoreMark/MHz=3.390
 Correct operation validated.
 ```
 
+### Camera
+
+![LED show at 62.5 MHz](results/video/vivado_62m5_leds.gif)
+
+The site's camera filming the board while the 62.5 MHz bitstream runs the LED show (RGB LED LD0
+colour test, then the chaser): [`results/video/`](results/video/) holds a 75 s clip
+(it starts on the previous run, shows the reload and the new program), the GIF above and a
+contact sheet. The matching UART console, from JTAG load to the end, is
+[`results/board/ledshow_camera_62m5.log`](results/board/ledshow_camera_62m5.log).
+
+The LED show doubles as a wall-clock check of the frequency. Its step delay is a fixed cycle
+count (23 333 119 cycles, 700 ms at the 33.33 MHz it was written for), so one 14-step sweep
+is 326 663 666 cycles. In the UART timestamps, 23 sweeps take 121 s, i.e. 5.26 s each, so
+
+f = 326 663 666 / 5.26 s ≈ 62.1 MHz (± about 2 % from the 1 s timestamp resolution),
+
+which agrees with the 62.5 MHz PLL setting. The same firmware takes 9.8 s per sweep on the
+33.33 MHz openXC7 build; the camera shows the 1.88x faster chaser.
+
 ## Reproduce
 
 ```sh
