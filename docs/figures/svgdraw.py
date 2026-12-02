@@ -15,7 +15,7 @@ distinguishable for the common colour-vision deficiencies:
   blue        #0072B2  system bus (AXI)
   vermillion  #D55E00  control: interrupts, redirects, stalls, resets
   green       #009E73  forwarding / write-back paths (core figures only)
-Blocks added in v2 carry a small "v2" tag.
+Blocks added in v2 carry a small "v2" tag, blocks added or changed in v2.1 a "v2.1" tag.
 """
 from xml.sax.saxutils import escape
 
@@ -48,6 +48,15 @@ WIRE = {
     "pin": (LINE, 1.3, None),
     "aux": (MUTED, 1.1, "4 3"),
 }
+
+
+# version tags on blocks: v2 in vermillion, v2.1 in the dark blue-grey of the lines,
+# so the two generations stay apart without adding a fourth accent colour.
+TAG = {"v2": VERM, "v2.1": "#3d4f66"}
+
+
+def _tag_w(tag):
+    return 21 if len(tag) <= 2 else 29
 
 
 def _tw(s, size, mono=False):
@@ -145,8 +154,11 @@ class Diagram:
         self.items.append(f'<rect data-box="{bid}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" '
                           f'fill="{fill}" stroke="{stroke}" stroke-width="{sw}"{dash}/>')
         if new:
-            self.items.append(f'<rect x="{x + w - 25}" y="{y + 4}" width="21" height="13" rx="3" fill="{VERM}"/>')
-            self.text(x + w - 14.5, y + 10.5, "v2", 9, weight=700, color="#ffffff", owner=bid, halo=False,
+            tag = "v2" if new is True else new
+            tw = _tag_w(tag)
+            self.items.append(f'<rect x="{x + w - tw - 4}" y="{y + 4}" width="{tw}" height="13" rx="3" '
+                              f'fill="{TAG[tag]}"/>')
+            self.text(x + w - 4 - tw / 2, y + 10.5, tag, 9, weight=700, color="#ffffff", owner=bid, halo=False,
                       dest=self.items)
         if title or sub:
             subl = sub.split("\n") if sub else []
@@ -339,10 +351,11 @@ class Diagram:
         """entries: list of (wire kind or 'v2', text), drawn left to right."""
         cx = x
         for kind, txt in entries:
-            if kind == "v2":
-                self.over.append(f'<rect x="{cx}" y="{y - 6.5}" width="21" height="13" rx="3" fill="{VERM}"/>')
-                self.text(cx + 10.5, y, "v2", 9, weight=700, color="#ffffff", halo=False, owner="legend")
-                cx += 27
+            if kind in TAG:
+                tw = _tag_w(kind)
+                self.over.append(f'<rect x="{cx}" y="{y - 6.5}" width="{tw}" height="13" rx="3" fill="{TAG[kind]}"/>')
+                self.text(cx + tw / 2, y, kind, 9, weight=700, color="#ffffff", halo=False, owner="legend")
+                cx += tw + 6
             else:
                 col, sw, dash = WIRE[kind]
                 dd = f' stroke-dasharray="{dash}"' if dash else ""

@@ -19,7 +19,8 @@ overlapping labels, text spilling out of its block, or anything outside the canv
 **Style.** Neutral grey blocks; three accents from the Okabe-Ito colour-blind-safe set: blue
 `#0072B2` = AXI bus, vermillion `#D55E00` = control / interrupts / reset, green `#009E73` =
 forwarding and write-back. Inter for text, JetBrains Mono for signal names. Bus widths are marked
-with a slash and a number; blocks new in v2 carry a small "v2" tag.
+with a slash and a number; blocks new in v2 carry a small "v2" tag, blocks new or changed in v2.1 a
+dark "v2.1" tag.
 
 All figures in one PDF: `make -C docs/figures pdf` → `docs/figures/build/onion-soc-figures.pdf`
 (`make_pdf.js`, Playwright + Chromium; cover page with contents, then one landscape A4 page per
@@ -30,12 +31,13 @@ figure with a title and caption).
 | Figure | Shows |
 |---|---|
 | [soc_top.svg](soc_top.svg) | whole SoC: core, 4 AXI masters, crossbar, 14 slaves, interrupts, JTAG, pins, reset |
-| [core_pipeline.svg](core_pipeline.svg) | 5-stage datapath, forwarding, ID and EX redirects, pipelined MUL, hazards |
+| [core_pipeline.svg](core_pipeline.svg) | 5-stage datapath, forwarding, ID / EX / MEM redirects, late branches, split MUL, hazards (v2.1) |
+| [mul_split.svg](mul_split.svg) | Booth radix-4 + carry-save tree in EX, 64-bit add in MEM, MUL low word forwarded (v2.1) |
 | [bpred.svg](bpred.svg) | BHT + BTB + return-address stack, lookup and update |
 | [icache.svg](icache.svg) · [dcache.svg](dcache.svg) | tag/data RAMs, hit logic, store bypass, burst refill / write-back, flush encoder |
 | [interconnect.svg](interconnect.svg) | 4-master arbiter, grant lock, decoder, DECERR slave, bridges |
 | [accel.svg](accel.svg) | banked buffers, rotate, 4 MAC lanes, adder tree, round/saturate |
-| [alu_mdu.svg](alu_mdu.svg) | ALU, Zba/Zbb BMU, pipelined multiplier, divider |
+| [alu_mdu.svg](alu_mdu.svg) | ALU, Zba/Zbb BMU, split multiplier, divider |
 | [peripherals.svg](peripherals.svg) | UART, GPIO, timer, SPI, INTC |
 | [periph_v2.svg](periph_v2.svg) | I2C master, PWM timer, watchdog (v2) |
 | [dma.svg](dma.svg) | 2-channel DMA, AXI master M2 (v2) |
@@ -83,3 +85,11 @@ GPIO, timer, INTC, PWM and the watchdog have no state machine: they are register
 |---|---|
 | [demo/gtkwave_full.png](demo/gtkwave_full.png) · [demo/gtkwave_accel.png](demo/gtkwave_accel.png) | GTKWave screenshots of `scripts/demo.sh` (made by `scripts/wave_screenshot.sh`) |
 | [layout/core_layout_full.jpg](layout/core_layout_full.jpg) · [layout/core_layout_zoom.jpg](layout/core_layout_zoom.jpg) | the core after Sky130 place-and-route (OpenLane 2, rendered with KLayout) |
+
+## Layout images
+
+`layout/render_layout.py <core.gds> <prefix>` renders a routed core GDS with KLayout (`pip install
+klayout`) into a full-die view and a 20 µm zoom at the die centre, 1200 × 1200. The full view draws
+each layer hatched and opaque so the dense lower metals do not add up to white; the zoom draws them
+transparent so cell outlines show through. `core_v21_layout_*.jpg` are the v2.1 core (10 ns run),
+`core_layout_*.jpg` the v1 core.

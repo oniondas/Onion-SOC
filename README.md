@@ -2,16 +2,18 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/figures/layout/core_layout_full.jpg" alt="OnionSoC v1 core after place-and-route on Sky130"></td>
-    <td width="50%"><img src="docs/figures/layout/core_layout_zoom.jpg" alt="Close-up of the routed standard cells and metal layers"></td>
+    <td width="50%"><img src="docs/figures/layout/core_v21_layout_full.jpg" alt="OnionSoC v2.1 core after place-and-route on Sky130"></td>
+    <td width="50%"><img src="docs/figures/layout/core_v21_layout_zoom.jpg" alt="Close-up of the routed standard cells and metal layers"></td>
   </tr>
   <tr>
-    <td align="center">v1 core after place-and-route, Sky130 HD, 941 × 952 µm</td>
-    <td align="center">v1 core, close-up of the routed cells and metal</td>
+    <td align="center">v2.1 core after place-and-route, Sky130 HD, 1007 × 1018 µm, 238 205 cells</td>
+    <td align="center">v2.1 core, 20 × 20 µm at the die centre: cells, local interconnect, met1–met3</td>
   </tr>
 </table>
 
-<p align="center"><sub>The v2 core is still in place-and-route; these images will be replaced when that run finishes.</sub></p>
+<p align="center"><sub>DRC 0, LVS clean, antenna 0. The v1 layout images are kept in
+<a href="docs/figures/layout/">docs/figures/layout/</a> (<code>core_layout_*.jpg</code>); both are rendered by
+<code>render_layout.py</code> in that folder.</sub></p>
 
 A RISC-V system-on-chip designed from scratch in SystemVerilog: a five-stage RV32IM + Zba/Zbb
 core with branch prediction, caches and clock gating, a self-written AXI4 interconnect, DMA,
@@ -48,7 +50,7 @@ The full table, with the evidence type and method for every row, is
 | FIR on the accelerator vs software | 7.8× | 32.5× (DMA, data in scratchpad) |
 | Core area, Sky130 HD synthesis | 236 523 µm² | 213 920 µm² (−9.6 %) |
 | Clock gates / core clock-pin energy | 0 / 203 µW/MHz | 86 / 41 µW/MHz |
-| Core Fmax after layout, tt / ss | 84.8 / 46 MHz | pending |
+| Core Fmax after layout, tt / ss (v2.1) | 84.8 / 46 MHz | v2.1: 89.9 / 47.2 MHz register-to-register |
 | riscv-tests, RTL vs ISS trace match | 50/50 | 71/71 |
 
 How to read the CoreMark gain: of the +18.6 % from v1's build to v2's, the compiler flags give
@@ -60,8 +62,19 @@ place-and-route, so its Fmax row stays empty until that run finishes.
 Nothing has run on an FPGA or on silicon yet. Results are cycle-accurate RTL simulation,
 synthesis, and post-route static timing.
 
-The layout at the top of this page is the v1 core, routed with OpenLane 2: 84.8 MHz at the
-typical corner, DRC 0, LVS clean, antenna 0. The v2 core layout is not finished yet.
+The layout at the top of this page is the v2.1 core, routed with LibreLane 3.0.17 at a 10 ns
+target: 89.9 MHz register-to-register at the typical corner and 47.2 MHz at the slow corner
+(v1, same measure: 87.1 and 46 MHz), DRC 0, LVS clean, antenna 0. Counting every path, the
+worst tt path is a debug-port to debug-port path that only exists when the core is timed on
+its own (81.6 MHz). v2.1 is the audit release of v2: CoreMark/MHz 3.218 → 3.390, Dhrystone
+0.889 → 0.940, Artix-7 LUTs −18 %, line coverage 98.1 %
+([docs/v2.1/RESULTS.md](docs/v2.1/RESULTS.md), [docs/GENERATIONS.md](docs/GENERATIONS.md)).
+
+| v2.1 change | Diagram |
+|---|---|
+| Load-fed branches resolved one stage later, in MEM (66 % of load-use stalls were load → branch) | [core_pipeline.svg](docs/figures/core_pipeline.svg) |
+| Multiplier split: Booth + carry-save tree in EX, final add in MEM; MUL low word forwarded | [mul_split.svg](docs/figures/mul_split.svg) |
+| BTB-missed branches redirected from ID when the BHT says taken | [bpred.svg](docs/figures/bpred.svg) |
 
 ## Virtual dev board
 
@@ -77,10 +90,12 @@ Source in [web/](web/), built by `web/build.sh`.
 ## Architecture
 
 **Core** (`rtl/core/`, [core.md](docs/modules/core.md)). Five stages, IF ID EX MEM WB, with full
-forwarding and a load-use interlock. Branches resolve in EX with a 2-cycle mispredict penalty;
+forwarding and a load-use interlock. Branches resolve in EX with a 3-cycle mispredict penalty (registered redirect);
 a 256-entry 2-bit BHT and a 32-entry BTB predict in IF, so most taken branches cost nothing, and
 a 4-entry return-address stack plus an ID-stage redirect handle calls, returns and `jal`.
-The multiplier is pipelined across EX and MEM; the divider is separate (34 cycles). Machine mode
+The multiplier is split across EX (Booth radix-4, carry-save tree) and MEM (final add); a branch
+fed by the load just ahead of it is resolved in MEM instead of stalling. The divider is separate
+(34 cycles). Machine mode
 with precise traps, `wfi` sleep, and a RISC-V debug 0.13.2 run-control and register port.
 86 clock gates replace about 4 300 per-flop enable muxes.
 

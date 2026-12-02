@@ -151,8 +151,9 @@ def soc_top():
 # =============================================================================================
 @fig
 def core_pipeline():
-    """rtl/core/core.sv (v2): next-PC priority, ID redirect, registered EX redirect, MUL in EX/MEM."""
-    d = Diagram(1560, 850, "core — 5-stage pipeline (v2)")
+    """rtl/core/core.sv (v2.1): next-PC priority, ID redirect (JAL, RAS, BHT-taken branch), registered EX
+    redirect, late branches resolved in MEM, split multiplier (carry-save in EX, final add in MEM)."""
+    d = Diagram(1560, 850, "core — 5-stage pipeline (v2.1)")
     # ---- control channels along the top (outermost = highest)
     Y_IDR, Y_MEMR, Y_EXR, Y_FM, Y_FW = 70, 90, 110, 130, 150
     top, h = 170, 490
@@ -177,7 +178,8 @@ def core_pipeline():
     d.wire([ic.R(587), dq.L(587)], label="instr", lpos=(290, 578, "middle"), lsize=9.5)
 
     # ---- ID
-    idr = d.box(345, 180, 195, 48, "ID redirect", "JAL: pc + imm · return: RAS top", new=True, size=12, sub_size=10)
+    idr = d.box(345, 180, 195, 48, "ID redirect", "JAL · return (RAS) · branch,\nBTB miss + BHT taken: pc + imm",
+                new="v2.1", size=12, sub_size=9.5)
     dec = d.box(345, 250, 195, 70, "decoder", "RV32IM + Zba/Zbb\ncontrol bundle, immediates", size=12, sub_size=10)
     rf = d.box(345, 440, 195, 140, "register file", "32 × 32, 2 read, 1 write\n31 clock-gated words\nWB → ID bypass\n"
                "debug register port", kind="mem", size=12, sub_size=10)
@@ -195,7 +197,7 @@ def core_pipeline():
     d.wire([eq.R(556), mb.L(556)])
     units = [("branch unit", "compare · mispredict", False), ("CSR + trap", "mepc · mcause · MRET · WFI", False),
              ("ALU", "shared adder, shifter", False), ("BMU (Zba/Zbb)", "sh*add · clz · cpop · rot", True),
-             ("multiplier", "33 × 33, product → MEM", True), ("divider", "iterative, 34 cycles", False),
+             ("multiplier", "Booth + CSA → S, C", "v2.1"), ("divider", "iterative, 34 cycles", False),
              ("LSU address", "rs1 + imm, misalign check", False)]
     ub = []
     for i, (t, s_, n) in enumerate(units):
@@ -219,12 +221,20 @@ def core_pipeline():
     d.wire([lsu.R(lsu.cy), mq.L(lsu.cy)], label="addr, wdata", lpos=(874, 610, "middle"), lsize=9.5)
 
     # ---- MEM
-    mr = d.box(980, 180, 205, 48, "MEM redirect", "FENCE.I done → pc + 4", kind="ctl", size=12, sub_size=10)
-    rs = d.box(980, 405, 205, 70, "result select", "ALU · BMU · CSR · pc+4\nMUL low / high word", size=12, sub_size=10)
+    mr = d.box(980, 180, 205, 48, "MEM redirect", "late-branch mispredict · FENCE.I", kind="ctl", size=12,
+               sub_size=10, new="v2.1")
+    lb = d.box(980, 255, 205, 62, "late-branch check", "direction of a load-fed branch:\nloaded value from w_q.data",
+               kind="ctl", size=12, sub_size=10, new="v2.1")
+    rs = d.box(980, 405, 205, 70, "result select", "ALU · BMU · CSR · pc+4\nMUL: S + C, 64-bit add", size=12,
+               sub_size=10, new="v2.1")
     la = d.box(980, 495, 205, 50, "load align", "LB/LH/LW, sign / zero extend", size=12, sub_size=10)
     dc = d.box(980, 575, 205, 80, "D-cache", "hit in 1 cycle, miss stalls\nRAM read issued in EX",
                kind="mem", size=12, sub_size=10)
     d.wire([mq.R(204), mr.L(204)])
+    d.wire([mq.R(286), lb.L(286)])
+    d.wire([lb.T(1082), mr.B(1082)], kind="ctl")
+    wd = d.flag(1000, 360, "w_q.data", side="r")
+    d.wire([wd.R(360), (1150, 360), lb.B(1150)])
     d.wire([mq.R(440), rs.L(440)])
     d.wire([mq.R(lsu.cy), dc.L(lsu.cy)])
     d.wire([dc.T(1082), la.B(1082)], label="rdata", lpos=(1089, 560, "start"), lsize=9.5)
@@ -235,21 +245,25 @@ def core_pipeline():
     d.wire([la.R(520), wq.L(520)])
     d.wire([wq.R(440), wm.L(440)])
     d.wire([wq.R(520), wm.L(520)])
+    wf = d.flag(1250, 600, "w_q.data", side="r")
+    d.wire([(1238, 520), (1238, 600), wf.L(600)])
     rt = d.box(1300, 435, 165, 90, "write-back", "rd, wdata → register file\nminstret, retire trace (sim)",
                size=12, sub_size=10)
     d.wire([wm.R(480), rt.L(480)])
 
     # ---- redirects into the next-PC mux (priority MEM > EX > ID > predicted > pc+4)
     d.wire([idr.T(440), (440, Y_IDR), (42, Y_IDR), (42, 245), nm.L(245)], kind="ctl",
-           label="ID redirect (JAL, return the BTB missed): 1 bubble", lpos=(75, Y_IDR - 10, "start"), lsize=9.5)
+           label="ID redirect (JAL, return, or BHT-taken branch the BTB missed): 1 bubble", lpos=(75, Y_IDR - 10, "start"), lsize=9.5)
     d.wire([mr.T(1082), (1082, Y_MEMR), (52, Y_MEMR), (52, 220), nm.L(220)], kind="ctl",
-           label="MEM redirect: FENCE.I complete", lpos=(470, Y_MEMR - 10, "start"), lsize=9.5)
+           label="MEM redirect: late-branch mispredict (3 bubbles) · FENCE.I complete", lpos=(470, Y_MEMR - 10, "start"),
+           lsize=9.5)
     d.wire([rq.T(880), (880, Y_EXR), (62, Y_EXR), (62, 195), nm.L(195)], kind="ctl",
            label="EX redirect via redir_q: mispredict · trap · MRET (2 bubbles)", lpos=(75, Y_EXR - 10, "start"),
            lsize=9.5)
     # ---- forwarding
     d.wire([(1200, 440), (1200, Y_FM), (592, Y_FM), (592, 539), mb.L(539)], kind="fwd",
-           label="forward from MEM (not loads, not MUL)", lpos=(620, Y_FM - 10, "start"), lsize=9.5)
+           label="forward from MEM (not loads, not MULH*)",
+           lpos=(620, Y_FM - 10, "start"), lsize=9.5)
     d.wire([(592, 472), ma.L(472)], kind="fwd")
     d.wire([(1284, 480), (1284, Y_FW), (606, Y_FW), (606, 573), mb.L(573)], kind="fwd",
            label="forward from WB (any result)", lpos=(620, Y_FW - 10, "start"), lsize=9.5)
@@ -260,8 +274,9 @@ def core_pipeline():
 
     # ---- hazard / stall control
     st = d.box(95, 715, 1430, 58, "hazard · stall · flush control",
-               "load-use (loads and MUL results) · priority: D-cache miss > FENCE.I > EX redirect > divider busy "
-               "> load-use > I-cache miss · halts on debug request", kind="ctl", size=12, sub_size=10)
+               "load-use (loads, MULH*; a load-fed branch goes on as a late branch) · late_hold: EX waits behind a "
+               "late branch unless it is undoable\npriority: D-cache miss > MEM redirect > EX redirect > divider busy "
+               "· late_hold · load-use > I-cache miss · halts on debug request", kind="ctl", size=12, sub_size=10)
     d.wire([ic.B(190), st.T(190)], kind="ctl", label="I$ miss", lpos=(197, 690, "start"), lsize=9.5)
     d.wire([dc.B(1050), st.T(1050)], kind="ctl", label="D$ miss", lpos=(1043, 678, "end"), lsize=9.5)
     for r in (dq, eq, mq, wq):
@@ -269,7 +284,7 @@ def core_pipeline():
     for n, x in [("IF", 190), ("ID", 442), ("EX", 760), ("MEM", 1082), ("WB", 1380)]:
         d.text(x, 795, n, 14, weight=700, color=MUTED, halo=False)
     d.legend(95, 828, [("data", "data"), ("ctl", "control: redirect, stall"), ("fwd", "forwarding into EX"),
-                       ("wb", "register write"), ("v2", "new in v2")])
+                       ("wb", "register write"), ("v2", "new in v2"), ("v2.1", "new or changed in v2.1")])
     d.note(1525, 828, "Clock gates, retire trace and debug run control are in core.sv; see clock_gating.md, debug.md.",
            10, anchor="end")
     d.save(os.path.join(OUT, "core_pipeline.svg"))
@@ -279,7 +294,7 @@ def core_pipeline():
 @fig
 def bpred():
     """rtl/core/bpred.sv: BHT index pc[9:2], BTB index pc[6:2] tag pc[31:7], RAS 4 entries."""
-    d = Diagram(1100, 640, "bpred — branch prediction in IF, training from EX")
+    d = Diagram(1100, 640, "bpred — branch prediction in IF, training from EX (MEM for a late branch)")
     pc = d.flag(150, 110, "pc (IF)", side="l")
     bht = d.box(230, 80, 220, 70, "BHT", "256 × 2-bit counters, index pc[9:2]", kind="mem")
     btb = d.box(230, 200, 220, 90, "BTB", "32 entries, index pc[6:2]\nvalid · tag[24:0] · target[31:2] · uncond",
@@ -303,13 +318,18 @@ def bpred():
     d.wire([pr.R(147), f1.L(147)], kind="ctl")
     f2 = d.flag(960, 242, "pred_target", side="r")
     d.wire([tm.R(242), f2.L(242)], bits=32)
-    up = d.box(230, 550, 560, 60, "update from EX (committed control instructions)",
+    up = d.box(230, 550, 560, 60, "update from EX, or from MEM for a late branch (committed control instructions)",
                "branch → counter ± 1 · taken → BTB entry written · stale hit on a non-branch → entry invalidated",
                kind="ctl", size=12, sub_size=10)
     d.wire([up.L(580), (205, 580), (205, 135), bht.L(135)], kind="aux")
     d.wire([(205, 270), btb.L(270)], kind="aux")
     d.wire([up.T(340), ras.B(340)], kind="aux")
-    d.legend(230, 628, [("data", "lookup"), ("ctl", "prediction out"), ("aux", "training"), ("v2", "new in v2")])
+    f3 = d.flag(960, 66, "bht_t → ID", side="r")
+    d.wire([(500, 115), (500, 66), f3.L(66)], kind="ctl",
+           label="direction bit even on a BTB miss: ID redirects a BHT-taken branch to pc + imm",
+           lpos=(510, 56, "start"), lsize=9.5)
+    d.legend(230, 628, [("data", "lookup"), ("ctl", "prediction out"), ("aux", "training"), ("v2", "new in v2"),
+                        ("v2.1", "new in v2.1")])
     d.save(os.path.join(OUT, "bpred.svg"))
 
 
@@ -536,16 +556,16 @@ def alu_mdu():
     d.group(620, 70, 610, 180, "mul.sv (pipelined across EX → MEM)")
     fm = d.flag(670, 135, "a, b", side="l")
     se = d.box(690, 110, 120, 50, "sign-extend", "to 33 b per op", size=11.5, sub_size=10)
-    mu = d.box(840, 100, 140, 70, "33 × 33 multiply", "66-bit product\n(EX)", new=True, size=11.5, sub_size=10)
+    mu = d.box(840, 100, 140, 70, "Booth + CSA", "S, C vectors\n(EX)", new="v2.1", size=11.5, sub_size=10)
     rb = d.regbar(1000, 95, 80, "m_q")
-    hl = d.box(1030, 110, 120, 50, "hi / lo select", "(MEM)", size=11.5, sub_size=10)
+    hl = d.box(1030, 110, 120, 50, "S + C, hi / lo", "(MEM)", size=11.5, sub_size=10)
     d.wire([fm.R(135), se.L(135)])
     d.wire([se.R(135), mu.L(135)])
-    d.wire([mu.R(135), rb.L(135)], bits=64, bpos=0.3)
+    d.wire([mu.R(135), rb.L(135)])
     d.wire([rb.R(135), hl.L(135)])
     fmy = d.flag(1165, 135, "y", side="r")
     d.wire([hl.R(135), fmy.L(135)])
-    d.note(640, 215, "Like a load: one bubble only if the next instruction uses the result.", 10.5)
+    d.note(640, 215, "MUL forwarded via a 32-bit add; MULH* like a load (see mul_split.svg).", 10.5)
     # divider
     d.group(620, 280, 610, 290, "mdu.sv (divide only, iterative)")
     fd = d.flag(670, 345, "a, b", side="l")
@@ -563,6 +583,59 @@ def alu_mdu():
     d.note(640, 505, "IDLE → DIV (32 steps) → DONE: 34 cycles, the core stalls (MDU busy).", 10.5)
     d.note(640, 530, "Divide by zero: q = −1, r = a; overflow (−2³¹ / −1): q = −2³¹, r = 0 (RISC-V rules).", 10.5)
     d.save(os.path.join(OUT, "alu_mdu.svg"))
+
+
+# =============================================================================================
+@fig
+def mul_split():
+    """rtl/core/mul.sv + core.sv (v2.1): Booth radix-4 and a carry-save tree in EX, the 64-bit add in MEM,
+    MUL's low word through a separate 32-bit add for forwarding (variant C2)."""
+    d = Diagram(1250, 520, "mul — split multiplier: carry-save in EX, final add in MEM (v2.1)")
+    d.group(20, 75, 655, 265, "EX · mul.sv (no carry chain)")
+    d.group(725, 75, 505, 265, "MEM · core.sv")
+    fa = d.flag(100, 140, "fwd_a", side="l")
+    fb = d.flag(100, 255, "fwd_b", side="l")
+    se = d.box(115, 115, 110, 165, "sign-extend", "to 33 b by op\n(MULHSU: a signed,\nb unsigned)", size=11.5,
+               sub_size=9.5)
+    pp = d.box(265, 105, 150, 70, "partial products", "17 × {0, ±a, ±2a}\neach 2 bits left", size=11.5, sub_size=9.5)
+    bo = d.box(265, 220, 150, 70, "Booth radix-4", "b → 17 digits\nin {−2, −1, 0, 1, 2}", size=11.5, sub_size=9.5)
+    cs = d.box(460, 105, 175, 185, "CSA tree", "3:2 carry-save adders\n18 → 12 → 8 → 6 → 4 → 3 → 2\n"
+               "6 full-adder delays\nno carry propagation\n\n17 products + one vector\nof Booth \"+1\" bits",
+               kind="key", size=12, sub_size=9.5, new="v2.1")
+    d.wire([fa.R(140), se.L(140)])
+    d.wire([fb.R(255), se.L(255)])
+    d.wire([se.R(140), pp.L(140)], label="a", lpos=(245, 131, "middle"), bits=33, bpos=0.5)
+    d.wire([se.R(255), bo.L(255)], label="b", lpos=(245, 246, "middle"), bits=33, bpos=0.5)
+    d.wire([bo.T(340), pp.B(340)], label="digits", lpos=(347, 198, "start"), lsize=9.5)
+    d.wire([pp.R(140), cs.L(140)], label="17 rows", lpos=(437, 131, "middle"), lsize=9.5)
+    d.wire([bo.R(255), cs.L(255)], label="+1 bits", lpos=(437, 246, "middle"), lsize=9.5)
+    mq = d.regbar(690, 95, 215, "m_q")
+    d.wire([cs.R(140), mq.L(140)], label="S", lpos=(662, 131, "middle"), bits=64, bpos=0.35)
+    d.wire([cs.R(250), mq.L(250)], label="C", lpos=(662, 241, "middle"), bits=64, bpos=0.35)
+    a64 = d.box(790, 105, 160, 90, "64-bit add", "P = S + C\nthe only carry chain,\nnow starts at flops",
+                size=12, sub_size=9.5, new="v2.1")
+    a32 = d.box(790, 235, 160, 75, "32-bit add", "S[31:0] + C[31:0]\nMUL low word only", size=12, sub_size=9.5,
+                new="v2.1")
+    d.wire([mq.R(140), a64.L(140)], label="S", lpos=(723, 131, "middle"))
+    d.wire([mq.R(250), (745, 250), (745, 175), a64.L(175)], label="C", lpos=(723, 241, "middle"))
+    d.wire([(765, 140), (765, 260), a32.L(260)])
+    d.wire([(735, 250), (735, 290), a32.L(290)])
+    hl = d.mux(990, 110, 80, w=18, label="hi / lo")
+    d.wire([a64.R(150), hl.L(150)], label="P", lpos=(970, 141, "middle"), bits=64, bpos=0.45)
+    fr = d.flag(1040, 150, "m_data → WB", side="r")
+    d.wire([hl.R(150), fr.L(150)], bits=32, bpos=0.5)
+    ff = d.flag(1000, 272, "m_fwd_val → EX", side="r", color="#009e73")
+    d.wire([a32.R(272), ff.L(272)], kind="fwd")
+    d.note(30, 375, "MUL: the low word comes out of the 32-bit add of two flop outputs and is forwarded to the next "
+           "instruction, so a dependent instruction does not wait.", 11)
+    d.note(30, 400, "MULH, MULHSU, MULHU: need the carry out of the low half, i.e. the full 64-bit add; a dependent "
+           "instruction directly behind waits one cycle, exactly like a load.", 11)
+    d.note(30, 425, "Why: v2 had partial products → reduction → 64-bit add in EX, right behind the forwarding mux "
+           "(67 logic levels, the deepest path of the core).", 11)
+    d.note(30, 450, "Result: register-to-register critical path 9.70 → 8.36 ns (post-global-route STA, tt), core "
+           "area 214 k → 207 k µm² (this change alone).", 11)
+    d.legend(30, 492, [("data", "data"), ("fwd", "forwarding into EX"), ("v2.1", "new in v2.1")])
+    d.save(os.path.join(OUT, "mul_split.svg"))
 
 
 # =============================================================================================
