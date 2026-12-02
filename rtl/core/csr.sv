@@ -1,8 +1,16 @@
 // =============================================================================
-// csr.sv — machine-mode CSR file, trap entry/exit and interrupt arbitration
+// csr.sv — CSR file, privilege state, trap entry/exit and interrupt arbitration
 // -----------------------------------------------------------------------------
-// Only M-mode exists, so mstatus.MPP is hard-wired to 2'b11 and no privilege
-// checks are needed beyond "CSR address in read-only space ⇒ illegal on write".
+// v2.2: two privilege modes, M and U (privileged spec 1.12). The current mode
+// is one flop (priv_m). mstatus gains MPP (WARL {U, M}), MPRV and TW, plus
+// mcounteren and the PMP registers (8 entries, checked in pmp.sv).
+//   CSR access from U: illegal unless the address is a user CSR
+//     (addr[9:8] = 00) and, for cycle/time/instret[h], the matching
+//     mcounteren bit is set. Debug-module accesses always have M rights.
+//   Trap entry: MPP ← priv, priv ← M.   MRET: priv ← MPP, MPP ← U,
+//     MPRV ← 0 if the new mode is not M.
+//   Interrupts: an M-mode interrupt is always enabled while running in U
+//     ("interrupts for higher-privilege modes are globally enabled").
 //
 // Interrupt decision (combinational, used by EX):
 //   pending = mip & mie,   take = mstatus.MIE && |pending
@@ -41,11 +49,24 @@ module csr
   output logic        irq_pending,
   output logic        irq_wake,      // v2: enabled interrupt pending, ignoring mstatus.MIE (WFI wake-up)
   output logic [4:0]  irq_cause,
+  // v2.2 privilege / protection
+  input  logic        dbg_access,    // CSR access from the Debug Module (M rights)
+  input  logic        priv_set,      // debug resume: priv ← priv_set_m
+  input  logic        priv_set_m,
+  output logic        priv_m_o,      // current privilege is M
+  output logic        dpriv_m_o,     // effective privilege of loads/stores (MPRV)
+  output logic        tw_o,          // mstatus.TW
+  output logic [63:0] pmp_cfg_o,     // pmpcfg0..1 (8 entries)
+  output logic [255:0] pmp_addr_o,   // pmpaddr0..7
   // counters
   input  logic        instret_inc,
   input  logic [63:0] mtime
 );
   logic        mie_bit, mpie_bit;
+  logic        priv_m, mpp_m, mprv, tw;           // v2.2
+  logic [2:0]  mcounteren_q;
+  logic [7:0]  pmpcfg_q [8];
+  logic [31:0] pmpaddr_q [8];
   logic [31:0] mie_q, mtvec_q, mscratch_q, mepc_q, mcause_q, mtval_q;
   logic [63:0] mcycle_q, minstret_q;
   logic [31:0] mip_w;
@@ -58,8 +79,12 @@ module csr
     known     = 1'b1;
     csr_rdata = 32'd0;
     unique case (csr_addr)
-      onion_pkg::CSR_MSTATUS:   csr_rdata = {19'b0, 2'b11, 3'b0, mpie_bit, 3'b0, mie_bit, 3'b0};
-      onion_pkg::CSR_MISA:      csr_rdata = 32'h4000_1100;           // RV32 + I + M
+      onion_pkg::CSR_MSTATUS:   csr_rdata = {10'b0, tw, 3'b0, mprv, 4'b0, {2{mpp_m}}, 3'b0, mpie_bit,
+                                             3'b0, mie_bit, 3'b0};
+      onion_pkg::CSR_MISA:      csr_rdata = 32'h4010_1100;           // RV32 + I + M + U
+      onion_pkg::CSR_MCOUNTEREN: csr_rdata = {29'b0, mcounteren_q};
+      onion_pkg::CSR_PMPCFG0:   csr_rdata = {pmpcfg_q[3], pmpcfg_q[2], pmpcfg_q[1], pmpcfg_q[0]};
+      onion_pkg::CSR_PMPCFG1:   csr_rdata = {pmpcfg_q[7], pmpcfg_q[6], pmpcfg_q[5], pmpcfg_q[4]};
       onion_pkg::CSR_MIE:       csr_rdata = mie_q;
       onion_pkg::CSR_MTVEC:     csr_rdata = mtvec_q;
       onion_pkg::CSR_MSCRATCH:  csr_rdata = mscratch_q;
@@ -75,13 +100,26 @@ module csr
       onion_pkg::CSR_TIMEH:     csr_rdata = mtime[63:32];
       onion_pkg::CSR_MVENDORID, onion_pkg::CSR_MARCHID, onion_pkg::CSR_MHARTID: csr_rdata = 32'd0;
       onion_pkg::CSR_MIMPID:    csr_rdata = 32'd1;
-      default:       known = 1'b0;
+      default: begin
+        // pmpaddr0..7 implemented; pmpcfg2..15 and pmpaddr8..63 exist
+        // (spec 1.12: all 64 entries' CSRs are accessible) but read as 0
+        if (csr_addr[11:3] == 9'b0011_1011_0)                    csr_rdata = pmpaddr_q[csr_addr[2:0]];
+        else if (csr_addr[11:4] == 8'h3A || (csr_addr >= 12'h3B8 && csr_addr <= 12'h3EF)) csr_rdata = 32'd0;
+        else known = 1'b0;
+      end
     endcase
   end
 
+  // privilege check for U-mode: only user CSRs (addr[9:8] = 00), and the
+  // counters only where mcounteren allows (cycle = bit 0, time = 1, instret = 2)
+  logic priv_bad, is_ucnt;
+  assign is_ucnt  = csr_addr[11:8] == 4'hC && csr_addr[6:2] == 5'd0 && csr_addr[1:0] != 2'b11;
+  assign priv_bad = !priv_m && !dbg_access &&
+                    (csr_addr[9:8] != 2'b00 || (is_ucnt && !mcounteren_q[csr_addr[1:0]]));
+
   // illegal: unknown CSR, or a write to the read-only space (addr[11:10]==11)
   assign csr_illegal = (csr_op != onion_pkg::CSR_NONE) &&
-                       (!known || (csr_wr && csr_addr[11:10] == 2'b11));
+                       (!known || priv_bad || (csr_wr && csr_addr[11:10] == 2'b11));
 
   logic [31:0] wval;
   always_comb begin
@@ -99,7 +137,7 @@ module csr
   // ------------------------------------------------------------------ interrupts
   logic [31:0] pend;
   assign pend        = mip_w & mie_q;
-  assign irq_pending = mie_bit && (pend != 32'd0);
+  assign irq_pending = (mie_bit || !priv_m) && (pend != 32'd0);
   assign irq_wake    = (pend != 32'd0);
   always_comb begin
     if (pend[11])      irq_cause = onion_pkg::IRQ_MEI;
@@ -110,6 +148,29 @@ module csr
   assign trap_vector = (trap_irq && mtvec_q[0]) ? ({mtvec_q[31:2], 2'b00} + {25'b0, trap_cause, 2'b00})
                                                 : {mtvec_q[31:2], 2'b00};
   assign mepc_o = mepc_q;
+  assign priv_m_o  = priv_m;
+  assign dpriv_m_o = priv_m && (!mprv || mpp_m);
+  assign tw_o      = tw;
+  for (genvar i = 0; i < 8; i++) begin : g_pmp_o
+    assign pmp_cfg_o[8*i +: 8]   = pmpcfg_q[i];
+    assign pmp_addr_o[32*i +: 32] = pmpaddr_q[i];
+  end
+
+  // PMP write rules (WARL): a locked entry ignores writes to its cfg and addr;
+  // pmpaddr[i] is also locked when entry i+1 is a locked TOR entry (its lower
+  // bound). cfg keeps R, W, X, A, L (bits 6:5 read 0), and the reserved
+  // combination R = 0, W = 1 is stored as W = 0.
+  function automatic logic [7:0] cfg_legal(input logic [7:0] v);
+    return {v[7], 2'b00, v[4:3], v[2], v[1] & v[0], v[0]};
+  endfunction
+  logic [7:0] pmp_lock;
+  for (genvar i = 0; i < 8; i++) begin : g_lock
+    if (i < 7) begin : g_n
+      assign pmp_lock[i] = pmpcfg_q[i][7] || (pmpcfg_q[i+1][7] && pmpcfg_q[i+1][4:3] == 2'd1);
+    end else begin : g_l
+      assign pmp_lock[i] = pmpcfg_q[i][7];
+    end
+  end
 
   // ------------------------------------------------------------------ state
   // v2 clock gating: the six 32-bit trap/config CSRs change only on reset, a
@@ -128,6 +189,11 @@ module csr
       mepc_q     <= 32'd0;
       mcause_q   <= 32'd0;
       mtval_q    <= 32'd0;
+      mcounteren_q <= 3'd0;
+      for (int i = 0; i < 8; i++) begin
+        pmpcfg_q[i]  <= 8'd0;
+        pmpaddr_q[i] <= 32'd0;
+      end
     end else if (trap_take) begin
       mepc_q   <= {trap_pc[31:2], 2'b00};
       mcause_q <= {trap_irq, 26'b0, trap_cause};
@@ -140,7 +206,14 @@ module csr
         onion_pkg::CSR_MEPC:     mepc_q     <= {wval[31:2], 2'b00};
         onion_pkg::CSR_MCAUSE:   mcause_q   <= wval;
         onion_pkg::CSR_MTVAL:    mtval_q    <= wval;
-        default: ;
+        onion_pkg::CSR_MCOUNTEREN: mcounteren_q <= wval[2:0];
+        onion_pkg::CSR_PMPCFG0, onion_pkg::CSR_PMPCFG1:
+          for (int b = 0; b < 4; b++)
+            if (!pmpcfg_q[{csr_addr[0], 2'(b)}][7])
+              pmpcfg_q[{csr_addr[0], 2'(b)}] <= cfg_legal(wval[8*b +: 8]);
+        default:
+          if (csr_addr[11:3] == 9'b0011_1011_0 && !pmp_lock[csr_addr[2:0]])
+            pmpaddr_q[csr_addr[2:0]] <= wval;
       endcase
     end
   end
@@ -149,20 +222,42 @@ module csr
     if (rst) begin
       mie_bit    <= 1'b0;
       mpie_bit   <= 1'b0;
+      priv_m     <= 1'b1;
+      mpp_m      <= 1'b0;
+      mprv       <= 1'b0;
+      tw         <= 1'b0;
       mcycle_q   <= 64'd0;
       minstret_q <= 64'd0;
     end else begin
-      mcycle_q <= mcycle_q + 64'd1;
-      if (instret_inc) minstret_q <= minstret_q + 64'd1;
-      if (trap_take) begin
+      // a CSR write to either half of a counter replaces that cycle's
+      // increment (privileged spec §3.1.10: "the write is done instead of
+      // the increment"; riscv-tests rv32mi-instret_overflow checks it)
+      if (!(do_write && (csr_addr == onion_pkg::CSR_MCYCLE || csr_addr == onion_pkg::CSR_MCYCLEH)))
+        mcycle_q <= mcycle_q + 64'd1;
+      if (instret_inc && !(do_write && (csr_addr == onion_pkg::CSR_MINSTRET ||
+                                        csr_addr == onion_pkg::CSR_MINSTRETH)))
+        minstret_q <= minstret_q + 64'd1;
+      if (priv_set) begin
+        priv_m   <= priv_set_m;
+      end else if (trap_take) begin
         mpie_bit <= mie_bit;
         mie_bit  <= 1'b0;
+        mpp_m    <= priv_m;
+        priv_m   <= 1'b1;
       end else if (mret_take) begin
         mie_bit  <= mpie_bit;
         mpie_bit <= 1'b1;
+        priv_m   <= mpp_m;
+        mpp_m    <= 1'b0;
+        if (!mpp_m) mprv <= 1'b0;
       end else if (do_write) begin
         unique case (csr_addr)
-          onion_pkg::CSR_MSTATUS:  begin mie_bit <= wval[3]; mpie_bit <= wval[7]; end
+          onion_pkg::CSR_MSTATUS:  begin
+            mie_bit <= wval[3]; mpie_bit <= wval[7];
+            mpp_m   <= wval[12:11] == 2'b11;          // WARL: S/reserved → U
+            mprv    <= wval[17];
+            tw      <= wval[21];
+          end
           onion_pkg::CSR_MCYCLE:   mcycle_q[31:0]    <= wval;
           onion_pkg::CSR_MCYCLEH:  mcycle_q[63:32]   <= wval;
           onion_pkg::CSR_MINSTRET: minstret_q[31:0]  <= wval;

@@ -77,9 +77,9 @@ int main(void) {
     uint32_t misa, mimpid;
     __asm__ volatile("csrr %0, misa" : "=r"(misa));
     __asm__ volatile("csrr %0, mimpid" : "=r"(mimpid));
-    printf("\n=== OnionSoC v1 demo ===\nmisa=%08x (RV32%s%s) mimpid=%u\n", misa,
-           (misa >> 8) & 1 ? "I" : "", (misa >> 12) & 1 ? "M" : "", mimpid);
-    check("misa reports RV32IM", misa == 0x40001100u);
+    printf("\n=== OnionSoC v1 demo ===\nmisa=%08x (RV32%s%s%s) mimpid=%u\n", misa,
+           (misa >> 8) & 1 ? "I" : "", (misa >> 12) & 1 ? "M" : "", (misa >> 20) & 1 ? "U" : "", mimpid);
+    check("misa reports RV32IM (v2.2: + U-mode)", (misa & 0xC3FFFFFFu) == 0x40101100u);
 
     // ---- test signal: square wave + noise, low-pass FIR (Q1.15 coefficients)
     uint32_t lfsr = 0xACE1u;

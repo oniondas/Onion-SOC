@@ -106,6 +106,10 @@ package onion_pkg;
   localparam logic [11:0] CSR_MISA      = 12'h301;
   localparam logic [11:0] CSR_MIE       = 12'h304;
   localparam logic [11:0] CSR_MTVEC     = 12'h305;
+  localparam logic [11:0] CSR_MCOUNTEREN = 12'h306;   // v2.2
+  localparam logic [11:0] CSR_PMPCFG0   = 12'h3A0;    // v2.2 PMP
+  localparam logic [11:0] CSR_PMPCFG1   = 12'h3A1;
+  localparam logic [11:0] CSR_PMPADDR0  = 12'h3B0;
   localparam logic [11:0] CSR_MSCRATCH  = 12'h340;
   localparam logic [11:0] CSR_MEPC      = 12'h341;
   localparam logic [11:0] CSR_MCAUSE    = 12'h342;
@@ -132,7 +136,10 @@ package onion_pkg;
   localparam logic [4:0] EXC_ILLEGAL        = 5'd2;
   localparam logic [4:0] EXC_BREAKPOINT     = 5'd3;
   localparam logic [4:0] EXC_LADDR_MISALIGN = 5'd4;
+  localparam logic [4:0] EXC_LACCESS        = 5'd5;    // v2.2: PMP
   localparam logic [4:0] EXC_SADDR_MISALIGN = 5'd6;
+  localparam logic [4:0] EXC_SACCESS        = 5'd7;    // v2.2: PMP
+  localparam logic [4:0] EXC_ECALL_U        = 5'd8;    // v2.2: U-mode
   localparam logic [4:0] EXC_ECALL_M        = 5'd11;
   // interrupt causes
   localparam logic [4:0] IRQ_MSI = 5'd3;

@@ -151,6 +151,7 @@ module core
   // v2 debug state (see the "Debug" section below)
   logic        halted_q, flushed_q, step_armed_q, step_done_q, ebreakm_q, step_q;
   logic [2:0]  dcause_q;
+  logic        dprv_m_q;     // v2.2: dcsr.prv, the privilege the hart resumes in
   logic [31:0] dpc_q;
   logic        dbg_take_u, dbg_take, resume_go, id_hold;
 
@@ -219,6 +220,19 @@ module core
 
   assign fetch_ok = ic_valid || ic_fault;
 
+  // v2.2: PMP check of the fetch (execute permission, current privilege).
+  // Only consulted when the I-cache has the word: a refill of a line the
+  // hart may not execute is a harmless read of ROM/SRAM, and keeping the
+  // check out of fetch_ok keeps the PMP out of the I-cache address path.
+  // A denied fetch becomes a NOP marked `fault`, which EX turns into an
+  // instruction access fault (cause 1), exactly like ic_fault.
+  logic        priv_m, dpriv_m, mstatus_tw, if_fault, pmp_x_ok;
+  logic [63:0] pmp_cfg;
+  logic [255:0] pmp_addr;
+  pmp #(.NREG(8)) u_pmp_if (.cfg(pmp_cfg), .addr_r(pmp_addr), .addr(pc_f), .priv_m(priv_m),
+                            .acc(3'b100), .ok(pmp_x_ok));
+  assign if_fault = ic_fault || (ic_valid && !pmp_x_ok);
+
   // speculative (stall-independent) next PC for the I-cache RAM read
   // v2: the EX redirect (mispredict / trap / MRET) is REGISTERED (redir_q)
   // before it steers fetch. In v1 the post-route critical path was
@@ -272,10 +286,10 @@ module core
     end else if (fetch_ok) begin
       d_q.valid       <= 1'b1;
       d_q.pc          <= pc_f;
-      d_q.instr       <= ic_fault ? onion_pkg::NOP_INSTR : ic_instr;
-      d_q.pred_taken  <= bp_taken && !ic_fault;
+      d_q.instr       <= if_fault ? onion_pkg::NOP_INSTR : ic_instr;
+      d_q.pred_taken  <= bp_taken && !if_fault;
       d_q.pred_target <= bp_target;
-      d_q.fault       <= ic_fault;
+      d_q.fault       <= if_fault;
       d_q.bht_t       <= bp_dir;
     end else begin
       d_q.valid <= 1'b0;
@@ -474,6 +488,20 @@ module core
   end
   assign misalign_tgt = act_taken && (act_target[1:0] != 2'b00);
 
+  // v2.2: PMP check of loads/stores, at the effective privilege (MPRV). It
+  // sits beside the misalignment check, so a denied access traps precisely
+  // in EX and never reaches the D-cache.
+  logic pmp_d_ok, pmp_fault, priv_illegal, pmp_csr_wr;
+  pmp #(.NREG(8)) u_pmp_d (.cfg(pmp_cfg), .addr_r(pmp_addr), .addr(ls_addr), .priv_m(dpriv_m),
+                           .acc({1'b0, e_q.c.is_store, !e_q.c.is_store}), .ok(pmp_d_ok));
+  assign pmp_fault = (e_q.c.is_load || e_q.c.is_store) && !pmp_d_ok;
+  // MRET in U-mode, and WFI in U-mode with mstatus.TW = 1, are illegal
+  assign priv_illegal = !priv_m && (e_q.c.is_mret || (e_q.c.is_wfi && mstatus_tw));
+  // a write to a PMP CSR changes what may be fetched: refetch everything
+  // younger (the spec requires PMP changes to apply to the next instruction)
+  assign pmp_csr_wr = e_q.c.csr_wr && e_q.c.csr_op != onion_pkg::CSR_NONE &&
+                      e_q.c.csr_addr[11:5] == 7'b0011_101;          // 0x3A0..0x3BF
+
   // exception priority within one instruction (privileged spec Table 3.7)
   always_comb begin
     exc       = 1'b1;
@@ -481,16 +509,19 @@ module core
     exc_tval  = 32'd0;
     if (e_q.fault) begin
       exc_cause = onion_pkg::EXC_IACCESS;  exc_tval = e_q.pc;
-    end else if (e_q.c.illegal || csr_illegal) begin
+    end else if (e_q.c.illegal || csr_illegal || priv_illegal) begin
       exc_cause = onion_pkg::EXC_ILLEGAL;  exc_tval = e_q.instr;
     end else if (e_q.c.is_ecall) begin
-      exc_cause = onion_pkg::EXC_ECALL_M;
+      exc_cause = priv_m ? onion_pkg::EXC_ECALL_M : onion_pkg::EXC_ECALL_U;
     end else if (e_q.c.is_ebreak) begin
       exc_cause = onion_pkg::EXC_BREAKPOINT; exc_tval = e_q.pc;
     end else if (misalign_tgt) begin
       exc_cause = onion_pkg::EXC_IADDR_MISALIGN; exc_tval = act_target;
     end else if (misalign_ls) begin
       exc_cause = e_q.c.is_store ? onion_pkg::EXC_SADDR_MISALIGN : onion_pkg::EXC_LADDR_MISALIGN;
+      exc_tval  = ls_addr;
+    end else if (pmp_fault) begin
+      exc_cause = e_q.c.is_store ? onion_pkg::EXC_SACCESS : onion_pkg::EXC_LACCESS;
       exc_tval  = ls_addr;
     end else begin
       exc = 1'b0;
@@ -524,7 +555,10 @@ module core
               : e_q.pred_taken);
   assign mispredict    = mispredict_u && !g_stall;
 
-  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u || mis_m_u || y_replay_u;
+  logic pmp_refetch_u;
+  assign pmp_refetch_u = ex_commit_u && pmp_csr_wr;
+  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u || mis_m_u || y_replay_u ||
+                         pmp_refetch_u;
   assign ex_redirect   = ex_redirect_u && !g_stall;
   always_comb begin
     if (mis_m_u)        ex_redirect_pc = m_redirect_pc;   // older than anything in EX
@@ -562,7 +596,15 @@ module core
     .irq_wake    (irq_wake),
     .irq_cause   (irq_cause),
     .instret_inc (ex_advance),
-    .mtime
+    .mtime,
+    .dbg_access  (dbg_csr),
+    .priv_set    (resume_go && !g_stall),
+    .priv_set_m  (dprv_m_q),
+    .priv_m_o    (priv_m),
+    .dpriv_m_o   (dpriv_m),
+    .tw_o        (mstatus_tw),
+    .pmp_cfg_o   (pmp_cfg),
+    .pmp_addr_o  (pmp_addr)
   );
 
   // branch predictor training
@@ -767,7 +809,7 @@ module core
   assign dbg_resumeack = resume_go;
 
   logic [31:0] dcsr_val;
-  assign dcsr_val = {4'd4, 12'd0, ebreakm_q, 3'b000, 3'b000, dcause_q, 3'b000, step_q, 2'b11};
+  assign dcsr_val = {4'd4, 12'd0, ebreakm_q, 3'b000, 3'b000, dcause_q, 3'b000, step_q, {2{dprv_m_q}}};
 
   always_ff @(posedge cclk) begin
     if (rst) begin
@@ -779,9 +821,11 @@ module core
       step_q       <= 1'b0;
       dcause_q     <= 3'd0;
       dpc_q        <= 32'd0;
+      dprv_m_q     <= 1'b1;
     end else begin
       if (dbg_take) begin
         halted_q     <= 1'b1;
+        dprv_m_q     <= priv_m;
         dpc_q        <= e_q.pc;
         dcause_q     <= (e_q.c.is_ebreak && ebreakm_q) ? 3'd1 : dbg_haltreq ? 3'd3 : 3'd4;
         step_armed_q <= 1'b0;
@@ -800,6 +844,7 @@ module core
         if (dbg_dcsr) begin
           ebreakm_q <= dbg_reg_wdata[15];
           step_q    <= dbg_reg_wdata[2];
+          dprv_m_q  <= dbg_reg_wdata[1:0] == 2'b11;   // WARL: U or M
         end
         if (dbg_dpc) dpc_q <= {dbg_reg_wdata[31:2], 2'b00};
       end

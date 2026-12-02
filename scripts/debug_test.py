@@ -145,7 +145,7 @@ def gdb_demo(sym):
         sim.kill()
     print("\n".join("  gdb: " + l for l in g.splitlines() if l.strip()))
     check("gdb: OpenOCD found the TAP (IDCODE) and examined the hart",
-          "tap/device found: 0x10510d1b" in ocd_out and "misa=0x40001100" in ocd_out)
+          "tap/device found: 0x10510d1b" in ocd_out and "misa=0x40101100" in ocd_out)
     check("gdb: s2/s3 read", "0x12345678" in g and "0xcafef00d" in g)
     check("gdb: software breakpoint at marker hit", "Breakpoint 1, " in g and "in marker ()" in g)
     check("gdb: memory write read back", "= 0x1234abcd" in g)
@@ -263,7 +263,7 @@ def scenario(j, d, sym):
 
     # ---------------- CSRs
     misa = d.reg_read(0x301)
-    check("csr: misa = RV32IM", misa == (1 << 30 | 1 << 8 | 1 << 12), f"{misa:#x}")
+    check("csr: misa = RV32IM + U (v2.2)", misa == (1 << 30 | 1 << 8 | 1 << 12 | 1 << 20), f"{misa:#x}")
     d.reg_write(0x340, 0xDEADBEEF)
     check("csr: mscratch write/read", d.reg_read(0x340) == 0xDEADBEEF)
 

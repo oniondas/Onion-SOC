@@ -8,6 +8,7 @@ rtl/core/mul.sv
 rtl/core/bmu.sv
 rtl/core/mdu.sv
 rtl/core/bpred.sv
+rtl/core/pmp.sv
 rtl/core/csr.sv
 rtl/core/core.sv
 rtl/cache/icache.sv

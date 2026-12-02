@@ -1,7 +1,8 @@
 """
 OnionSoC instruction-set simulator (golden reference for the whole core).
 
-Architectural, not cycle-accurate. It executes RV32IM + Zicsr + machine-mode traps and
+Architectural, not cycle-accurate. It executes RV32IM + Zicsr + Zba/Zbb, M- and U-mode
+(v2.2), PMP with 8 entries (v2.2), and traps, and
 produces a retirement trace in exactly the format the RTL trace writer uses:
 
     <pc> <insn> <rd> <wdata>      (hex, rd=0 means no register write)
@@ -25,8 +26,34 @@ CSR = dict(mstatus=0x300, misa=0x301, mie=0x304, mtvec=0x305, mscratch=0x340, me
            mcause=0x342, mtval=0x343, mip=0x344, mcycle=0xB00, minstret=0xB02,
            mcycleh=0xB80, minstreth=0xB82, cycle=0xC00, time=0xC01, instret=0xC02,
            cycleh=0xC80, timeh=0xC81, instreth=0xC82, mvendorid=0xF11, marchid=0xF12,
-           mimpid=0xF13, mhartid=0xF14)
-MISA_VAL = (1 << 30) | (1 << 8) | (1 << 12)   # MXL=1 (32-bit), I, M
+           mimpid=0xF13, mhartid=0xF14, mcounteren=0x306)
+MISA_VAL = (1 << 30) | (1 << 8) | (1 << 12) | (1 << 20)   # MXL=1 (32-bit), I, M, U (v2.2)
+NPMP = 8
+
+
+def pmp_check(cfg, addr_r, addr, priv_m, acc):
+    """Privileged spec §3.7, 4-byte granularity (same rules as rtl/core/pmp.sv).
+    acc: 1 = R, 2 = W, 4 = X. Accesses are aligned and <= 4 bytes, so they lie
+    in one 4-byte granule. Returns True if the access is allowed."""
+    w = addr >> 2
+    for i in range(NPMP):
+        a = (cfg[i] >> 3) & 3
+        y = addr_r[i]
+        if a == 0:
+            continue
+        if a == 1:
+            lo = addr_r[i - 1] if i else 0
+            hit = lo <= w < y
+        elif a == 2:
+            hit = w == y
+        else:
+            m = y ^ (y + 1)                      # ones on the trailing-ones bits and the 0 above
+            hit = ((w ^ y) & ~m & 0xFFFF_FFFF) == 0
+        if hit:
+            if priv_m and not (cfg[i] & 0x80):
+                return True
+            return bool(cfg[i] & acc)
+    return priv_m
 
 
 class Trap(Exception):
@@ -44,9 +71,17 @@ class ISS:
         self.mstatus_mie = 0
         self.mstatus_mpie = 0
         self.csr = {k: 0 for k in ("mie", "mtvec", "mscratch", "mepc", "mcause", "mtval")}
+        self.priv_m = 1           # v2.2: current privilege (1 = M, 0 = U)
+        self.mpp_m = 0
+        self.mprv = 0
+        self.tw = 0
+        self.mcounteren = 0
+        self.pmpcfg = [0] * NPMP
+        self.pmpaddr = [0] * NPMP
         self.mip_ext = 0          # externally driven pending bits (unused in lockstep runs)
         self.cycle = 0
         self.instret = 0
+        self.instret_written = False
         self.exit_code = None
         self.console = []
         self.trace = []
@@ -74,9 +109,15 @@ class ISS:
             return self.ram, addr - RAM_BASE
         return None, 0
 
+    def dpriv_m(self):
+        """effective privilege of loads/stores: MPRV in M-mode uses MPP"""
+        return self.priv_m and (not self.mprv or self.mpp_m)
+
     def read(self, addr, size, cause):
         if addr % size:
             raise Trap(4 if cause == 5 else cause, addr)   # misaligned load
+        if not pmp_check(self.pmpcfg, self.pmpaddr, addr, self.dpriv_m(), 1):
+            raise Trap(5, addr)                            # load access fault
         mem, off = self._region(addr)
         if mem is None:
             return 0                     # peripherals read 0 in the ISS
@@ -85,6 +126,8 @@ class ISS:
     def write(self, addr, size, val):
         if addr % size:
             raise Trap(6, addr)
+        if not pmp_check(self.pmpcfg, self.pmpaddr, addr, self.dpriv_m(), 2):
+            raise Trap(7, addr)                            # store access fault
         if addr == SIMCTRL:
             if val & 1:
                 self.exit_code = val >> 1
@@ -101,14 +144,33 @@ class ISS:
         if addr & 3:
             raise Trap(0, addr)
         mem, off = self._region(addr)
-        if mem is None:
+        if mem is None or not pmp_check(self.pmpcfg, self.pmpaddr, addr, self.priv_m, 4):
             raise Trap(1, addr)
         return int.from_bytes(mem[off:off + 4], "little")
 
     # ------------------------------------------------------------------ CSRs
+    def csr_priv(self, a):
+        """U-mode may only touch user CSRs, and counters only where mcounteren allows"""
+        if self.priv_m:
+            return
+        if (a >> 8) & 3:
+            raise Trap(2)
+        if (a & 0xF00) == 0xC00 and (a & 0x7F) < 3 and not (self.mcounteren >> (a & 3)) & 1:
+            raise Trap(2)
+
     def csr_read(self, a):
         if a == CSR["mstatus"]:
-            return (self.mstatus_mie << 3) | (self.mstatus_mpie << 7) | (3 << 11)
+            return ((self.mstatus_mie << 3) | (self.mstatus_mpie << 7) | (3 * self.mpp_m << 11) |
+                    (self.mprv << 17) | (self.tw << 21))
+        if a == CSR["mcounteren"]:
+            return self.mcounteren
+        if a in (0x3A0, 0x3A1):
+            k = 4 * (a & 1)
+            return sum(self.pmpcfg[k + b] << (8 * b) for b in range(4))
+        if 0x3B0 <= a < 0x3B8:
+            return self.pmpaddr[a - 0x3B0]
+        if 0x3A2 <= a <= 0x3AF or 0x3B8 <= a <= 0x3EF:
+            return 0                              # unimplemented PMP CSRs read 0
         if a == CSR["misa"]:
             return MISA_VAL
         if a == CSR["mip"]:
@@ -138,6 +200,27 @@ class ISS:
         if a == CSR["mstatus"]:
             self.mstatus_mie = (v >> 3) & 1
             self.mstatus_mpie = (v >> 7) & 1
+            self.mpp_m = int(((v >> 11) & 3) == 3)       # WARL: S / reserved -> U
+            self.mprv = (v >> 17) & 1
+            self.tw = (v >> 21) & 1
+        elif a == CSR["mcounteren"]:
+            self.mcounteren = v & 7
+        elif a in (0x3A0, 0x3A1):
+            k = 4 * (a & 1)
+            for b in range(4):
+                if not self.pmpcfg[k + b] & 0x80:      # locked entries ignore writes
+                    c = (v >> (8 * b)) & 0x9F
+                    if not c & 1:
+                        c &= ~2                        # R = 0, W = 1 is reserved -> W = 0
+                    self.pmpcfg[k + b] = c
+        elif 0x3B0 <= a < 0x3B8:
+            i = a - 0x3B0
+            locked = self.pmpcfg[i] & 0x80 or (i + 1 < NPMP and self.pmpcfg[i + 1] & 0x80 and
+                                               (self.pmpcfg[i + 1] >> 3) & 3 == 1)
+            if not locked:
+                self.pmpaddr[i] = v
+        elif 0x3A2 <= a <= 0x3AF or 0x3B8 <= a <= 0x3EF:
+            pass                                       # read-only zero
         elif a == CSR["mie"]:
             self.csr["mie"] = v & 0x888
         elif a == CSR["mtvec"]:
@@ -153,8 +236,10 @@ class ISS:
             self.cycle = (self.cycle & MASK32) | (v << 32)
         elif a == CSR["minstret"]:
             self.instret = (self.instret & ~MASK32) | v
+            self.instret_written = True
         elif a == CSR["minstreth"]:
             self.instret = (self.instret & MASK32) | (v << 32)
+            self.instret_written = True
         elif a in (CSR["misa"], CSR["mip"]):
             pass                          # WARL, ignored
         else:
@@ -165,6 +250,7 @@ class ISS:
         self.csr["mcause"] = ((1 << 31) | cause) if interrupt else cause
         self.csr["mtval"] = tval
         self.mstatus_mpie, self.mstatus_mie = self.mstatus_mie, 0
+        self.mpp_m, self.priv_m = self.priv_m, 1
         base = self.csr["mtvec"] & ~3
         if interrupt and (self.csr["mtvec"] & 1):
             self.pc = u32(base + 4 * cause)
@@ -186,7 +272,9 @@ class ISS:
             self.x[rd] = u32(wdata)
         self.trace.append(f"{pc:08x} {insn:08x} {rd:02d} {u32(wdata) if rd else 0:08x}")
         self.pc = next_pc
-        self.instret += 1
+        if not self.instret_written:      # a CSR write replaces the increment
+            self.instret += 1
+        self.instret_written = False
         self.cycle += 1
 
     def execute(self, insn, pc):
@@ -270,18 +358,26 @@ class ISS:
         if op == 0x73:                                   # SYSTEM
             if f3 == 0:
                 if insn == 0x00000073:
-                    raise Trap(11)                       # ECALL from M
+                    raise Trap(11 if self.priv_m else 8)  # ECALL from M / U
                 if insn == 0x00100073:
                     raise Trap(3, pc)                    # EBREAK
                 if insn == 0x30200073:                   # MRET
+                    if not self.priv_m:
+                        raise Trap(2, insn)
                     self.mstatus_mie, self.mstatus_mpie = self.mstatus_mpie, 1
+                    self.priv_m, self.mpp_m = self.mpp_m, 0
+                    if not self.priv_m:
+                        self.mprv = 0
                     return 0, 0, self.csr["mepc"]
-                if insn == 0x10500073:                   # WFI = nop
+                if insn == 0x10500073:                   # WFI = nop (illegal in U if TW)
+                    if not self.priv_m and self.tw:
+                        raise Trap(2, insn)
                     return 0, 0, npc
                 raise Trap(2, insn)
             if f3 == 4:
                 raise Trap(2, insn)
             csr_a = insn >> 20
+            self.csr_priv(csr_a)
             src = rs1 if f3 & 4 else a                   # immediate forms use zimm
             old = self.csr_read(csr_a)
             kind = f3 & 3

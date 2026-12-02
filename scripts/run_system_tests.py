@@ -79,7 +79,7 @@ results["toggle test"] = "PASS" if p.returncode == 0 and "TOGGLE TEST PASSED" in
 ok_all &= results["toggle test"] == "PASS"
 
 binf = os.path.join(ROOT, "build/boot/demo_867.bin")
-if not os.path.exists(binf):
+if not os.path.exists(binf) or os.path.getmtime(binf) < os.path.getmtime(os.path.join(ROOT, "sw/demo/main.c")):
     # demo image for the UART boot test: same source, UART divider for 115200 Bd at 100 MHz
     os.makedirs(os.path.dirname(binf), exist_ok=True)
     c = os.path.join(ROOT, "sw/common")

@@ -30,6 +30,7 @@ TESTS = [
     ("test_dma", "dma", "", ""),
     ("test_jtag_dtm", "jtag_dtm", "", ""),
     ("test_intc", "intc", "", ""),
+    ("test_pmp", "pmp", "", ""),
     ("test_accel", "mac_accel", "", ""),
     ("test_fifo", "fifo", "", ""),
 ]
