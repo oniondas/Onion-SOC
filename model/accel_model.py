@@ -41,9 +41,9 @@ def fir(x, w, n_out, taps, s, relu=False):
 
 
 def cycles(mode_fir, n, taps):
-    """Engine busy cycles predicted from the 4-lane, 3-stage pipeline."""
+    """Engine busy cycles predicted from the 4-lane, 6-stage pipeline (v2.2)."""
     steps = n * -(-taps // 4) if mode_fir else -(-n // 4)
-    return steps + 2          # issue -> read/multiply -> accumulate: 2 cycles of pipeline fill
+    return steps + 5          # issue -> read/mul -> reduce -> acc -> shift -> write: 5 cycles of fill
 
 
 def max_abs_sum(terms=256):
