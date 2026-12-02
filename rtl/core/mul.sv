@@ -19,9 +19,10 @@
 //        multiply does not otherwise use, C in one new 64-bit field).
 //   MEM: P = S + C (core.sv), then the low or high word is selected, in the
 //        same place as load data. The result is therefore ready at the end of
-//        MEM, like a load, and a consumer immediately behind a multiply waits
-//        one cycle (load-use interlock); see core.sv for why the MEM-stage
-//        add is not forwarded.
+//        MEM, like a load. A MUL (low word) is still forwarded to the very
+//        next instruction: its low 32 bits need only a 32-bit add of two flop
+//        outputs (core.sv, m_fwd_val). MULH/MULHSU/MULHU need the full 64-bit
+//        add, so a consumer directly behind them waits one cycle.
 //
 // Maths
 //   Operands are extended to 33 bits (sign bit for a signed operand, 0 for

@@ -323,7 +323,7 @@ module core
   assign late_ok = d_q.valid && e_q.valid && e_q.c.is_load && (e_q.c.rd != 5'd0) && (lu_a || lu_b) &&
                    d_ctrl.is_branch && !d_ctrl.illegal && !d_ctrl.imm[1] && !d_q.fault &&
                    !step_armed_q && !step_done_q;
-  assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || ex_is_mul) && (e_q.c.rd != 5'd0) &&
+  assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || (ex_is_mul && mul_hi)) && (e_q.c.rd != 5'd0) &&
                   (lu_a || lu_b) && !late_ok;
 
   // ---- v2: ID-stage redirect for JAL and returns the BTB did not predict
@@ -364,15 +364,18 @@ module core
   logic        m_fwd_ok;
 
   // MEM-stage result is forwardable unless it is a load (data not ready yet).
-  // v2.1: multiplies ARE forwardable. mul.sv computes the whole 64-bit product
-  // in EX and the EX/MEM register holds it ({addr, result}), so in MEM the
-  // value is a flop output; picking the high or low half is one 2:1 mux on
-  // flop outputs, in parallel with the rd compare that already gates the
-  // forward. v2 stalled every multiply->use pair one cycle instead; at -O2
-  // that cancelled the RAS gain (CoreMark 2.710; with this forward 2.781).
-  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load && !m_q.is_mul;
+  // v2.1 (variant C2): a MUL (low word) IS forwardable from MEM. Its EX/MEM
+  // register holds the carry-save pair (S in {addr, result}, C in mul_c), and
+  // the low 32 bits of S + C need only a 32-bit add of two flop outputs,
+  // which is cheaper than the 64-bit add that feeds the load-data path. The
+  // high word (MULH/MULHSU/MULHU) needs the carry out of the low half, i.e.
+  // the full 64-bit add, so it keeps load latency (ld_use above). Post-route
+  // global-route STA (tt) showed this add is not on the critical path
+  // (reg-to-reg slack at 12.5 ns: 4.14 ns vs 3.93 ns without it), and it
+  // recovers the -O2 cost of the split multiplier (CoreMark -O2 +2.7 %).
+  assign m_fwd_ok = m_q.valid && m_q.rf_we && !m_q.is_load && !(m_q.is_mul && m_q.mul_hi);
   logic [31:0] m_fwd_val;
-  assign m_fwd_val = m_q.result;
+  assign m_fwd_val = m_q.is_mul ? (m_q.result + m_q.mul_c[31:0]) : m_q.result;
 
   always_comb begin
     fwd_a = e_q.rs1_val;
