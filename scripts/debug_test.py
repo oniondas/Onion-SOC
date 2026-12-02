@@ -164,6 +164,14 @@ def scenario(j, d, sym):
 
     # ---------------- halt
     d.activate()
+    # The simulator runs freely while this script connects, so on a loaded host
+    # the hart can still be in uart_init/printf when the first halt arrives, before
+    # it has loaded s2/s3. Wait (via SBA, without halting) until the program's
+    # loop has written GPIO_OUT, i.e. until the registers under test are set.
+    for _ in range(2000):
+        if d.mem_read(GPIO_OUT)[0] != 0:
+            break
+        j.idle(200)
     st = d.status()
     check("halt: dmstatus version 2 (0.13), authenticated", st & 0xF == 2 and st >> 7 & 1, f"{st:#010x}")
     check("halt: hart running before haltreq", not (st >> 9 & 1) and st >> 11 & 1, f"{st:#010x}")
