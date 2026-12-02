@@ -53,8 +53,7 @@ skew.
 
 ## The whole v2.1 chip {#chip .newpage}
 
-<div class="rotfig"><img src="build/fig/soc_top.svg" alt="OnionSoC v2.1 top-level block diagram"></div>
-<p class="rotcap">OnionSoC v2.1, top level (turned to fit the page): the core with its I-cache and D-cache; the AXI4 interconnect with four masters (D-cache, I-cache, DMA, debug system-bus access) and fourteen slaves behind register bridges; interrupt wiring; JTAG debug; reset; chip pins. Only the core is in the layout above.</p>
+![OnionSoC v2.1, top level: the core with its I-cache and D-cache; the AXI4 interconnect with four masters (D-cache, I-cache, DMA, debug system-bus access) and fourteen slaves behind register bridges; interrupt wiring; JTAG debug; reset; chip pins. Only the core is in the layout above.](build/fig/soc_top.svg){.big}
 
 | Part | v2.1 contents |
 |---|---|

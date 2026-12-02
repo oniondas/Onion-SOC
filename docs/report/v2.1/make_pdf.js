@@ -116,9 +116,7 @@ math { font-size: 1.05em } math[display="block"] { margin: 2mm 0 3mm }
 .toc-list a { color: inherit }
 .note { font-size: 8.6pt; color: var(--ink2) }
 h2.newpage { break-before: page; margin-top: 0 }
-.rotfig { position: relative; height: 228mm; margin: 0; break-inside: avoid; overflow: visible }
-.rotfig img { position: absolute; width: 226mm; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg) }
-.rotcap { font-family: Inter, Arial, sans-serif; font-size: 8pt; color: var(--ink2); text-align: left; margin-top: 1mm; break-before: avoid }
+figure img.big { max-width: 100%; max-height: 240mm }
 </style></head><body>
 <section class="cover">
   <div class="kicker">TECHNICAL REPORT · VERSION 2.1</div>

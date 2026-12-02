@@ -82,8 +82,7 @@ AXI masters: M0 D-cache, M1 I-cache, M2 DMA, M3 debug system-bus access.
 
 # Core: the five-stage pipeline {#core}
 
-<div class="rotfig"><img src="build/fig/core_pipeline.svg" alt="v2.1 core datapath"></div>
-<p class="rotcap">The v2.1 core datapath (turned to fit the page): forwarding, the ID, EX and MEM redirects, the late-branch check and the split multiplier.</p>
+![The v2.1 core datapath: forwarding, the ID, EX and MEM redirects, the late-branch check and the split multiplier.](build/fig/core_pipeline.svg){.big}
 
 | Stage | Work | Pipeline register |
 |---|---|---|

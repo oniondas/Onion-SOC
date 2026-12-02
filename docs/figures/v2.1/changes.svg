@@ -1,0 +1,65 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 928 330' width='928' height='330'>
+<rect width='928' height='330' fill='#ffffff'/>
+<rect x='14' y='14' width='272' height='302' rx='6' fill='#fafbfc' stroke='#c9d0d8' stroke-width='1'/>
+<path d='M14,20 Q14,14 20,14 H280 Q286,14 286,20 V58 H14 Z' fill='#9AA9BC'/>
+<text x='28' y='35' font-family='Inter, Arial, sans-serif' font-size='15' font-weight='700' fill='#ffffff'>v1</text>
+<text x='28' y='51' font-family='Inter, Arial, sans-serif' font-size='10.5' fill='#ffffff'>the base design</text>
+<circle cx='31' cy='76' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='80' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>RV32IM, 5-stage in-order core</text>
+<circle cx='31' cy='103' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='107' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>BHT 256 × 2 b + BTB 32</text>
+<circle cx='31' cy='130' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='134' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>multi-cycle multiply, 34-cycle divide</text>
+<circle cx='31' cy='157' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='161' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>4 KB I-cache, 4 KB D-cache</text>
+<circle cx='31' cy='184' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='188' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>AXI4-Lite interconnect, 2 masters</text>
+<circle cx='31' cy='211' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='215' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>UART, GPIO, timer, SPI, INTC</text>
+<circle cx='31' cy='238' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='242' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>4-lane MAC accelerator</text>
+<circle cx='31' cy='265' r='2.6' fill='#9AA9BC'/>
+<text x='41' y='269' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>boot ROM 4 KB, SRAM 64 KB</text>
+<path d='M286,36 H320' stroke='#5b6573' stroke-width='1.5'/>
+<path d='M319,31 L328,36 L319,41 Z' fill='#5b6573'/>
+<rect x='328' y='14' width='272' height='302' rx='6' fill='#fafbfc' stroke='#c9d0d8' stroke-width='1'/>
+<path d='M328,20 Q328,14 334,14 H594 Q600,14 600,20 V58 H328 Z' fill='#5F80A6'/>
+<text x='342' y='35' font-family='Inter, Arial, sans-serif' font-size='15' font-weight='700' fill='#ffffff'>v2</text>
+<text x='342' y='51' font-family='Inter, Arial, sans-serif' font-size='10.5' fill='#ffffff'>added features</text>
+<circle cx='345' cy='76' r='2.6' fill='#5F80A6'/>
+<text x='355' y='80' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>Zba + Zbb instructions</text>
+<circle cx='345' cy='103' r='2.6' fill='#5F80A6'/>
+<text x='355' y='107' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>return-address stack, ID redirect</text>
+<circle cx='345' cy='130' r='2.6' fill='#5F80A6'/>
+<text x='355' y='134' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>single-cycle multiply in EX</text>
+<circle cx='345' cy='157' r='2.6' fill='#5F80A6'/>
+<text x='355' y='161' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>registered EX redirect</text>
+<circle cx='345' cy='184' r='2.6' fill='#5F80A6'/>
+<text x='355' y='188' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>AXI4 bursts, 4 masters</text>
+<circle cx='345' cy='211' r='2.6' fill='#5F80A6'/>
+<text x='355' y='215' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>86 clock gates, WFI sleep</text>
+<circle cx='345' cy='238' r='2.6' fill='#5F80A6'/>
+<text x='355' y='242' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>I²C, 4-channel PWM, watchdog</text>
+<circle cx='345' cy='265' r='2.6' fill='#5F80A6'/>
+<text x='355' y='269' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>2-channel DMA, 8 KB scratchpad</text>
+<circle cx='345' cy='292' r='2.6' fill='#5F80A6'/>
+<text x='355' y='296' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>RISC-V debug 0.13.2 over JTAG</text>
+<path d='M600,36 H634' stroke='#5b6573' stroke-width='1.5'/>
+<path d='M633,31 L642,36 L633,41 Z' fill='#5b6573'/>
+<rect x='642' y='14' width='272' height='302' rx='6' fill='#fafbfc' stroke='#c9d0d8' stroke-width='1'/>
+<path d='M642,20 Q642,14 648,14 H908 Q914,14 914,20 V58 H642 Z' fill='#1F3A5F'/>
+<text x='656' y='35' font-family='Inter, Arial, sans-serif' font-size='15' font-weight='700' fill='#ffffff'>v2.1</text>
+<text x='656' y='51' font-family='Inter, Arial, sans-serif' font-size='10.5' fill='#ffffff'>changed, no new features</text>
+<circle cx='659' cy='76' r='2.6' fill='#1F3A5F'/>
+<text x='669' y='80' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>late branches, checked in MEM</text>
+<circle cx='659' cy='103' r='2.6' fill='#1F3A5F'/>
+<text x='669' y='107' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>split multiplier: Booth + CSA, add in MEM</text>
+<circle cx='659' cy='130' r='2.6' fill='#1F3A5F'/>
+<text x='669' y='134' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>ID redirect on BTB miss + BHT taken</text>
+<circle cx='659' cy='157' r='2.6' fill='#1F3A5F'/>
+<text x='669' y='161' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>FPGA: regfile, predictor in LUT-RAM</text>
+<circle cx='659' cy='184' r='2.6' fill='#1F3A5F'/>
+<text x='669' y='188' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>debug module: 2 spec fixes</text>
+<circle cx='659' cy='211' r='2.6' fill='#1F3A5F'/>
+<text x='669' y='215' font-family='Inter, Arial, sans-serif' font-size='10.6' fill='#1b1f24'>coverage closure: 98.1 % line</text>
+</svg>

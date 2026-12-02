@@ -31,7 +31,11 @@ then RTL, then a cocotb test that checks the RTL against the model.
   [document per block](docs/modules/), one document per change for [v2](docs/v2/) and
   [v2.1](docs/v2.1/).
 
-![OnionSoC top-level block diagram](docs/figures/soc_top.svg)
+![OnionSoC v2.1 top-level block diagram](docs/figures/v2.1/soc_top.svg)
+
+<p align="center"><sub>OnionSoC v2.1, top level. The diagrams in <a href="docs/figures/v2.1/">docs/figures/v2.1/</a> show
+the current design only; the ones in <a href="docs/figures/">docs/figures/</a> keep small v2 / v2.1 tags that
+mark when each block changed.</sub></p>
 
 ## v1, v2 and v2.1 at a glance
 
@@ -63,14 +67,16 @@ clean checkout of each. The full table, with the evidence type and method for ev
 v2 Artix-7 numbers use the same fixed script as v2.1 (`syn/soc_xc7.sh`). v1's Fmax here is the
 register-to-register figure, the same measure as v2.1; v1's headline 84.8 MHz counted every path.
 
+![What each version added or changed](docs/figures/v2.1/changes.svg)
+
 **What v2.1 is.** v2 added features; v2.1 added none. Each change was picked from a profile or a
 measurement of v2's weak spots, and each one is measured on its own:
 
 | v2 weak spot | v2.1 change | Diagram |
 |---|---|---|
-| 66 % of load-use stalls were a load followed by a branch on the loaded value | the branch goes on and is resolved one stage later, in MEM | [core_pipeline.svg](docs/figures/core_pipeline.svg) |
-| deepest logic path: a single-cycle 33 × 33 multiplier in EX (67 levels) | Booth + carry-save tree in EX, final add in MEM; MUL's low word still forwarded | [mul_split.svg](docs/figures/mul_split.svg) |
-| 58 % of mispredicts were branches that missed the BTB | ID redirects them to `pc + imm` when the BHT says taken | [bpred.svg](docs/figures/bpred.svg) |
+| 66 % of load-use stalls were a load followed by a branch on the loaded value | the branch goes on and is resolved one stage later, in MEM | [core_pipeline.svg](docs/figures/v2.1/core_pipeline.svg) |
+| deepest logic path: a single-cycle 33 × 33 multiplier in EX (67 levels) | Booth + carry-save tree in EX, final add in MEM; MUL's low word still forwarded | [mul_split.svg](docs/figures/v2.1/mul_split.svg) |
+| 58 % of mispredicts were branches that missed the BTB | ID redirects them to `pc + imm` when the BHT says taken | [bpred.svg](docs/figures/v2.1/bpred.svg) |
 | FPGA size doubled: register file and predictor no longer in LUT-RAM | the FPGA build writes them as arrays | [fpga_lutram.md](docs/v2.1/fpga_lutram.md) |
 | coverage fell to 90.7 % line: the JTAG test never ran with coverage | JTAG test on the coverage build, new checks; found 2 debug-module spec bugs | [coverage.md](docs/v2.1/coverage.md) |
 
@@ -105,7 +111,7 @@ Source in [web/](web/), built by `web/build.sh`.
 
 ## Architecture
 
-![v2.1 core pipeline](docs/figures/core_pipeline.svg)
+![v2.1 core pipeline](docs/figures/v2.1/core_pipeline.svg)
 
 **Core** (`rtl/core/`, [core.md](docs/modules/core.md)). Five stages, IF ID EX MEM WB, with full
 forwarding and a load-use interlock. Branches resolve in EX with a 3-cycle mispredict penalty (registered redirect);

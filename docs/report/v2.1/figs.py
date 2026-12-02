@@ -8,10 +8,12 @@ chapter, so this script copies every figure it uses into build/fig/ and
   * removes the version tags (the tag rectangle, its text and the legend entries),
   * rewrites titles and notes that name an older version.
 The drawings themselves (blocks, wires, states) are not touched.
+The figures the README shows are also written to docs/figures/v2.1/ (committed), so the
+README and the report show the same v2.1 view.
 Every rewritten string must match exactly once, so a changed source figure fails
 loudly instead of silently keeping an old label.
 
-    python3 docs/report/v2.1/figs.py
+    python3 docs/report/v2.1/charts.py && python3 docs/report/v2.1/figs.py
 """
 import os
 import re
@@ -20,6 +22,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.normpath(os.path.join(HERE, '..', '..', 'figures'))
 OUT = os.path.join(HERE, 'build', 'fig')
+README_OUT = os.path.join(SRC, 'v2.1')
+README_SET = ['soc_top.svg', 'core_pipeline.svg', 'mul_split.svg', 'bpred.svg']
 
 # exact text rewrites: (file, old text, new text)
 REWRITE = [
@@ -74,8 +78,11 @@ def clean(name):
     if left:
         sys.exit(f'{name}: version text left: {left}')
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, name), 'w', encoding='utf8') as f:
-        f.write(s)
+    outs = [OUT] + ([README_OUT] if name in README_SET else [])
+    for d in outs:
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, name), 'w', encoding='utf8') as f:
+            f.write(s)
 
 
 if __name__ == '__main__':
@@ -83,6 +90,12 @@ if __name__ == '__main__':
     for md in sorted(os.listdir(HERE)):
         if md.endswith('.md'):
             used |= set(re.findall(r'build/fig/([\w.]+\.svg)', open(os.path.join(HERE, md)).read()))
-    for name in sorted(used):
+    for name in sorted(used | set(README_SET)):
         clean(name)
+    # the "what changed" chart from charts.py, for the README
+    ch = os.path.join(HERE, 'build', 'changes.svg')
+    if os.path.exists(ch):
+        os.makedirs(README_OUT, exist_ok=True)
+        with open(ch, encoding='utf8') as f, open(os.path.join(README_OUT, 'changes.svg'), 'w', encoding='utf8') as g:
+            g.write(f.read())
     print(f'{len(used)} figures -> {OUT}')
