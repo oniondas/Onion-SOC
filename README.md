@@ -18,11 +18,14 @@
 A RISC-V system-on-chip designed from scratch in SystemVerilog: a five-stage RV32IM + Zba/Zbb
 core with branch prediction, caches and clock gating, a self-written AXI4 interconnect, DMA,
 RISC-V JTAG debug, nine peripherals and a fixed-point MAC accelerator, taken from a Python golden
-model through cocotb verification to a routed Sky130 layout of the core.
+model through cocotb verification to a routed Sky130 layout of the core, and running on a real
+Artix-7 FPGA board at 62.5 MHz.
 
 Every RTL line is hand-written. Every block followed the same flow: Python reference model first,
 then RTL, then a cocotb test that checks the RTL against the model.
 
+- **See it on hardware:** [runs on a real Arty A7-35T](#runs-on-real-hardware), 212 CoreMark at
+  62.5 MHz, cycle-for-cycle the same as simulation.
 - **Run it in your browser:** the [OnionSoC virtual dev board](https://oniondas.github.io/Onion-SOC/board/)
   runs the actual RTL, compiled with Verilator to WebAssembly.
 - **Run it locally:** `scripts/demo.sh` builds the firmware and the simulator, boots the SoC and
@@ -30,6 +33,38 @@ then RTL, then a cocotb test that checks the RTL against the model.
 - **Read the design:** [design and verification report](docs/report/REPORT.md), one
   [document per block](docs/modules/), one document per change for [v2](docs/v2/) and
   [v2.1](docs/v2.1/).
+
+## Runs on real hardware
+
+The unmodified v2.1 SoC runs on a Digilent **Arty A7-35T** (XC7A35T), a public remote board at
+[fpgas.online](https://ps1.fpgas.online/fpgas/) reached over SSH, programmed over JTAG and talking
+to the host through its USB serial port. Two builds of the same RTL, same board:
+
+| | AMD Vivado 2026.1 ([fpga/vivado](fpga/vivado/README.md)) | open-source openXC7 ([fpga/arty](fpga/arty/README.md)) |
+|---|---|---|
+| Clock on the board | **62.5 MHz** (timing met, WNS +0.021 ns) | 33.3 MHz (timing met, Fmax 34.7 MHz) |
+| CoreMark | **212** (3.390 CoreMark/MHz, validated) | 113 (3.390 CoreMark/MHz, validated) |
+| Slice LUTs / flip-flops | 12 381 (60 %) / 4 771 | 17 477 (84 %) / 4 606 |
+| Block RAM / DSP48 | 27 tiles / 5 | 22 tiles / 4 |
+
+CoreMark on the board takes **11 799 112 cycles for 40 iterations, exactly the count the Verilator
+model reports** (CPI 1.109): the hardware and the RTL simulation agree cycle for cycle. The LED
+show doubles as a wall-clock check: its timed sweeps give 62.1 MHz ± 2 % against the 62.5 MHz PLL
+setting. Above 62.5 MHz Vivado fails timing (every failing build lands at 63–64 MHz), limited by
+the MAC accelerator's DSP accumulate path and then the D-cache FSM.
+
+<p align="center"><img src="fpga/vivado/results/video/vivado_62m5_leds.gif" alt="The Arty board's LEDs running the LED show at 62.5 MHz, filmed by the remote site's camera" width="480"><br>
+<sub>The board camera at fpgas.online, Vivado build at 62.5 MHz: RGB LED colour test, then the chaser.</sub></p>
+
+Demo programs on the board, both builds identical:
+
+- `sw/demo` (v1 demo): **9 of 10** checks pass, including the FIR on the MAC accelerator
+  bit-exact against software (7.39× end-to-end), interrupts, SPI and GPIO loop-backs.
+- `sw/v2demo`: **15 of 18** pass, including real watchdog resets, PWM, DMA copies, the DMA-fed
+  FIR (30.25×) and the DMA bus-error path.
+- The 4 failures, plainly: the Arty has no I²C EEPROM, so the 2 checks that need one fail; and the
+  FPGA build has no clock gating, so `wfi` does not actually sleep yet (allowed by the RISC-V spec,
+  software stays correct) and the 2 checks that expect a real wait or a gated clock fail.
 
 ![OnionSoC v2.1 top-level block diagram](docs/figures/v2.1/soc_top.svg)
 
@@ -92,11 +127,9 @@ the lower placement density lengthen the paths. Counting every path, the worst t
 path of the core is debug port to debug port (81.6 MHz), which exists only when the core is timed
 on its own; inside the SoC those ports end in debug-module flops.
 
-v2.1 runs on a real FPGA: a Digilent Arty A7-35T at 33.33 MHz, built only with open-source
-tools (Yosys + nextpnr-xilinx, no Vivado). On the board CoreMark reports **3.390 CoreMark/MHz**,
-"Correct operation validated", the same cycle count as the RTL simulation. Details, logs and the
-two checks that fail on the board (no I2C EEPROM on the Arty; WFI does not wait in the
-clock-gate-free FPGA build) are in [fpga/arty](fpga/arty/README.md). It has not been on silicon.
+The FPGA board runs are [above](#runs-on-real-hardware): 212 CoreMark at 62.5 MHz with Vivado,
+113 at 33.3 MHz with the open-source flow, the same cycle count as the RTL simulation. It has not
+been made in silicon.
 
 The layout at the top of this page is the v2.1 core, routed with LibreLane 3.0.17 at a 10 ns
 target, utilisation 30 %: DRC 0, LVS clean, antenna 0.
