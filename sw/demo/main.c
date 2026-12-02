@@ -155,9 +155,8 @@ int main(void) {
         TIMER_CMP_HI = 0xFFFFFFFFu;
         printf("  mtime +%u, mcycle +%u\n", m1 - m0, c1 - c0);
         check("WFI waited for the timer", (m1 - m0) >= 2900);
-#ifndef ONION_NO_CG   /* FPGA build has no clock gates: WFI then only waits */
+        /* v2.2: also true on the FPGA build, where sleep is a pipeline stall that holds mcycle */
         check("core clock stopped while asleep (mcycle << mtime)", (c1 - c0) < 200);
-#endif
     }
 
     printf("\n-- SPI loop-back (MOSI->MISO), mode 0 --\n");

@@ -41,7 +41,9 @@ ok_all &= p.returncode == 0
 # cycles ([cg]) at the end. Run on the late-branch test, which has both kinds of events.
 p = run("diag_logs", ["+sram=sw/tests/build/onion-late_branch.hex", "+max_cycles=200000", "+mplog", "+cglog"])
 dl = {k: p.stdout.count(k) for k in ("[mp] ", "[lu] ", "[cg] ")}
-results["profiling logs"] = ("PASS" if p.returncode == 0 and all(dl.values()) else "FAIL") + \
+# The FPGA-style model (ONION_NO_CG) has no clock gates, so it prints no [cg] lines.
+need = ("[mp] ", "[lu] ") if "nocg" in OBJ else tuple(dl)
+results["profiling logs"] = ("PASS" if p.returncode == 0 and all(dl[k] for k in need) else "FAIL") + \
     f" ({dl['[mp] ']} mispredicts, {dl['[lu] ']} load-use stalls, {dl['[cg] ']} clock gates)"
 ok_all &= results["profiling logs"].startswith("PASS")
 

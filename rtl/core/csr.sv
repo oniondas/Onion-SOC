@@ -60,6 +60,7 @@ module csr
   output logic [255:0] pmp_addr_o,   // pmpaddr0..7
   // counters
   input  logic        instret_inc,
+  input  logic        hold,          // v2.2: core asleep (WFI); only used by the FPGA build
   input  logic [63:0] mtime
 );
   logic        mie_bit, mpie_bit;
@@ -232,7 +233,10 @@ module csr
       // a CSR write to either half of a counter replaces that cycle's
       // increment (privileged spec §3.1.10: "the write is done instead of
       // the increment"; riscv-tests rv32mi-instret_overflow checks it)
-      if (!(do_write && (csr_addr == onion_pkg::CSR_MCYCLE || csr_addr == onion_pkg::CSR_MCYCLEH)))
+      // v2.2: on the FPGA build the core clock is never stopped, so the sleep
+      // state stops mcycle explicitly ("the hart executes no cycles while asleep").
+      if ((onion_pkg::CG || !hold) &&
+          !(do_write && (csr_addr == onion_pkg::CSR_MCYCLE || csr_addr == onion_pkg::CSR_MCYCLEH)))
         mcycle_q <= mcycle_q + 64'd1;
       if (instret_inc && !(do_write && (csr_addr == onion_pkg::CSR_MINSTRET ||
                                         csr_addr == onion_pkg::CSR_MINSTRETH)))
