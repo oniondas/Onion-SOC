@@ -1,9 +1,8 @@
-Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
      -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796245157
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796246134
      0.00ns INFO     cocotb.regression                  Found test test_dma.single_channel_random
      0.00ns INFO     cocotb.regression                  Found test test_dma.two_channels_round_robin
      0.00ns INFO     cocotb.regression                  Found test test_dma.registers_and_edge_cases
@@ -18,11 +17,11 @@ Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
 110040.00ns INFO     cocotb.regression                  *******************************************************************************************
                                                         ** TEST                               STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                         *******************************************************************************************
-                                                        ** test_dma.single_channel_random      PASS       55350.00           0.77      72234.31  **
-                                                        ** test_dma.two_channels_round_robin   PASS       49820.00           0.60      83042.13  **
-                                                        ** test_dma.registers_and_edge_cases   PASS        4870.00           0.05      90321.75  **
+                                                        ** test_dma.single_channel_random      PASS       55350.00           0.67      82415.32  **
+                                                        ** test_dma.two_channels_round_robin   PASS       49820.00           0.63      78553.52  **
+                                                        ** test_dma.registers_and_edge_cases   PASS        4870.00           0.08      57577.05  **
                                                         *******************************************************************************************
-                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0                  110040.00           1.49      73632.64  **
+                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0                  110040.00           1.46      75473.85  **
                                                         *******************************************************************************************
                                                         
 - :0: Verilog $finish

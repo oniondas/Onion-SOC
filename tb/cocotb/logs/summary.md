@@ -22,5 +22,6 @@
 | test_intc | intc | 1 | 0 | PASS |
 | test_pmp | pmp | 1 | 0 | PASS |
 | test_clic | clic | 3 | 0 | PASS |
+| test_pmu | pmu | 2 | 0 | PASS |
 | test_accel | mac_accel | 3 | 0 | PASS |
 | test_fifo | fifo | 1 | 0 | PASS |

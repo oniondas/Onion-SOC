@@ -32,6 +32,7 @@ TESTS = [
     ("test_intc", "intc", "", ""),
     ("test_pmp", "pmp", "", ""),
     ("test_clic", "clic", "", ""),
+    ("test_pmu", "pmu", "", ""),
     ("test_accel", "mac_accel", "", ""),
     ("test_fifo", "fifo", "", ""),
 ]

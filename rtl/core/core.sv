@@ -51,6 +51,8 @@ module core
   input  logic        irq_meip,
   input  logic [63:0] mtime,
   output logic        sleep_o,        // v2: core clock stopped by WFI
+  output logic        wake_o,         // v2.2: an enabled interrupt is pending (PMU stop exit)
+  input  logic        sleep_on_exit,  // v2.2: PMU CTRL.SLEEPONEXIT
   // ---- v2.2 CLIC (rtl/periph/clic.sv): best pending interrupt, registered
   input  logic        clic_valid,
   input  logic [4:0]  clic_id,
@@ -158,7 +160,7 @@ module core
   logic redir_q, mdu_busy;            // v2: registered EX redirect
   logic vf_start, vf_arm_q, vf_wait_q, vf_go_q, vf_dead_q, vec_done;   // v2.2 CLIC vectoring
   logic [31:0] vf_tgt_q;
-  logic trap_shv, mret_vec;
+  logic trap_shv, mret_vec, mret_base;
   logic [31:0] redir_pc_q, exc_pc_q;
   logic        exc_ovr_q;
   // v2 debug state (see the "Debug" section below)
@@ -202,8 +204,15 @@ module core
     if (rst)               sleep_q <= 1'b0;
     else if (sleep_q)      sleep_q <= !irq_wake && !dbg_haltreq;
     else if (ex_advance && e_q.c.is_wfi && !irq_wake && !dbg_haltreq && !step_armed_q) sleep_q <= 1'b1;
+    // v2.2 sleep-on-exit: an MRET back to the base level sleeps instead of
+    // running the code at mepc. The redirect to mepc is already registered
+    // (redir_q), so on wake-up fetch simply continues there, and the
+    // interrupt that woke the hart is taken on the first instruction.
+    else if (mret_take && sleep_on_exit && mret_base && !irq_wake && !dbg_haltreq && !step_armed_q)
+      sleep_q <= 1'b1;
   end
   assign sleep_o = sleep_q;
+  assign wake_o  = irq_wake;
 
   // ===========================================================================
   // IF
@@ -698,6 +707,7 @@ module core
     .clic_valid, .clic_id, .clic_level, .clic_shv, .clic_ack, .clic_ack_id,
     .trap_shv_o  (trap_shv),
     .mret_vec_o  (mret_vec),
+    .mret_base_o (mret_base),
     .trap_minhv  (exc && e_q.fault && e_q.vec),
     .vec_done    (vec_done)
   );

@@ -46,3 +46,53 @@ module clk_gate (
 `endif
 `endif
 endmodule
+
+// =============================================================================
+// clk_gate_root — v2.2: gate for a whole clock domain (PMU stop domain and the
+// per-peripheral clock enables), which must really stop on every target:
+//   ASIC (`SKY130)        library ICG, as above
+//   FPGA (`ONION_NO_CG`)  BUFGCE: a second global clock buffer fed by the same
+//                         clock. A fabric clock enable would stop the flops
+//                         toggling but not the clock tree, which is where most
+//                         of the dynamic power of an idle design goes. Vivado
+//                         and yosys both treat BUFG → logic and BUFGCE → logic
+//                         as one clock, so there is no crossing to constrain.
+//   simulation            latch + AND, the behaviour of both of the above
+//                         (Verilator, both the ASIC-style and the FPGA-style
+//                         model, so the FPGA model's stop really stops)
+// =============================================================================
+module clk_gate_root (
+  input  logic clk,
+  input  logic en,
+  output logic gclk
+);
+`ifdef SKY130
+  sky130_fd_sc_hd__dlclkp_1 u_icg (.CLK(clk), .GATE(en), .GCLK(gclk));
+`elsif ONION_NO_CG
+`ifdef VERILATOR
+  clk_gate_sim u_sim (.clk, .en, .gclk);
+`else
+  BUFGCE u_bufgce (.I(clk), .CE(en), .O(gclk));
+`endif
+`else
+  clk_gate_sim u_sim (.clk, .en, .gclk);
+`endif
+endmodule
+
+// behavioural gate shared by the simulation paths above (also counts activity
+// for +cglog, like clk_gate)
+module clk_gate_sim (
+  input  logic clk,
+  input  logic en,
+  output logic gclk
+);
+  logic en_l;
+  always_latch if (!clk) en_l = en;
+  assign gclk = clk & en_l;
+`ifndef SYNTHESIS
+  longint unsigned n_clk = 0, n_gclk = 0;
+  always @(posedge clk)  n_clk  <= n_clk + 1;
+  always @(posedge gclk) n_gclk <= n_gclk + 1;
+  final if ($test$plusargs("cglog")) $display("[cg] %m %0d %0d", n_gclk, n_clk);
+`endif
+endmodule

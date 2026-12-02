@@ -76,6 +76,15 @@ results["clic"] = ("PASS" if cok else "FAIL") + \
     f" ({p.stdout.count('[PASS]')} checks; latency {lat.group(1) if lat else '?'} vectored, {lat.group(2) if lat else '?'} common entry)"
 ok_all &= cok
 
+# v2.2 PMU: sleep, stop (PWM frozen, STOPCYC), DMA hold-off, clock enables, sleep-on-exit, watchdog in stop
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/pmutest")], capture_output=True)
+p = run("pmu", ["+sram=sw/pmutest/build/pmutest.hex", "+uart_div=4", "+max_cycles=3000000"])
+pok = p.returncode == 0 and "PMU TEST PASSED" in p.stdout
+st = re.search(r"STOPCYC (\d+), STATUS \w+, wake latency (\d+) \(sleep: (\d+)\)", p.stdout)
+results["pmu"] = ("PASS" if pok else "FAIL") + f" ({p.stdout.count('[PASS]')} checks" + \
+    (f"; wake latency stop {st.group(2)} / sleep {st.group(3)} cycles)" if st else ")")
+ok_all &= pok
+
 # JTAG debug: OpenOCD-style bit-banging of the TAP/DTM/DM against the running SoC
 gdb = ["--gdb"] if shutil.which("openocd") and shutil.which("gdb-multiarch") else []
 p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/debug_test.py")] + gdb,

@@ -1,8 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796245157" />
-    <testcase name="single_channel_random" classname="test_dma" file="/home/user/onion-soc/tb/cocotb/test_dma.py" lineno="70" time="0.7662563323974609" sim_time_ns="55350.001" ratio_time="72234.31462787531" />
-    <testcase name="two_channels_round_robin" classname="test_dma" file="/home/user/onion-soc/tb/cocotb/test_dma.py" lineno="105" time="0.5999364852905273" sim_time_ns="49820.001" ratio_time="83042.12566080889" />
-    <testcase name="registers_and_edge_cases" classname="test_dma" file="/home/user/onion-soc/tb/cocotb/test_dma.py" lineno="139" time="0.05391836166381836" sim_time_ns="4870.001000000004" ratio_time="90321.75403185503" />
+    <property name="random_seed" value="1796246134" />
+    <testcase name="single_channel_random" classname="test_dma" file="/home/user/onion-soc/tb/cocotb/test_dma.py" lineno="70" time="0.6715984344482422" sim_time_ns="55350.001" ratio_time="82415.32165790901" />
+    <testcase name="two_channels_round_robin" classname="test_dma" file="/home/user/onion-soc/tb/cocotb/test_dma.py" lineno="105" time="0.6342172622680664" sim_time_ns="49820.001" ratio_time="78553.52410597495" />
+    <testcase name="registers_and_edge_cases" classname="test_dma" file="/home/user/onion-soc/tb/cocotb/test_dma.py" lineno="139" time="0.08458232879638672" sim_time_ns="4870.001000000004" ratio_time="57577.05030472093" />
   </testsuite>
 </testsuites>

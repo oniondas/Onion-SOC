@@ -1,11 +1,11 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796245175" />
-    <testcase name="tap_walk" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="95" time="1.7085392475128174" sim_time_ns="121240.001" ratio_time="70961.20336509301" />
-    <testcase name="ids" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="123" time="0.058527469635009766" sim_time_ns="6950.000999999989" ratio_time="118747.67597748086" />
-    <testcase name="dmi_random" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="174" time="11.268625736236572" sim_time_ns="1224810.001" ratio_time="108692.04725305346" />
-    <testcase name="dmi_busy" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="180" time="4.161665201187134" sim_time_ns="403030.00099999993" ratio_time="96843.44643702569" />
-    <testcase name="dmi_fail" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="202" time="0.16715669631958008" sim_time_ns="14010.000999999931" ratio_time="83813.57916535261" />
-    <testcase name="trst" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="222" time="0.031728506088256836" sim_time_ns="2530.001000000164" ratio_time="79739.05209916431" />
+    <property name="random_seed" value="1796246153" />
+    <testcase name="tap_walk" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="95" time="1.8436000347137451" sim_time_ns="121240.001" ratio_time="65762.63762048849" />
+    <testcase name="ids" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="123" time="0.07581663131713867" sim_time_ns="6950.000999999989" ratio_time="91668.55450129861" />
+    <testcase name="dmi_random" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="174" time="11.973655939102173" sim_time_ns="1224810.001" ratio_time="102292.06578419861" />
+    <testcase name="dmi_busy" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="180" time="4.360785961151123" sim_time_ns="403030.00099999993" ratio_time="92421.41315590081" />
+    <testcase name="dmi_fail" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="202" time="0.11369848251342773" sim_time_ns="14010.000999999931" ratio_time="123220.65070961133" />
+    <testcase name="trst" classname="test_jtag_dtm" file="/home/user/onion-soc/tb/cocotb/test_jtag_dtm.py" lineno="222" time="0.025270700454711914" sim_time_ns="2530.001000000164" ratio_time="100115.98232246174" />
   </testsuite>
 </testsuites>

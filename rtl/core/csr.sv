@@ -87,6 +87,7 @@ module csr
   output logic [4:0]  clic_ack_id,
   output logic        trap_shv_o,    // the interrupt being taken is hardware-vectored
   output logic        mret_vec_o,    // MRET must refetch the vector at mepc (minhv)
+  output logic        mret_base_o,   // v2.2 PMU: this MRET returns to the base level (sleep-on-exit)
   input  logic        trap_minhv,    // the exception is a failed vector-table fetch
   input  logic        vec_done,      // the vector-table pointer was fetched
   // counters
@@ -221,6 +222,8 @@ module csr
   end
   assign trap_shv_o = clic_mode && trap_irq && clic_shv;
   assign mret_vec_o = clic_mode && minhv_q;
+  // CLINT mode has no levels: every MRET counts as a return to the base level
+  assign mret_base_o = !clic_mode || mpil_q == 8'd0;
   logic nxti_claim;
   assign nxti_claim  = do_write && csr_addr == onion_pkg::CSR_MNXTI && nxti_avail;
   assign clic_ack    = clic_mode && ((trap_take && trap_irq && clic_shv) || nxti_claim);

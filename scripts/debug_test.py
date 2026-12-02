@@ -349,6 +349,23 @@ def scenario(j, d, sym):
     d.halt()
     dpc = d.reg_read(CSR_DPC)
     check("wfi: haltreq wakes the gated core, dpc in the wfi loop", dpc in (code, code + 4), f"dpc={dpc:#x}")
+
+    # ---------------- v2.2: the same in stop mode (PMU CTRL.DEEP: bus and memories stopped too)
+    PMU = 0x2000A000
+    d.mem_write(PMU + 0x10, [0])                          # STOPCYC = 0
+    d.mem_write(PMU, [1])                                 # DEEP
+    d.reg_write(CSR_DPC, code)
+    d.resume()
+    j.idle(2000)
+    s1 = d.mem_read(PMU + 0x10)[0]                        # system-bus access wakes the bus briefly
+    j.idle(2000)
+    s2 = d.mem_read(PMU + 0x10)[0]
+    check("stop: system-bus reads work while stopped, stop resumes after each",
+          s1 > 500 and s2 > s1 + 500 and d.status() >> 11 & 1, f"STOPCYC {s1} -> {s2}")
+    d.halt()
+    dpc = d.reg_read(CSR_DPC)
+    check("stop: haltreq wakes the stopped hart, dpc in the wfi loop", dpc in (code, code + 4), f"dpc={dpc:#x}")
+    d.mem_write(PMU, [0])
     d.reg_write(CSR_DPC, saved_dpc)
     d.resume()
 

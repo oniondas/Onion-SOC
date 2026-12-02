@@ -56,6 +56,7 @@ module dma #(
   input  logic [3:0]  reg_wstrb,
   output logic [31:0] reg_rdata,
   output logic        irq,
+  output logic        busy,          // v2.2: a transfer is active (PMU: holds off stop, keeps the clock on)
   // AXI4 master (burst subset, INCR only)
   output logic        m_awvalid,
   input  logic        m_awready,
@@ -343,4 +344,5 @@ module dma #(
 
   logic unused;
   assign unused = ^{reg_addr[31:6], reg_addr[1:0], reg_wdata[31:9], reg_wstrb, rk[4]};
+  assign busy = any_busy || state != S_IDLE;
 endmodule
