@@ -1,8 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796247859" />
-    <testcase name="lockstep_random" classname="test_pwm" file="/home/user/onion-soc/tb/cocotb/test_pwm.py" lineno="63" time="1.330958366394043" sim_time_ns="125220.001" ratio_time="94082.5830181734" />
-    <testcase name="duty_and_deadtime" classname="test_pwm" file="/home/user/onion-soc/tb/cocotb/test_pwm.py" lineno="100" time="0.1590747833251953" sim_time_ns="15280.001000000004" ratio_time="96055.45694042041" />
-    <testcase name="register_walk" classname="test_pwm" file="/home/user/onion-soc/tb/cocotb/test_pwm.py" lineno="135" time="0.06596016883850098" sim_time_ns="6830.000999999989" ratio_time="103547.35471831168" />
+    <property name="random_seed" value="1796249902" />
+    <testcase name="lockstep_random" classname="test_pwm" file="/home/user/onion-soc/tb/cocotb/test_pwm.py" lineno="63" time="1.7761428356170654" sim_time_ns="125220.001" ratio_time="70501.08723744407" />
+    <testcase name="duty_and_deadtime" classname="test_pwm" file="/home/user/onion-soc/tb/cocotb/test_pwm.py" lineno="100" time="0.21416854858398438" sim_time_ns="15280.001000000004" ratio_time="71345.68124510626" />
+    <testcase name="register_walk" classname="test_pwm" file="/home/user/onion-soc/tb/cocotb/test_pwm.py" lineno="135" time="0.09297680854797363" sim_time_ns="6830.000999999989" ratio_time="73459.18951902812" />
   </testsuite>
 </testsuites>

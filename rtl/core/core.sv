@@ -129,6 +129,7 @@ module core
     logic        pred_taken; //       prediction it was fetched with
     logic        tgt_ok;     //       predicted target == pc + imm (checked in EX)
     logic        pmp_bad;    // v2.2: load/store denied by the PMP (checked in EX, trapped in MEM)
+    logic        ls_mis;     // v2.2: load/store address misaligned (same: trapped in MEM)
   } ex_mem_t;
 
   typedef struct packed {
@@ -599,6 +600,11 @@ module core
   // one cycle later (see mem_trap below). In EX the check would have fed the
   // trap decision and everything it fans out to: the first Vivado run of M1
   // lost 18 % of Fmax that way.
+  // A misaligned load/store (misalign_ls above) is handled the same way
+  // (m_q.ls_mis): the Vivado run of M2 showed the next worst path running
+  // MEM forward -> address adder -> exc -> pipeline flush. With both in MEM,
+  // `exc` in EX no longer depends on a load/store address at all. Priority
+  // is kept: misaligned beats access fault (privileged spec, Table 3.7).
   logic pmp_d_ok, pmp_fault, priv_illegal, pmp_csr_wr;
   pmp #(.NREG(8)) u_pmp_d (.cfg(pmp_cfg), .addr_r(pmp_addr), .addr(ls_addr), .priv_m(dpriv_m),
                            .acc({1'b0, e_q.c.is_store, !e_q.c.is_store}), .ok(pmp_d_ok));
@@ -625,9 +631,6 @@ module core
       exc_cause = onion_pkg::EXC_BREAKPOINT; exc_tval = e_q.pc;
     end else if (misalign_tgt) begin
       exc_cause = onion_pkg::EXC_IADDR_MISALIGN; exc_tval = act_target;
-    end else if (misalign_ls) begin
-      exc_cause = e_q.c.is_store ? onion_pkg::EXC_SADDR_MISALIGN : onion_pkg::EXC_LADDR_MISALIGN;
-      exc_tval  = ls_addr;
     end else begin
       exc = 1'b0;
     end
@@ -666,7 +669,7 @@ module core
                          pmp_refetch_u;
   assign ex_redirect   = ex_redirect_u && !g_stall;
   // Redirect target. v2.2: everything that depends on `exc` (an exception in
-  // EX: misalignment and PMP come from the address adder) is resolved one
+  // EX; of the address-dependent ones only a misaligned jump target is left) is resolved one
   // cycle later. ex_redirect_pc assumes no exception; exc_ovr_q / exc_pc_q
   // record that an exception (or a late-branch replay, which also depends on
   // exc) overrides it, and IF picks between the two registered values. The
@@ -698,7 +701,8 @@ module core
     .csr_illegal (csr_illegal),
     .trap_take   (take_trap || mem_trap),
     .trap_irq    (!exc && !mem_trap_u),
-    .trap_cause  (mem_trap_u ? (m_q.is_store ? onion_pkg::EXC_SACCESS : onion_pkg::EXC_LACCESS) :
+    .trap_cause  (mem_trap_u ? (m_q.ls_mis ? (m_q.is_store ? onion_pkg::EXC_SADDR_MISALIGN : onion_pkg::EXC_LADDR_MISALIGN)
+                                           : (m_q.is_store ? onion_pkg::EXC_SACCESS : onion_pkg::EXC_LACCESS)) :
                   exc ? exc_cause : irq_cause),
     .trap_pc     (mem_trap_u ? m_q.pc : e_q.pc),
     .trap_tval   (mem_trap_u ? m_q.addr : exc ? exc_tval : 32'd0),
@@ -834,6 +838,7 @@ module core
       m_q.pred_taken   <= e_q.pred_taken;
       m_q.tgt_ok       <= (br_target == e_q.pred_target);
       m_q.pmp_bad      <= pmp_fault;
+      m_q.ls_mis       <= misalign_ls;
       if (e_q.late) begin
         m_q.result     <= pc_plus4;
         m_q.addr       <= br_target;
@@ -850,7 +855,7 @@ module core
   // The D-cache only consumes addr_next in IDLE; any stall moves it out of IDLE
   // (its FSM then supplies its own RAM address), so no g_stall mux is needed.
   assign dc_addr_next = ls_addr;
-  assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store) && !m_q.pmp_bad;
+  assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store) && !m_q.pmp_bad && !m_q.ls_mis;
   assign dc_we        = m_q.is_store;
   assign dc_be        = m_q.be;
   assign dc_addr      = m_q.addr;
@@ -874,7 +879,7 @@ module core
   // keeps the architectural state identical to a trap in EX (traces still match
   // the ISS). A debug step that ends on it halts at the handler, as it should.
   logic mem_trap_u, mem_trap;
-  assign mem_trap_u      = m_q.valid && m_q.pmp_bad;
+  assign mem_trap_u      = m_q.valid && (m_q.pmp_bad || m_q.ls_mis);
   assign mem_trap        = mem_trap_u && !g_stall;
   assign mem_redirect_u  = (m_q.valid && m_q.is_fencei) || resume_go || mem_trap_u;
   assign mem_redirect    = mem_redirect_u && !g_stall;
@@ -1019,7 +1024,7 @@ module core
 
   // MEM → WB
   always_ff @(posedge cclk) begin
-    if (rst || g_stall || !m_q.valid || m_q.pmp_bad) begin
+    if (rst || g_stall || !m_q.valid || m_q.pmp_bad || m_q.ls_mis) begin
       w_q.valid <= 1'b0;
     end else begin
       w_q.valid <= 1'b1;

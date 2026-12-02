@@ -1,6 +1,6 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796247912" />
-    <testcase name="random_ops" classname="test_fifo" file="/home/user/onion-soc/tb/cocotb/test_fifo.py" lineno="9" time="0.38915562629699707" sim_time_ns="50030.001" ratio_time="128560.39491465026" />
+    <property name="random_seed" value="1796250097" />
+    <testcase name="random_ops" classname="test_fifo" file="/home/user/onion-soc/tb/cocotb/test_fifo.py" lineno="9" time="0.5863478183746338" sim_time_ns="50030.001" ratio_time="85324.78408239673" />
   </testsuite>
 </testsuites>

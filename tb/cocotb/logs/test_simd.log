@@ -1,8 +1,9 @@
+Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
      -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796247783
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796249633
      0.00ns INFO     cocotb.regression                  Found test test_simd.lanes8_exhaustive
      0.00ns INFO     cocotb.regression                  Found test test_simd.dot8_exhaustive
      0.00ns INFO     cocotb.regression                  Found test test_simd.h16_random
@@ -15,11 +16,11 @@
 262570.00ns INFO     cocotb.regression                  **************************************************************************************
                                                         ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                         **************************************************************************************
-                                                        ** test_simd.lanes8_exhaustive    PASS      148992.00           5.62      26518.80  **
-                                                        ** test_simd.dot8_exhaustive      PASS       55344.00           2.25      24607.56  **
-                                                        ** test_simd.h16_random           PASS       58234.00           2.24      25955.85  **
+                                                        ** test_simd.lanes8_exhaustive    PASS      148992.00           8.29      17971.94  **
+                                                        ** test_simd.dot8_exhaustive      PASS       55344.00           3.21      17254.84  **
+                                                        ** test_simd.h16_random           PASS       58234.00           3.52      16524.02  **
                                                         **************************************************************************************
-                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0             262570.00          10.20      25752.22  **
+                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0             262570.00          15.11      17381.04  **
                                                         **************************************************************************************
                                                         
 - :0: Verilog $finish

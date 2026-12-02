@@ -1,7 +1,7 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796247902" />
-    <testcase name="registers" classname="test_pmu" file="/home/user/onion-soc/tb/cocotb/test_pmu.py" lineno="18" time="0.0020067691802978516" sim_time_ns="240.001" ratio_time="119595.71751265296" />
-    <testcase name="stop_rules" classname="test_pmu" file="/home/user/onion-soc/tb/cocotb/test_pmu.py" lineno="33" time="0.24575209617614746" sim_time_ns="37360.001000000004" ratio_time="152023.1224120323" />
+    <property name="random_seed" value="1796250048" />
+    <testcase name="registers" classname="test_pmu" file="/home/user/onion-soc/tb/cocotb/test_pmu.py" lineno="18" time="0.0028553009033203125" sim_time_ns="240.001" ratio_time="84054.5386025384" />
+    <testcase name="stop_rules" classname="test_pmu" file="/home/user/onion-soc/tb/cocotb/test_pmu.py" lineno="33" time="0.3647441864013672" sim_time_ns="37360.001000000004" ratio_time="102427.95469504423" />
   </testsuite>
 </testsuites>

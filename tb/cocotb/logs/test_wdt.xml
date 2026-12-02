@@ -1,7 +1,7 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796247864" />
-    <testcase name="lockstep_random" classname="test_wdt" file="/home/user/onion-soc/tb/cocotb/test_wdt.py" lineno="49" time="1.7118985652923584" sim_time_ns="199350.001" ratio_time="116449.65714773817" />
-    <testcase name="directed" classname="test_wdt" file="/home/user/onion-soc/tb/cocotb/test_wdt.py" lineno="86" time="0.012176752090454102" sim_time_ns="1460.0010000000184" ratio_time="119900.69183921206" />
+    <property name="random_seed" value="1796249920" />
+    <testcase name="lockstep_random" classname="test_wdt" file="/home/user/onion-soc/tb/cocotb/test_wdt.py" lineno="49" time="2.554075002670288" sim_time_ns="199350.001" ratio_time="78051.74115543958" />
+    <testcase name="directed" classname="test_wdt" file="/home/user/onion-soc/tb/cocotb/test_wdt.py" lineno="86" time="0.01897454261779785" sim_time_ns="1460.0010000000184" ratio_time="76945.25393358142" />
   </testsuite>
 </testsuites>

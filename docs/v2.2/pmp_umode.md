@@ -92,7 +92,10 @@ bound); bits 6:5 read 0; the reserved combination R = 0, W = 1 is stored as W = 
   count it got there. The architectural result is identical to a trap in EX: same
   `mepc`, `mtval` and `mcause`, still below misalignment in priority, and the traces
   still match the ISS. A denied access costs one more cycle, and only when it
-  happens.
+  happens. The Vivado run of M2 then showed the misalignment check on the same
+  path (MEM forward, address adder, `exc`, pipeline flush), so it moved too
+  (`m_q.ls_mis`, same mechanism, misaligned still wins over an access fault).
+  `exc` in EX now depends on no load/store address.
 * **PMP CSR writes refetch.** The spec requires a PMP change to apply to the next
   instruction. Instructions already fetched were checked with the old rules, so a
   write to `0x3A0..0x3BF` redirects fetch to `pc + 4`, like a mispredict: 3 cycles,
