@@ -87,6 +87,7 @@ module arty_top #(
 
   soc_top #(.BOOTROM_FILE("bootrom.hex")) u_soc (
     .clk,
+    .clk_root      (clk_pll),     // v2.2: feeds the SoC's BUFGCEs directly (no BUFG cascade)
     .rst_ni        (rst_n),
     .uart_rx_i     (uart_txd_in),
     .uart_tx_o     (uart_rxd_out),

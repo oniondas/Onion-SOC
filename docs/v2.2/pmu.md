@@ -52,6 +52,10 @@ through a gate that is always enabled. The *stop* domain gets `sclk`, which is
 that every domain has the same depth from `clk` (one BUFGCE each on the FPGA): with
 the always-on logic on the raw clock, every always-on ↔ stop path would see one
 buffer's insertion delay as skew. On the ASIC `aclk` is `clk`, and CTS balances it.
+On the FPGA all the BUFGCEs are fed from the PLL output (`clk_root`), not from
+`clk`'s own BUFG: a BUFG can feed only one cascaded BUFG, and Vivado refuses to
+place nine (Place 30-120). From the PLL every domain is exactly one global buffer
+deep.
 Same source and same edges, so there is no clock-domain crossing, nothing to
 synchronise, and STA treats both as one clock. On the ASIC the gate is the same
 Sky130 ICG cell the v2 core gate uses. On the FPGA it is a **BUFGCE**, a second
@@ -61,10 +65,11 @@ share of an idle FPGA design's dynamic power. In simulation both are modelled as
 latch + AND (`clk_gate_root` in `rtl/core/clk_gate.sv`), so the FPGA-style
 Verilator model really stops too.
 
-**The per-block enables** are also gates hanging directly off `clk` (one BUFGCE
-each on the FPGA, 8 in all out of 32). They are never cascaded behind the stop
-gate. Cascaded BUFGs would add a buffer delay of skew between the domains,
-and Vivado would have to close timing across it. A stop-domain block's enable
+**The per-block enables** are also gates hanging directly off the clock root (one
+BUFGCE each on the FPGA, 9 global buffers in all with `aclk` and `sclk`, out of
+32). They are never cascaded behind the stop gate. Cascaded BUFGs would add a
+buffer delay of skew between the domains, and Vivado would have to close timing
+across it. A stop-domain block's enable
 is `CLKEN[i] & !stop`.
 
 **Entering and leaving stop** is one flop in `pmu.sv`:

@@ -23,6 +23,7 @@ module soc_top #(
   parameter BOOTROM_FILE = "bootrom.hex"
 ) (
   input  logic        clk,
+  input  logic        clk_root,   // FPGA only: the PLL output in front of clk's BUFG (see "clocks")
   input  logic        rst_ni,
   // UART
   input  logic        uart_rx_i,
@@ -62,11 +63,25 @@ module soc_top #(
   // have the same depth from `clk`, so on the FPGA (one BUFGCE each) they get
   // the same insertion delay and paths between them see no extra skew. The
   // board can feed `clk` straight from the PLL, without a BUFG of its own.
-  logic aclk;
+  //
+  // On the FPGA the gates are BUFGCEs and they are fed from `clk_root`, the PLL
+  // output, not from `clk`. A BUFG can drive only one cascaded BUFG over the
+  // dedicated route, so nine BUFGCEs behind clk's BUFG cannot be placed (Vivado
+  // Place 30-120, rule_cascaded_bufg). From the PLL every domain, `clk` included,
+  // is exactly one global buffer deep, so there is no skew between them either.
+  // Everywhere else (ASIC, Verilator) the gates hang off `clk` and clk_root is
+  // unused.
+  logic aclk, groot;
 `ifdef ONION_NO_CG
-  clk_gate_root u_cg_aon (.clk, .en(1'b1), .gclk(aclk));   // FPGA: a BUFGCE like the others
+`ifndef VERILATOR
+  assign groot = clk_root;
 `else
-  assign aclk = clk;                                        // ASIC: CTS balances the ICGs
+  assign groot = clk;
+`endif
+  clk_gate_root u_cg_aon (.clk(groot), .en(1'b1), .gclk(aclk));   // FPGA: a BUFGCE like the others
+`else
+  assign groot = clk;
+  assign aclk  = clk;                                       // ASIC: CTS balances the ICGs
 `endif
 
   // ------------------------------------------------------------ reset sync
@@ -89,7 +104,7 @@ module soc_top #(
   // v2.2 PMU: stop domain clock and per-block clock enables (docs/v2.2/pmu.md)
   logic        sclk, pmu_stop, pmu_soe, dma_busy;
   logic [6:0]  pmu_clken;
-  clk_gate_root u_cg_stop (.clk, .en(!pmu_stop || rst), .gclk(sclk));
+  clk_gate_root u_cg_stop (.clk(groot), .en(!pmu_stop || rst), .gclk(sclk));
   assign awake_o = !core_sleep;
   assign stop_o  = pmu_stop;
   logic        clic_valid, clic_shv, clic_ack;      // v2.2 CLIC
@@ -243,21 +258,22 @@ module soc_top #(
   // v2.2 clocks. Stop domain (sclk): core, caches, crossbar, bridges, memories,
   // and the SPI/accelerator/I2C/PWM/DMA, each also behind its CLKEN bit. Always-on
   // (clk): timer, CLIC, intc, GPIO and UART (behind CLKEN), watchdog, PMU, debug.
-  // Every gate hangs directly off clk (no cascaded gates: on the FPGA each is one
-  // BUFGCE fed by the same clock). rst opens every gate so a reset always lands.
+  // Every gate hangs directly off the clock root (no cascaded gates: on the FPGA
+  // each is one BUFGCE fed by the PLL, see "clocks"). rst opens every gate so a
+  // reset always lands.
   logic uart_clk, gpio_clk, spi_clk, acc_clk, i2c_clk, pwm_clk, dma_clk;
   logic [6:0] blk_en;
   assign blk_en[0] = pmu_clken[0];                                  // UART (always-on)
   assign blk_en[1] = pmu_clken[1];                                  // GPIO (always-on)
   assign blk_en[5:2] = pmu_clken[5:2] & {4{!pmu_stop}};             // SPI, ACC, I2C, PWM
   assign blk_en[6] = (pmu_clken[6] || dma_busy) && !pmu_stop;       // DMA: never mid-transfer
-  clk_gate_root u_cg_uart (.clk, .en(blk_en[0] || rst), .gclk(uart_clk));
-  clk_gate_root u_cg_gpio (.clk, .en(blk_en[1] || rst), .gclk(gpio_clk));
-  clk_gate_root u_cg_spi  (.clk, .en(blk_en[2] || rst), .gclk(spi_clk));
-  clk_gate_root u_cg_acc  (.clk, .en(blk_en[3] || rst), .gclk(acc_clk));
-  clk_gate_root u_cg_i2c  (.clk, .en(blk_en[4] || rst), .gclk(i2c_clk));
-  clk_gate_root u_cg_pwm  (.clk, .en(blk_en[5] || rst), .gclk(pwm_clk));
-  clk_gate_root u_cg_dma  (.clk, .en(blk_en[6] || rst), .gclk(dma_clk));
+  clk_gate_root u_cg_uart (.clk(groot), .en(blk_en[0] || rst), .gclk(uart_clk));
+  clk_gate_root u_cg_gpio (.clk(groot), .en(blk_en[1] || rst), .gclk(gpio_clk));
+  clk_gate_root u_cg_spi  (.clk(groot), .en(blk_en[2] || rst), .gclk(spi_clk));
+  clk_gate_root u_cg_acc  (.clk(groot), .en(blk_en[3] || rst), .gclk(acc_clk));
+  clk_gate_root u_cg_i2c  (.clk(groot), .en(blk_en[4] || rst), .gclk(i2c_clk));
+  clk_gate_root u_cg_pwm  (.clk(groot), .en(blk_en[5] || rst), .gclk(pwm_clk));
+  clk_gate_root u_cg_dma  (.clk(groot), .en(blk_en[6] || rst), .gclk(dma_clk));
 
   // Register strobes: a bridge frozen by stop must not strobe an always-on
   // block every cycle, so all strobes are masked while stopped (pmu.sv).
