@@ -8,8 +8,10 @@
 // a few cycles. A full crossbar (parallel paths) is a v2 item.
 //
 // Arbitration: round-robin between masters that present ARVALID or AWVALID.
-// The grant is *combinational* while idle (no arbitration bubble) and is then
-// locked in a register until the transaction's last handshake (R for a read,
+// v2.2: the grant is decided on the idle cycle and registered; routing uses only
+// the registered grant (one arbitration cycle per transaction, see "current
+// routing" below; `ONION_XBAR_COMB_GRANT restores the v2.1 combinational grant).
+// The grant is held until the transaction's last handshake (R for a read,
 // B for a write), so a master always sees a complete transaction.
 //
 // Decode: slave i is selected when (addr & MASK[i]) == BASE[i]. If no slave
@@ -111,24 +113,48 @@ module axil_xbar #(
       if ((a & SLV_MASK[s*32 +: 32]) == SLV_BASE[s*32 +: 32]) decode = SW'(s);
   endfunction
 
-  // current routing: registered while busy, combinational on the idle cycle
+  // grant decision (idle cycle only): winner, direction and target slave. These
+  // only feed the grant registers below.
+  logic          g_wr;
+  logic [31:0]   g_addr;
+  logic [SW-1:0] g_s;
+  always_comb begin
+    g_wr   = m_awvalid[win];            // a master issues either a read or a write
+    g_addr = g_wr ? m_awaddr[win*32 +: 32] : m_araddr[win*32 +: 32];
+    g_s    = decode(g_addr);
+  end
+
+  // current routing.
+`ifdef ONION_XBAR_COMB_GRANT
+  // v2.1 behaviour: registered while busy, combinational on the idle cycle (no
+  // arbitration bubble, but READY then depends on arbiter + address decode).
   logic          cur_act, cur_wr;
   logic [MW-1:0] cur_m;
   logic [SW-1:0] cur_s;
-  logic [31:0]   cur_addr;
-  always_comb begin
-    if (busy_q) begin
-      cur_act = 1'b1;
-      cur_m   = own_q;
-      cur_wr  = wr_q;
-    end else begin
-      cur_act = any_req;
-      cur_m   = win;
-      cur_wr  = m_awvalid[win];         // a master issues either a read or a write
-    end
-    cur_addr = cur_wr ? m_awaddr[cur_m*32 +: 32] : m_araddr[cur_m*32 +: 32];
-    cur_s    = busy_q ? slv_q : decode(cur_addr);
-  end
+  assign cur_act = busy_q ? 1'b1  : any_req;
+  assign cur_m   = busy_q ? own_q : win;
+  assign cur_wr  = busy_q ? wr_q  : g_wr;
+  assign cur_s   = busy_q ? slv_q : g_s;
+`else
+  // v2.2 (FPGA timing): routing comes only from the grant registers. On the idle
+  // cycle the winner and its slave are latched and nothing is forwarded; the
+  // handshakes start on the next cycle. In v2.1 the path
+  //   cache FSM → AWVALID → round-robin → address mux → decode → slave select
+  //   → slave WREADY mux → master WREADY → cache FSM
+  // closed a combinational loop through two modules in one cycle: 21 LUT levels,
+  // 15.5 ns, the worst path after the accelerator (fails at 66.7 MHz). Now that loop
+  // is cut at slv_q/own_q: request → grant register (≈ 8 levels) and
+  // grant register → READY mux → master (≈ 4 levels).
+  // Cost: one cycle per bus transaction (one cache refill burst, or one uncached
+  // load/store), not per beat.
+  logic          cur_act, cur_wr;
+  logic [MW-1:0] cur_m;
+  logic [SW-1:0] cur_s;
+  assign cur_act = busy_q;
+  assign cur_m   = own_q;
+  assign cur_wr  = wr_q;
+  assign cur_s   = slv_q;
+`endif
 
   // ------------------------------------------------------------ default slave
   logic def_rv_q, def_bv_q, def_aw_q, def_w_q;
@@ -220,8 +246,8 @@ module axil_xbar #(
         busy_q <= 1'b1;
         own_q  <= win;
         rr_q   <= win;
-        wr_q   <= cur_wr;
-        slv_q  <= cur_s;
+        wr_q   <= g_wr;
+        slv_q  <= g_s;
       end
       // transaction ends on R or B handshake (may be the same cycle as grant
       // only if a slave answered combinationally, which none of ours do)
