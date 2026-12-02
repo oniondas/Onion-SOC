@@ -71,8 +71,9 @@ detailed routing, so differences under ~0.5 ns are within the tool's run-to-run 
 The slow corner was not analysed at this stage.
 
 The unregistered EX redirect (2-cycle mispredict instead of 3) also did not lengthen the
-critical path here, and gives CoreMark 3.433 (+1.3 %) and Dhrystone 0.945. Its full layout
-run is still going; it ships only if its Fmax × IPC beats the registered core.
+critical path here, and gives CoreMark 3.433 (+1.3 %) and Dhrystone 0.945. It was then
+taken through the full layout with the same settings as the shipped core (below): it is not
+adopted.
 
 ### Full layout (shipped core)
 
@@ -98,7 +99,30 @@ the same port paths; register-to-register hold is clean.
 
 The layout gain over v1 (register-to-register: +3 % tt, +3 % ss) is smaller than the global-route estimate suggested
 (−14 % critical path). Detailed-route parasitics and the lower placement density lengthen
-wires. The 12.5 ns run (v1's target) is still routing and is the like-for-like comparison.
+wires. A 12.5 ns run (v1's exact target) was stopped after 15 hours: detailed routing stalled
+at 10 violations for 5 hours and would not have come out DRC-clean, so the like-for-like
+comparison with v1 stays the register-to-register one above.
+
+### Full layout: unregistered EX redirect (not adopted)
+
+Same flow, SDC, 10 ns target, utilisation 30 % and density 40 % as the shipped core; only the
+EX redirect register is removed (2-cycle mispredict instead of 3). Metrics:
+`syn/openlane/results/v2.1/metrics_10ns_unreg_redirect.json`.
+
+| | Shipped (registered redirect) | Unregistered redirect |
+|---|---|---|
+| CoreMark/MHz | 3.390 | 3.433 (+1.3 %) |
+| Fmax tt, register-to-register | 89.9 MHz (WNS −1.119 ns) | 91.9 MHz (WNS −0.887 ns) |
+| Fmax ss, register-to-register | **47.2 MHz** (WNS −11.179 ns) | 45.4 MHz (WNS −12.004 ns) |
+| Fmax tt, all paths | 81.6 MHz | 73.5 MHz (WNS −3.605 ns, port paths) |
+| CoreMark/MHz × Fmax, tt | 304.8 | 315.3 (+3.4 %) |
+| CoreMark/MHz × Fmax, ss | **160.1** | 156.0 (−2.6 %) |
+| Std-cell area / cells | 0.502 mm² / 238 205 | 0.495 mm² / 234 747 |
+| DRC / LVS / antenna | 0 / clean / 0 | 0 / clean / 0 |
+
+Blunt reading: it wins at the typical corner and loses at the slow corner, and both margins
+(±0.2 ns tt, 0.8 ns ss on single runs) are about the size of the tool's run-to-run spread. A
+change that does not win at the worst-case corner does not ship; the registered redirect stays.
 
 ## System tests (all pass, normal and FPGA builds)
 
@@ -114,7 +138,7 @@ cocotb suites.
 |---|---|---|
 | BHT 256 → 1024 | 0 % | no aliasing problem |
 | BTB 32 → 128 | +1.0 % CoreMark | ~5.8 k more flops on the ASIC build |
-| Unregistered EX redirect | +1.6 % | decided by timing (pending) |
+| Unregistered EX redirect | +1.3 % CoreMark | full layout: +3.4 % performance at tt, −2.6 % at ss; no clear win at the worst-case corner |
 
 ## Per-change notes
 

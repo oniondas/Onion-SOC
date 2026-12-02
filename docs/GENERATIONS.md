@@ -121,7 +121,9 @@ placement, buffering and repair.
   WNS (a flop → I-cache address port path); v1's register-to-register WNS (+1.022 ns at 12.5 ns)
   is 87.1 MHz, so like for like: 87.1 → 89.9 MHz tt (+3 %), 46 → 47.2 MHz ss. Hold: 0 register-to-register violations; 24 (ss) and
   2 (tt) on the same port paths. DRC 0 (Magic, KLayout), LVS clean, antenna 0. Single run,
-  not a sign-off frequency; the 12.5 ns run (v1's target) is still routing.
+  not a sign-off frequency. A 12.5 ns run was stopped when detailed routing stalled at 10
+  violations; the unregistered-redirect variant was also laid out and not adopted
+  (docs/v2.1/RESULTS.md).
 * **Fmax and layout area**: v1 from `syn/openlane` results, LibreLane 3.0.17, v2 SDC, 12.5 ns run:
   tt setup WNS +0.712 ns → 1 / 11.788 ns = 84.8 MHz; ss WNS −9.27 ns → 1 / 21.77 ns ≈ 46 MHz.
   DRC 0, LVS clean, antenna 0. Single-corner Fmax from WNS, not a sign-off frequency.
