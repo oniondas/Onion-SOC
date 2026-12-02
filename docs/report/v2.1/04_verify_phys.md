@@ -1,6 +1,6 @@
 # Verification {#verif}
 
-![Verification flow: Python models first, then cocotb unit tests, ISA tests with trace comparison, system tests, merged coverage.](../../figures/verification_flow.svg){.full}
+![Verification flow: Python models first, then cocotb unit tests, ISA tests with trace comparison, system tests, merged coverage.](build/fig/verification_flow.svg){.full}
 
 ## Principle: a model first, then the RTL is checked against it
 
@@ -20,7 +20,7 @@ instruction, destination register, value, CSR reads, traps); the ISS writes the 
 `trace_compare.py` reports the first difference. This catches errors a self-checking test misses,
 such as a wrong value written to a register the test never reads back.
 
-## Test inventory and results (v2.1)
+## Test inventory and results
 
 | Suite | Count | Result |
 |---|---|---|
@@ -226,8 +226,8 @@ report builds with `node docs/report/v2.1/make_pdf.js`.
 
 # Appendix: all state machines {#appendix}
 
-![The main state machines of the SoC and the handshakes between them.](../../figures/fsm_all.svg){.full}
+![The main state machines of the SoC and the handshakes between them.](build/fig/fsm_all.svg){.full}
 
-![UART transmitter.](../../figures/fsm_uart_tx.svg){.half}
+![UART transmitter.](build/fig/fsm_uart_tx.svg){.half}
 
-![SPI master.](../../figures/fsm_spi.svg){.half}
+![SPI master.](build/fig/fsm_spi.svg){.half}

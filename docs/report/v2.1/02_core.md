@@ -1,6 +1,6 @@
 # Architecture {#arch}
 
-![The whole SoC: core, four AXI masters, the interconnect, fourteen slaves, interrupts, JTAG, pins and reset.](../../figures/soc_top.svg){.full}
+The top-level block diagram of the v2.1 chip is in section [The whole v2.1 chip](#chip).
 
 OnionSoC is a single-core microcontroller-class SoC. Every RTL line is hand-written
 SystemVerilog, and every block followed the same flow: a Python reference model first, then the
@@ -82,7 +82,8 @@ AXI masters: M0 D-cache, M1 I-cache, M2 DMA, M3 debug system-bus access.
 
 # Core: the five-stage pipeline {#core}
 
-![The v2.1 core datapath: forwarding, the ID, EX and MEM redirects, the late-branch check and the split multiplier. Blocks tagged v2.1 are new or changed in this release.](../../figures/core_pipeline.svg){.full}
+<div class="rotfig"><img src="build/fig/core_pipeline.svg" alt="v2.1 core datapath"></div>
+<p class="rotcap">The v2.1 core datapath (turned to fit the page): forwarding, the ID, EX and MEM redirects, the late-branch check and the split multiplier.</p>
 
 | Stage | Work | Pipeline register |
 |---|---|---|
@@ -155,7 +156,7 @@ $\text{CPI}_{br} = f_{br} \cdot m \cdot p$ with branch frequency $f_{br}$, mispr
 and penalty $p$. This is why v2.1 attacked $m$ (BHT on BTB misses) and the load-use stalls in
 front of branches, rather than $p$.
 
-## Late branches (v2.1)
+## Late branches
 
 v2 profile of CoreMark (v2 flags), every load-use stall classified by the instruction that waited:
 
@@ -235,7 +236,7 @@ below 0.001.
 
 ## Precise traps
 
-![Trap and interrupt-enable state (mstatus.MIE / MPIE).](../../figures/fsm_trap.svg){.half}
+![Trap and interrupt-enable state (mstatus.MIE / MPIE).](build/fig/fsm_trap.svg){.half}
 
 EX is the commit point. Instructions older than EX cannot fault (misalignment is detected in EX,
 bus errors are not reported), so killing EX and everything younger gives precise exceptions
@@ -251,11 +252,11 @@ Exception priority inside one instruction follows the privileged spec: fetch acc
 illegal instruction, ECALL/EBREAK, misaligned jump target, misaligned load/store. Interrupt
 priority is MEI > MSI > MTI. CSR writes happen in EX in program order, so there is no CSR hazard.
 
-![Pipeline timing: a load-use stall followed by a mispredicted branch.](../../figures/wave_pipeline_hazards.svg){.full}
+![Pipeline timing: a load-use stall followed by a mispredicted branch.](build/fig/wave_pipeline_hazards.svg){.full}
 
 # Branch prediction {#bpred}
 
-![Branch predictor: BHT, BTB and return-address stack, lookup in IF and update from EX or MEM. v2.1 carries the BHT bit to ID for BTB misses.](../../figures/bpred.svg){.full}
+![Branch predictor: BHT, BTB and return-address stack, lookup in IF and update from EX or MEM. ID also uses the BHT bit for branches that miss the BTB.](build/fig/bpred.svg){.full}
 
 ```
 BHT: 256 x 2-bit counters, index pc[9:2]
@@ -266,7 +267,7 @@ predict_taken (IF) = BTB_hit and (unconditional or BHT[pc][1])
 
 ## The 2-bit counter
 
-![2-bit saturating branch-history counter.](../../figures/fsm_bht.svg){.half}
+![2-bit saturating branch-history counter.](build/fig/fsm_bht.svg){.half}
 
 States 00 (strong not-taken) to 11 (strong taken); $c \leftarrow \min(c+1, 3)$ when taken,
 $\max(c-1, 0)$ otherwise; predict taken when $c \ge 2$. For a loop of trip count $n$ a 1-bit
@@ -284,7 +285,7 @@ $$m_{1\text{-bit}} = \frac{2}{n}, \qquad m_{2\text{-bit}} = \frac{1}{n}$$
 * **Sizes were measured, not guessed.** In v2.1, BHT 256 → 1 024 gave 0 % (aliasing is not the
   problem) and BTB 32 → 128 gave +1.0 % CoreMark for about 5.8 k more flops on the ASIC.
 
-## Return-address stack and ID redirect (v2)
+## Return-address stack and ID redirect
 
 A per-instruction mispredict log of v1 showed that the problem was not wrong return targets but
 **BTB misses**: most control transfers never hit the 32-entry direct-mapped BTB, because
@@ -305,7 +306,7 @@ updated at EX commit, so wrong-path instructions cannot corrupt it and no checkp
 logic is needed; IF and ID see it through a 1-deep bypass of the EX instruction. Dhrystone's
 mispredict rate fell from 23.8 % to 6.2 % (RAS alone: 22.2 %).
 
-## BHT direction on a BTB miss (v2.1)
+## BHT direction on a BTB miss
 
 In v2, **58 % of all CoreMark mispredicts were BTB misses**: a conditional branch whose target is
 not in the BTB is fetched as not-taken, and if it is taken EX redirects (3 cycles). But IF reads
@@ -336,7 +337,7 @@ mispredicts both ways.
 
 # Execution units {#units}
 
-![ALU, bit-manipulation unit, split multiplier and divider.](../../figures/alu_mdu.svg){.full}
+![ALU, bit-manipulation unit, split multiplier and divider.](build/fig/alu_mdu.svg){.full}
 
 ## Decoder
 
@@ -398,7 +399,7 @@ One adder serves four operations (saving two 32-bit comparators), and the bit-re
 lets SLL reuse the right shifter instead of a second 32 × 5 barrel shifter.
 `test_alu`: all ops × 11 × 11 corner values plus 20 000 random vectors against `model/rv32.py`.
 
-## Bit-manipulation unit (Zba, Zbb; v2)
+## Bit-manipulation unit (Zba, Zbb)
 
 `sh1add/sh2add/sh3add`, `andn/orn/xnor`, `clz/ctz/cpop`, `min/max[u]`, `sext.b/h`, `zext.h`,
 `rol/ror/rori`, `orc.b`, `rev8`. A separate unit whose result joins only the EX result mux,
@@ -407,9 +408,9 @@ it. MIN/MAX reuse the branch comparator; ROL/ROR share one 64-bit funnel shifter
 the bit-reversed operand; SH\*ADD has its own adder. Measured: CoreMark +2.3 % (instruction count
 −3.6 %), core area +0.9 %. `test_bmu` and the 21 Zba/Zbb riscv-tests check it.
 
-## Split multiplier (v2.1)
+## Split multiplier
 
-![Booth radix-4 and carry-save reduction in EX, the 64-bit final add in MEM, and the separate 32-bit add that forwards MUL's low word.](../../figures/mul_split.svg){.full}
+![Booth radix-4 and carry-save reduction in EX, the 64-bit final add in MEM, and the separate 32-bit add that forwards MUL's low word.](build/fig/mul_split.svg){.full}
 
 **Why.** v2 made multiplies single-cycle by putting a whole 33 × 33 multiplier in EX:
 
@@ -488,7 +489,7 @@ algorithm with no extra logic. Divide by zero: every trial subtraction succeeds,
 $q = \text{0xFFFF\_FFFF}$ and $r = a$, exactly what the spec mandates. $-2^{31} \div -1$:
 $|q| = 2^{31}$, the sign fix leaves `0x8000_0000` and $r = 0$, again the mandated result.
 
-![Divider state machine (multiply is pipelined and has no FSM).](../../figures/fsm_mdu.svg){.half}
+![Divider state machine (multiply is pipelined and has no FSM).](build/fig/fsm_mdu.svg){.half}
 
 The divider is the slowest thing left in the core. Dhrystone, which divides, spends about 7 % of
 its cycles there; radix-4 SRT would roughly halve that. `test_mdu`: all divide ops × corner values
@@ -512,7 +513,7 @@ core clock until an enabled interrupt is pending (next chapter).
 
 # Clock gating and WFI sleep {#cg}
 
-![The 86 integrated clock gates and what each one gates.](../../figures/clock_gating.svg){.full}
+![The 86 integrated clock gates and what each one gates.](build/fig/clock_gating.svg){.full}
 
 **Why.** A flip-flop's clock pin draws energy on every edge, whether or not D differs from Q. With
 Sky130 HD typical-corner Liberty data each `dfxtp_1` costs about 46.1 fJ per cycle at its CLK pin

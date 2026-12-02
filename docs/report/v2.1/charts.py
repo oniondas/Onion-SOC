@@ -119,9 +119,62 @@ def waterfall():
     return '\n'.join(s)
 
 
+def changes():
+    """What each version added or changed: three columns, one per generation."""
+    cols = [
+        ('v1', 'the base design', COL['v1'], [
+            'RV32IM, 5-stage in-order core',
+            'BHT 256 \u00d7 2 b + BTB 32',
+            'multi-cycle multiply, 34-cycle divide',
+            '4 KB I-cache, 4 KB D-cache',
+            'AXI4-Lite interconnect, 2 masters',
+            'UART, GPIO, timer, SPI, INTC',
+            '4-lane MAC accelerator',
+            'boot ROM 4 KB, SRAM 64 KB']),
+        ('v2', 'added features', COL['v2'], [
+            'Zba + Zbb instructions',
+            'return-address stack, ID redirect',
+            'single-cycle multiply in EX',
+            'registered EX redirect',
+            'AXI4 bursts, 4 masters',
+            '86 clock gates, WFI sleep',
+            'I\u00b2C, 4-channel PWM, watchdog',
+            '2-channel DMA, 8 KB scratchpad',
+            'RISC-V debug 0.13.2 over JTAG']),
+        ('v2.1', 'changed, no new features', COL['v2.1'], [
+            'late branches, checked in MEM',
+            'split multiplier: Booth + CSA, add in MEM',
+            'ID redirect on BTB miss + BHT taken',
+            'FPGA: regfile, predictor in LUT-RAM',
+            'debug module: 2 spec fixes',
+            'coverage closure: 98.1 % line']),
+    ]
+    W, H = 928, 330
+    cw, gap, x0, y0 = 272, 42, 14, 14
+    s = [f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>",
+         f"<rect width='{W}' height='{H}' fill='#ffffff'/>"]
+    for i, (ver, sub, col, items) in enumerate(cols):
+        x = x0 + i * (cw + gap)
+        s.append(f"<rect x='{x}' y='{y0}' width='{cw}' height='{H - 2 * y0}' rx='6' fill='#fafbfc' stroke='#c9d0d8' stroke-width='1'/>")
+        s.append(f"<path d='M{x},{y0 + 6} Q{x},{y0} {x + 6},{y0} H{x + cw - 6} Q{x + cw},{y0} {x + cw},{y0 + 6} V{y0 + 44} H{x} Z' fill='{col}'/>")
+        s.append(f"<text x='{x + 14}' y='{y0 + 21}' {FONT} font-size='15' font-weight='700' fill='#ffffff'>{ver}</text>")
+        s.append(f"<text x='{x + 14}' y='{y0 + 37}' {FONT} font-size='10.5' fill='#ffffff'>{esc(sub)}</text>")
+        for j, it in enumerate(items):
+            yy = y0 + 66 + j * 27
+            s.append(f"<circle cx='{x + 17}' cy='{yy - 4}' r='2.6' fill='{col}'/>")
+            s.append(f"<text x='{x + 27}' y='{yy}' {FONT} font-size='10.6' fill='{INK}'>{esc(it)}</text>")
+        if i < 2:
+            ax = x + cw
+            ay = y0 + 22
+            s.append(f"<path d='M{ax},{ay} H{ax + gap - 8}' stroke='#5b6573' stroke-width='1.5'/>")
+            s.append(f"<path d='M{ax + gap - 9},{ay - 5} L{ax + gap},{ay} L{ax + gap - 9},{ay + 5} Z' fill='#5b6573'/>")
+    s.append('</svg>')
+    return '\n'.join(s)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    for name, fn in (('generations.svg', generations), ('coremark_steps.svg', waterfall)):
+    for name, fn in (('generations.svg', generations), ('coremark_steps.svg', waterfall), ('changes.svg', changes)):
         with open(os.path.join(OUT, name), 'w') as f:
             f.write(fn())
         print('wrote', os.path.join(OUT, name))

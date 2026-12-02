@@ -1,6 +1,7 @@
 // Build the OnionSoC v2.1 technical report: docs/report/v2.1/build/OnionSoC_v2.1_Report.pdf
 //
-//   1. charts.py draws the comparison charts (plain SVG) into build/
+//   1. charts.py draws the comparison charts (plain SVG) into build/; figs.py copies the
+//      diagrams from docs/figures into build/fig/ as a v2.1-only view (no version tags)
 //   2. pandoc turns the chapter files into one HTML body (numbered sections, MathML equations)
 //   3. this script adds the cover, the contents and the page style
 //   4. Chromium (Playwright) prints it to A4 PDF
@@ -114,6 +115,10 @@ math { font-size: 1.05em } math[display="block"] { margin: 2mm 0 3mm }
 .toc-list .t2 b { display: inline-block; width: 9mm; font-weight: 400; color: var(--mute) }
 .toc-list a { color: inherit }
 .note { font-size: 8.6pt; color: var(--ink2) }
+h2.newpage { break-before: page; margin-top: 0 }
+.rotfig { position: relative; height: 228mm; margin: 0; break-inside: avoid; overflow: visible }
+.rotfig img { position: absolute; width: 226mm; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg) }
+.rotcap { font-family: Inter, Arial, sans-serif; font-size: 8pt; color: var(--ink2); text-align: left; margin-top: 1mm; break-before: avoid }
 </style></head><body>
 <section class="cover">
   <div class="kicker">TECHNICAL REPORT · VERSION 2.1</div>
@@ -144,6 +149,7 @@ ${html}
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   execFileSync('python3', [path.join(HERE, 'charts.py')], { stdio: 'inherit' });
+  execFileSync('python3', [path.join(HERE, 'figs.py')], { stdio: 'inherit' });
   const htmlPath = path.join(OUT, 'report.html');
   fs.writeFileSync(htmlPath, page(body()));
   const browser = await chromium.launch();

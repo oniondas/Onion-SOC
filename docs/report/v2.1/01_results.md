@@ -1,4 +1,4 @@
-# The v2.1 core on silicon: the layout {#layout}
+# The v2.1 chip: layout and top level {#layout}
 
 <div class="layout-pair">
 <figure><img src="../../figures/layout/core_v21_layout_full.jpg" alt="v2.1 core layout"><figcaption><b>Whole core</b>, 1 007 × 1 018 µm after place-and-route on Sky130 HD, rendered from the final GDS with KLayout (<code>docs/figures/layout/render_layout.py</code>).</figcaption></figure>
@@ -51,6 +51,19 @@ The same numbers for v1 are 87.1 MHz (tt, reg-to-reg, 12.5 ns run) and 46 MHz (s
 **not** show: the worst paths overall, the extraction-corner spread, slew violations and clock
 skew.
 
+## The whole v2.1 chip {#chip .newpage}
+
+<div class="rotfig"><img src="build/fig/soc_top.svg" alt="OnionSoC v2.1 top-level block diagram"></div>
+<p class="rotcap">OnionSoC v2.1, top level (turned to fit the page): the core with its I-cache and D-cache; the AXI4 interconnect with four masters (D-cache, I-cache, DMA, debug system-bus access) and fourteen slaves behind register bridges; interrupt wiring; JTAG debug; reset; chip pins. Only the core is in the layout above.</p>
+
+| Part | v2.1 contents |
+|---|---|
+| Core | RV32IM + Zba/Zbb, 5 stages, BHT + BTB + RAS, late branches, split multiplier, 34-cycle divider, machine-mode CSRs, 86 clock gates, WFI sleep, debug run control |
+| Memory | 4 KB I-cache (critical word first), 4 KB write-back D-cache, 4 KB boot ROM, 64 KB SRAM, 8 KB scratchpad |
+| Interconnect | shared-path AXI4 with bursts, 4 masters, 14 slaves, round-robin arbiter, DECERR default slave |
+| Peripherals | UART, GPIO, timer, SPI, interrupt controller, I²C, 4-channel PWM, windowed watchdog, 2-channel DMA, MAC accelerator |
+| Debug | JTAG TAP and DTM, RISC-V debug module 0.13.2 with system-bus access |
+
 # Three generations compared {#compare}
 
 Every number in this chapter was re-measured on a clean checkout of each generation
@@ -64,6 +77,8 @@ silicon.
 ![Six headline metrics per generation. Same-binary CoreMark isolates the hardware from the compiler. The v2 core was not routed, so it has no Fmax.](build/generations.svg){.chart}
 
 ## What each version is
+
+![What changed, version by version. This is the only figure in the report that shows more than one version; every block diagram in the following chapters shows v2.1 as it is.](build/changes.svg){.chart}
 
 | | v1 | v2 | v2.1 |
 |---|---|---|---|

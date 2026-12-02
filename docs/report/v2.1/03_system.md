@@ -10,7 +10,7 @@ Capacity $C = 4096$ B, line $L = 16$ B, associativity $A = 1$:
 $$N = \frac{C}{L \cdot A} = 256 \text{ lines}, \quad \text{index} = \log_2 N = 8, \quad
 \text{offset} = \log_2 L = 4, \quad \text{tag} = 32 - 8 - 4 = 20 \text{ bits}$$
 
-![Address split: tag addr[31:12], index addr[11:4], word addr[3:2].](../../figures/wave_cache_addr.svg){.half}
+![Address split: tag addr[31:12], index addr[11:4], word addr[3:2].](build/fig/wave_cache_addr.svg){.half}
 
 Data is 4 096 B (one RAMB36 on an FPGA), tags 256 × 20 bits (one RAMB18), valid and dirty bits are
 flops so that reset and FENCE.I can clear them in one cycle.
@@ -36,9 +36,9 @@ outputs. The RAM is read-first: a store hit written at edge $e$ is invisible to 
 the same word at $e$, so the D-cache keeps a one-entry store-bypass register and merges it into
 the next cycle's read data.
 
-![I-cache: tag and data RAMs, hit logic, wrap-burst refill with a fill buffer for early restart.](../../figures/icache.svg){.full}
+![I-cache: tag and data RAMs, hit logic, wrap-burst refill with a fill buffer for early restart.](build/fig/icache.svg){.full}
 
-## I-cache: critical-word-first refill (v2)
+## I-cache: critical-word-first refill
 
 After v2's compiler flags the CoreMark image grew from 14.5 KB to 35.9 KB and the 4 KB I-cache
 missed far more: IF bubbles went from 132 k to 546 k cycles (30 iterations), 5.5 % of all
@@ -53,11 +53,11 @@ Bursts plus critical-word-first cut CoreMark IF bubbles by 64 % (546 468 → 197
 CoreMark/MHz by 3.7 %. FENCE.I clears all valid bits; a refill in flight is not marked valid
 afterwards. A fetch from non-cacheable space raises an instruction access fault.
 
-![I-cache refill state machine.](../../figures/fsm_icache.svg){.half}
+![I-cache refill state machine.](build/fig/fsm_icache.svg){.half}
 
 ## D-cache: write-back, write-allocate
 
-![D-cache: hit logic, store bypass, burst refill and write-back, FENCE.I flush.](../../figures/dcache.svg){.full}
+![D-cache: hit logic, store bypass, burst refill and write-back, FENCE.I flush.](build/fig/dcache.svg){.full}
 
 * A store hit takes one cycle and sets `dirty`.
 * A miss refills with one 4-beat INCR burst; a dirty victim is first written back with one AW,
@@ -70,9 +70,9 @@ afterwards. A fetch from non-cacheable space raises an instruction access fault.
 * FENCE.I writes back every dirty line and invalidates; it is also how firmware makes
   instructions written as data visible to fetch, and how it hands buffers to the DMA.
 
-![D-cache state machine: burst write-back and refill, uncached access, FENCE.I flush.](../../figures/fsm_dcache.svg){.half}
+![D-cache state machine: burst write-back and refill, uncached access, FENCE.I flush.](build/fig/fsm_dcache.svg){.half}
 
-![D-cache clean-miss timing.](../../figures/wave_dcache_miss.svg){.full}
+![D-cache clean-miss timing.](build/fig/wave_dcache_miss.svg){.full}
 
 **Verification.** `test_icache`: a 6 000-fetch stream with loops and far jumps, every word
 checked, every refill one WRAP burst starting at the model's critical word; FENCE.I in the middle
@@ -83,7 +83,7 @@ match after a final flush.
 
 # Interconnect {#bus}
 
-![AXI4 interconnect: 4-master round-robin arbiter, grant lock, address decoder, DECERR default slave and one register bridge per slave.](../../figures/interconnect.svg){.full}
+![AXI4 interconnect: 4-master round-robin arbiter, grant lock, address decoder, DECERR default slave and one register bridge per slave.](build/fig/interconnect.svg){.full}
 
 A **shared-path** AXI4 interconnect: one transaction (single beat or burst) is in flight at a
 time. Four masters (D-cache, I-cache, DMA, debug system bus) and fourteen slaves. Every slave sits
@@ -99,7 +99,7 @@ write). Every master sees an atomic transaction and the slave select cannot chan
 The pointer is the last winner, so with $N$ masters each waits at most $N - 1$ transactions:
 starvation-free.
 
-![Interconnect arbitration: lock to RLAST or B.](../../figures/fsm_xbar.svg){.half}
+![Interconnect arbitration: lock to RLAST or B.](build/fig/fsm_xbar.svg){.half}
 
 ## Why shared-path and not a full crossbar
 
@@ -112,7 +112,7 @@ becomes worth measuring once a second high-bandwidth master exists.
 
 ## The register bridge: one timing contract for every peripheral
 
-![AXI burst to register bridge state machine.](../../figures/fsm_bridge.svg){.half}
+![AXI burst to register bridge state machine.](build/fig/fsm_bridge.svg){.half}
 
 The bridge turns the AXI channels into a one-cycle `req` strobe with `we/addr/wdata/wstrb`, and
 expects read data the cycle after. It supports the AXI4 burst subset the masters use (ARLEN/AWLEN,
@@ -120,7 +120,7 @@ INCR and WRAP, RLAST/WLAST), one beat per cycle; LEN = 0 has exactly the v1 sing
 The AXI handshake rules (VALID must not wait for READY, hold until accepted, back-pressure on R and
 B) exist in exactly one module and are verified once; each peripheral is then a plain register file.
 
-![Bridge timing: request strobe, registered read data, response handshake.](../../figures/wave_axil_bridge.svg){.full}
+![Bridge timing: request strobe, registered read data, response handshake.](build/fig/wave_axil_bridge.svg){.full}
 
 **Verification.** `test_xbar`: two masters issue random single beats and 2/4-beat INCR and 4-beat
 WRAP bursts with random byte strobes and random R/B back-pressure to two SRAM slaves and to
@@ -130,7 +130,7 @@ fairness. At system level every fetch, load and store of every test crosses it.
 
 # Peripherals {#periph}
 
-![UART, GPIO, timer, SPI and interrupt controller.](../../figures/peripherals.svg){.full}
+![UART, GPIO, timer, SPI and interrupt controller.](build/fig/peripherals.svg){.full}
 
 All peripherals are register files behind the bridge, in the single `clk` domain.
 
@@ -161,9 +161,9 @@ a margin of $\pm D/2$. A byte arriving with the RX FIFO full sets a sticky overr
 transmitter is a 10-bit shift register `{1, data, 0}`, LSB first. Weakness: a bad stop bit drops
 the byte without a framing-error flag.
 
-![UART frame timing.](../../figures/wave_uart_frame.svg){.full}
+![UART frame timing.](build/fig/wave_uart_frame.svg){.full}
 
-![UART receiver and transmitter state machines.](../../figures/fsm_uart_rx.svg){.half}
+![UART receiver and transmitter state machines.](build/fig/fsm_uart_rx.svg){.half}
 
 ## GPIO: 32 pins, edge interrupts
 
@@ -192,7 +192,7 @@ CPOL the idle level. **Timing argument for MISO:** MISO passes the 2-flop synchr
 slave changes it on the edge opposite the sampling edge, $H$ clocks before the sample, so
 $H \ge 3$ (CLKDIV ≥ 2) guarantees a settled value. The reset value is 3.
 
-![SPI mode 0 timing.](../../figures/wave_spi_mode0.svg){.full}
+![SPI mode 0 timing.](build/fig/wave_spi_mode0.svg){.full}
 
 ## Interrupt controller
 
@@ -205,9 +205,9 @@ handler clears the cause in the peripheral and the level drops, so no COMPLETE r
 Eight sources since v2 (UART, GPIO, SPI, accelerator, I²C, PWM, watchdog, DMA). Weakness: fixed
 priority and no nesting support; a priority controller is the first v2.2 item.
 
-![I²C master, PWM timer and windowed watchdog (v2).](../../figures/periph_v2.svg){.full}
+![I²C master, PWM timer and windowed watchdog.](build/fig/periph_v2.svg){.full}
 
-## I²C master (v2)
+## I²C master
 
 Open drain: the block only pulls a line low or releases it, and reads back the real wired-AND
 level through a synchroniser. Software issues byte commands (START, WRITE, READ, STOP, NACK), so
@@ -224,7 +224,7 @@ At 100 MHz, PRESCALE 249 gives 99.7 kHz and PRESCALE 61 gives 398.4 kHz. **Arbit
 the master releases SDA to send a 1 and reads 0, another master owns the bus; both lines are
 released and STATUS.AL is set (UM10204 §3.1.8).
 
-![I²C master state machine.](../../figures/fsm_i2c.svg){.half}
+![I²C master state machine.](build/fig/fsm_i2c.svg){.half}
 
 Verification: a command-level golden model, a 24C02-style target and a bit-level bus decoder; the
 cocotb test closes the open-drain loop every clock (DUT ∧ target ∧ a rogue master) and compares
@@ -232,7 +232,7 @@ every decoded bus event, RXDATA and the final target memory; random clock stretc
 loss at START and mid-address. System level: an 8-byte EEPROM write and read-back with a C++ I²C
 target in the Verilator testbench.
 
-## PWM timer, 4 channels (v2)
+## PWM timer, 4 channels
 
 One 16-bit counter. Edge-aligned mode counts $0 \ldots \text{TOP}$: period $\text{TOP}+1$ ticks,
 duty $\text{CMP}/(\text{TOP}+1)$. Center-aligned mode counts $0 \ldots \text{TOP} \ldots 1$: period
@@ -250,7 +250,7 @@ never conduct together. A pulse shorter than the dead time is swallowed. Measure
 every dead-time gap; adding one clock to the model's dead time makes both tests fail at the first
 affected cycle.
 
-## Windowed watchdog (v2)
+## Windowed watchdog
 
 | Cause | Trigger | Catches |
 |---|---|---|
@@ -278,7 +278,7 @@ which all three causes occur.
 
 # DMA and scratchpad {#dma}
 
-![Two-channel DMA, AXI master M2.](../../figures/dma.svg){.full}
+![Two-channel DMA, AXI master M2.](build/fig/dma.svg){.full}
 
 **Why.** v1's accelerator computes a FIR 58× faster than software, but end to end it was only
 7.8× faster: the CPU copied every operand in and every result out, one uncached access at a time.
@@ -304,7 +304,7 @@ each write beat from the read buffer as it leaves gives the same transaction lis
 for **31 % less area** (79 788 → 55 047 µm²). A block of 8 would save 52 % at 16 % more cycles on
 a 512-word copy; 16 stays the default.
 
-![DMA channel state machine.](../../figures/fsm_dma.svg){.half}
+![DMA channel state machine.](build/fig/fsm_dma.svg){.half}
 
 **Coherence is software's job.** The DMA bypasses the write-back D-cache. Before a DMA reads SRAM,
 firmware writes back dirty lines with FENCE.I, and it must not keep cached copies of a DMA
@@ -342,7 +342,7 @@ extension or shifting one element both fail).
 
 # MAC accelerator {#accel}
 
-![Accelerator datapath: banked buffers, rotation, 4 MAC lanes, adder tree, round and saturate.](../../figures/accel.svg){.full}
+![Accelerator datapath: banked buffers, rotation, 4 MAC lanes, adder tree, round and saturate.](build/fig/accel.svg){.full}
 
 ## What it computes
 
@@ -389,7 +389,7 @@ The +2 is pipeline fill. The value is exposed in a CYCLES register and checked a
 every test job. Four lanes match the four-bank structure and use four DSP48s; eight lanes would
 double banks and adder tree for a block that is bus-bound anyway.
 
-![Accelerator job state machine.](../../figures/fsm_accel.svg){.half}
+![Accelerator job state machine.](build/fig/fsm_accel.svg){.half}
 
 **Verification.** 40 random jobs (DOT and FIR, random LEN and T, shifts 0 to 31, ReLU), 20 % with
 extreme ±32767 / −32768 inputs to force saturation, every output bit-exact against the model, plus
@@ -397,7 +397,7 @@ cycle counts, interrupt, W1C status, buffer read-back and the packed view.
 
 # Debug: RISC-V debug 0.13.2 over JTAG {#debug}
 
-![JTAG TAP, debug transport module, debug module and system-bus access.](../../figures/debug.svg){.full}
+![JTAG TAP, debug transport module, debug module and system-bus access.](build/fig/debug.svg){.full}
 
 Stock OpenOCD 0.12 and GDB connect over JTAG and can halt, step, set software breakpoints, read and
 write registers and memory, and reset the target.
@@ -421,7 +421,7 @@ breakpoints are software `ebreak`s and need writable memory (not the boot ROM).
 Standard 16-state IEEE 1149.1 TAP, 5-bit IR, IDCODE `0x10510D1B`, DTMCS and a 41-bit DMI register
 `{addr[6:0], data[31:0], op[1:0]}`. TDO changes on the falling edge of TCK.
 
-![JTAG TAP state machine.](../../figures/fsm_jtag_tap.svg){.half}
+![JTAG TAP state machine.](build/fig/fsm_jtag_tap.svg){.half}
 
 TCK has no relation to `clk`, so the DTM uses a **toggle handshake**: on Update-DR the TCK side
 loads address, data and op, then flips `req_tgl`; the `clk` side double-flops it and starts one DM
@@ -442,7 +442,7 @@ stepping. While halted, ID is held, the D-cache is flushed, and the register por
 register file and the CSR port. `ndmreset` resets the rest of the SoC while the debugger stays
 connected; the watchdog freezes while the core is halted.
 
-## v2.1 fixes
+## Two spec fixes found by the coverage work
 
 New checks on the coverage build found two spec deviations, both invisible to OpenOCD:
 
@@ -485,7 +485,7 @@ reads, `stepi`, `break` + `continue`, memory writes.
   would otherwise fetch stale SRAM. The system test streams the whole demo image through this path
   at 115 200 Bd and runs it.
 
-![Boot ROM flow.](../../figures/fsm_bootrom.svg){.half}
+![Boot ROM flow.](build/fig/fsm_bootrom.svg){.half}
 
 * **Firmware** (`sw/`): own `crt0`, linker script, a minimal `printf` and runtime (no newlib),
   `soc.h` as the single source of the address map for C, the riscv-tests environment, CoreMark and
