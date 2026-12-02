@@ -103,6 +103,9 @@ _start:
     CHECK s6, 0                 # the denied load wrote nothing
     TRAPS 7, 8                  # store ro (7), load no (5), store no (7), load ROM (5), then ECALL
     CHECK s7, 0x11111111        # U store elsewhere in SRAM worked
+    la   t1, ro_word
+    lw   t2, 0(t1)
+    CHECK t2, 0x600DF00D        # the denied store wrote nothing (v2.2: blocked in MEM)
 
     # 5 fetch from a readable but not executable region (entry 3) -> cause 1
     NEXT

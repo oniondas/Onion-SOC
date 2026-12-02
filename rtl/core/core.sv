@@ -127,6 +127,7 @@ module core
     logic        late_b;     //       not the load's (late_a/b: which one IS the load's)
     logic        pred_taken; //       prediction it was fetched with
     logic        tgt_ok;     //       predicted target == pc + imm (checked in EX)
+    logic        pmp_bad;    // v2.2: load/store denied by the PMP (checked in EX, trapped in MEM)
   } ex_mem_t;
 
   typedef struct packed {
@@ -577,9 +578,12 @@ module core
   end
   assign misalign_tgt = act_taken && (act_target[1:0] != 2'b00);
 
-  // v2.2: PMP check of loads/stores, at the effective privilege (MPRV). It
-  // sits beside the misalignment check, so a denied access traps precisely
-  // in EX and never reaches the D-cache.
+  // v2.2: PMP check of loads/stores, at the effective privilege (MPRV).
+  // The comparators sit behind the address adder, so their result is only
+  // registered here (m_q.pmp_bad) and the access fault is raised from MEM,
+  // one cycle later (see mem_trap below). In EX the check would have fed the
+  // trap decision and everything it fans out to: the first Vivado run of M1
+  // lost 18 % of Fmax that way.
   logic pmp_d_ok, pmp_fault, priv_illegal, pmp_csr_wr;
   pmp #(.NREG(8)) u_pmp_d (.cfg(pmp_cfg), .addr_r(pmp_addr), .addr(ls_addr), .priv_m(dpriv_m),
                            .acc({1'b0, e_q.c.is_store, !e_q.c.is_store}), .ok(pmp_d_ok));
@@ -608,9 +612,6 @@ module core
       exc_cause = onion_pkg::EXC_IADDR_MISALIGN; exc_tval = act_target;
     end else if (misalign_ls) begin
       exc_cause = e_q.c.is_store ? onion_pkg::EXC_SADDR_MISALIGN : onion_pkg::EXC_LADDR_MISALIGN;
-      exc_tval  = ls_addr;
-    end else if (pmp_fault) begin
-      exc_cause = e_q.c.is_store ? onion_pkg::EXC_SACCESS : onion_pkg::EXC_LACCESS;
       exc_tval  = ls_addr;
     end else begin
       exc = 1'b0;
@@ -680,11 +681,12 @@ module core
                   (e_q.c.csr_imm ? {27'b0, e_q.c.rs1} : fwd_a)),
     .csr_rdata   (csr_rdata),
     .csr_illegal (csr_illegal),
-    .trap_take   (take_trap),
-    .trap_irq    (!exc),
-    .trap_cause  (exc ? exc_cause : irq_cause),
-    .trap_pc     (e_q.pc),
-    .trap_tval   (exc ? exc_tval : 32'd0),
+    .trap_take   (take_trap || mem_trap),
+    .trap_irq    (!exc && !mem_trap_u),
+    .trap_cause  (mem_trap_u ? (m_q.is_store ? onion_pkg::EXC_SACCESS : onion_pkg::EXC_LACCESS) :
+                  exc ? exc_cause : irq_cause),
+    .trap_pc     (mem_trap_u ? m_q.pc : e_q.pc),
+    .trap_tval   (mem_trap_u ? m_q.addr : exc ? exc_tval : 32'd0),
     .mret_take   (mret_take),
     .tvec_exc    (tvec_exc),
     .tvec_irq    (tvec_irq),
@@ -694,6 +696,7 @@ module core
     .irq_wake    (irq_wake),
     .irq_cause   (irq_cause),
     .instret_inc (ex_advance),
+    .instret_dec (mem_trap),
     .hold        (sleep_q),
     .mtime,
     .dbg_access  (dbg_csr),
@@ -708,7 +711,7 @@ module core
     .trap_shv_o  (trap_shv),
     .mret_vec_o  (mret_vec),
     .mret_base_o (mret_base),
-    .trap_minhv  (exc && e_q.fault && e_q.vec),
+    .trap_minhv  (!mem_trap_u && exc && e_q.fault && e_q.vec),
     .vec_done    (vec_done)
   );
   assign vf_start = (take_trap && !exc && trap_shv) || (mret_take && mret_vec);
@@ -812,6 +815,7 @@ module core
       m_q.late_b       <= e_q.late_b;
       m_q.pred_taken   <= e_q.pred_taken;
       m_q.tgt_ok       <= (br_target == e_q.pred_target);
+      m_q.pmp_bad      <= pmp_fault;
       if (e_q.late) begin
         m_q.result     <= pc_plus4;
         m_q.addr       <= br_target;
@@ -828,7 +832,7 @@ module core
   // The D-cache only consumes addr_next in IDLE; any stall moves it out of IDLE
   // (its FSM then supplies its own RAM address), so no g_stall mux is needed.
   assign dc_addr_next = ls_addr;
-  assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store);
+  assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store) && !m_q.pmp_bad;
   assign dc_we        = m_q.is_store;
   assign dc_be        = m_q.be;
   assign dc_addr      = m_q.addr;
@@ -843,10 +847,21 @@ module core
   // invalidated, so instructions or software breakpoints the debugger wrote
   // to memory are picked up
   assign resume_go       = dbg_halted && dbg_resumereq;
-  assign mem_redirect_u  = (m_q.valid && m_q.is_fencei) || resume_go;
+  // v2.2: PMP access fault, taken in MEM. The load/store never reaches the
+  // D-cache (dc_req is blocked), so a denied store writes nothing and a denied
+  // I/O load has no side effect. Everything younger is flushed like a FENCE.I
+  // redirect, the instruction's write-back is dropped, and the CSRs take the
+  // trap with MEM's pc/address. The instruction did pass EX's commit point,
+  // so minstret takes back the count it got there (csr.sv instret_dec), which
+  // keeps the architectural state identical to a trap in EX (traces still match
+  // the ISS). A debug step that ends on it halts at the handler, as it should.
+  logic mem_trap_u, mem_trap;
+  assign mem_trap_u      = m_q.valid && m_q.pmp_bad;
+  assign mem_trap        = mem_trap_u && !g_stall;
+  assign mem_redirect_u  = (m_q.valid && m_q.is_fencei) || resume_go || mem_trap_u;
   assign mem_redirect    = mem_redirect_u && !g_stall;
-  assign mem_redirect_pc = resume_go ? dpc_q : m_q.pc + 32'd4;
-  assign ic_invalidate   = mem_redirect;
+  assign mem_redirect_pc = resume_go ? dpc_q : mem_trap_u ? tvec_exc : m_q.pc + 32'd4;
+  assign ic_invalidate   = mem_redirect && !mem_trap_u;
 
   // ===========================================================================
   // v2.1: Late branches (resolved in MEM)
@@ -986,7 +1001,7 @@ module core
 
   // MEM → WB
   always_ff @(posedge cclk) begin
-    if (rst || g_stall || !m_q.valid) begin
+    if (rst || g_stall || !m_q.valid || m_q.pmp_bad) begin
       w_q.valid <= 1'b0;
     end else begin
       w_q.valid <= 1'b1;

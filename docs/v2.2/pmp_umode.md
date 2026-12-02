@@ -78,11 +78,21 @@ bound); bits 6:5 read 0; the reserved combination R = 0, W = 1 is stored as W = 
   only consulted when the I-cache has the word, so it stays out of `fetch_ok` and the
   I-cache address path, the historically critical one. Refilling a line the hart may
   not execute is just a harmless read of ROM or SRAM.
-* **Loads and stores, in EX**: `u_pmp_d` checks the address from the ALU at the
-  *effective* privilege (MPRV: an M-mode load/store with MPRV = 1 is checked as MPP).
-  It sits beside the misalignment check, below it in priority as Table 3.7 requires.
-  EX is already the commit point for precise traps, so a denied access never reaches
-  the D-cache and needs no new mechanism.
+* **Loads and stores: checked in EX, trapped in MEM.** `u_pmp_d` checks the address
+  from the ALU at the *effective* privilege (MPRV: an M-mode load/store with MPRV = 1
+  is checked as MPP). The first version raised the fault in EX, beside the
+  misalignment check. The first Vivado run showed what that cost: the comparators
+  sit behind the address adder, and in EX their result fed the trap decision and
+  everything it fans out to (redirect, CSR updates, pipeline flushes). Fmax fell
+  from 63.5 to 55.5 MHz (−18 %). Now EX only registers the result
+  (`m_q.pmp_bad`). In MEM a denied access never raises `dc_req`, so a store writes
+  nothing and an I/O load has no side effect. MEM then takes the trap with its own
+  pc and address and flushes everything younger, the same way a FENCE.I redirect does.
+  The instruction had already passed EX's commit point, so `minstret` takes back the
+  count it got there. The architectural result is identical to a trap in EX: same
+  `mepc`, `mtval` and `mcause`, still below misalignment in priority, and the traces
+  still match the ISS. A denied access costs one more cycle, and only when it
+  happens.
 * **PMP CSR writes refetch.** The spec requires a PMP change to apply to the next
   instruction. Instructions already fetched were checked with the old rules, so a
   write to `0x3A0..0x3BF` redirects fetch to `pc + 4`, like a mispredict: 3 cycles,
@@ -104,10 +114,13 @@ the high half.
 
 * **CPI: none.** Both checks run in parallel with existing logic. CoreMark stays
   3.390/MHz (CPI 1.109) and Dhrystone 0.940, cycle for cycle the same as v2.1.
-* **Area and timing:** measured at the milestone gate (Vivado on the Arty, and the
-  Sky130 synthesis script), in `docs/v2.2/RESULTS.md`. The risk is the EX data
-  check: adder → 8 matches → priority → trap. If it costs more than 3 % of Fmax, the
-  fallback is to move the data check to MEM and use the existing MEM-side replay.
+* **Area and timing (Vivado, Arty A7-35T, perf strategy), first version with the
+  check in EX:** +2,400 LUTs (11,511 → 13,907, +21 %) and +350 FFs over the same
+  tree without PMP. The CSR block grew by 954 LUTs, which includes the comparators
+  Vivado folded into it. Fmax fell from 63.5 to 55.5 MHz. That was far over the 3 % budget,
+  so the fallback planned here was used: the check moved to MEM (above). The trap target was
+  also taken off the EX path in M2 (`docs/v2.2/clic.md`). Final numbers for
+  both are in `docs/v2.2/RESULTS.md`.
 
 ## Verification
 

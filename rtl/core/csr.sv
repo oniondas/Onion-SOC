@@ -92,6 +92,7 @@ module csr
   input  logic        vec_done,      // the vector-table pointer was fetched
   // counters
   input  logic        instret_inc,
+  input  logic        instret_dec,   // v2.2: undo the count of a load/store that faults in MEM (PMP)
   input  logic        hold,          // v2.2: core asleep (WFI); only used by the FPGA build
   input  logic [63:0] mtime
 );
@@ -347,6 +348,8 @@ module csr
       if (instret_inc && !(do_write && (csr_addr == onion_pkg::CSR_MINSTRET ||
                                         csr_addr == onion_pkg::CSR_MINSTRETH)))
         minstret_q <= minstret_q + 64'd1;
+      else if (instret_dec)               // never in the same cycle as instret_inc (EX is flushed)
+        minstret_q <= minstret_q - 64'd1;
       if (priv_set) begin
         priv_m   <= priv_set_m;
       end else if (trap_take) begin
