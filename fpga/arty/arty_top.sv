@@ -4,9 +4,10 @@
 // Board glue only: the SoC (rtl/top/soc_top.sv) is used unchanged.
 //
 //   100 MHz crystal ─► PLLE2_BASE ─► BUFG ─► clk (CLK_MHZ, default 50)
-//       VCO = 100 MHz × 10 = 1000 MHz (inside the 800–1600 MHz -1 range),
-//       clk = 1000 / PLL_DIV.  The PLL is used even at 100 MHz so every
-//       frequency point shares one clock structure.
+//       VCO = 100 MHz × PLL_MULT (default 10 → 1000 MHz; the -1 part allows
+//       800–1600 MHz), clk = VCO / PLL_DIV.  The PLL is used even at 100 MHz so
+//       every frequency point shares one clock structure.  v2.2: PLL_MULT gives
+//       the steps between the 1000/N points, e.g. 8/10 → 80 MHz.
 //
 //   reset: SoC rst_ni = PLL locked AND reset button (C2, active low) AND a
 //       16-bit power-on counter (655 µs at 100 MHz) so the core starts only
@@ -34,7 +35,8 @@
 //   The RGB LEDs are very bright, so the wrapper drives them at 1/16 duty.
 // =============================================================================
 module arty_top #(
-  parameter int PLL_DIV = 20          // clk = 1000 MHz / PLL_DIV  (20 → 50 MHz)
+  parameter int PLL_DIV  = 20,        // clk = 100 MHz × PLL_MULT / PLL_DIV  (10/20 → 50 MHz)
+  parameter int PLL_MULT = 10
 ) (
   input  logic       CLK100MHZ,
   input  logic       ck_rst,          // reset button, active low
@@ -49,7 +51,7 @@ module arty_top #(
   logic clkfb, clk_pll, clk, locked;
   PLLE2_BASE #(
     .CLKIN1_PERIOD (10.0),
-    .CLKFBOUT_MULT (10),
+    .CLKFBOUT_MULT (PLL_MULT),
     .DIVCLK_DIVIDE (1),
     .CLKOUT0_DIVIDE(PLL_DIV)
   ) u_pll (
