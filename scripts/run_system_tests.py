@@ -36,6 +36,15 @@ summary = p.stdout.strip().splitlines()[-1]
 results["riscv-tests"] = summary
 ok_all &= p.returncode == 0
 
+# v2.1: the profiling hooks used for the v2.1 analysis (docs/v2.1/late_branches.md): +mplog lists
+# every mispredict ([mp]) and load-use stall ([lu]); +cglog prints each clock gate's enabled/total
+# cycles ([cg]) at the end. Run on the late-branch test, which has both kinds of events.
+p = run("diag_logs", ["+sram=sw/tests/build/onion-late_branch.hex", "+max_cycles=200000", "+mplog", "+cglog"])
+dl = {k: p.stdout.count(k) for k in ("[mp] ", "[lu] ", "[cg] ")}
+results["profiling logs"] = ("PASS" if p.returncode == 0 and all(dl.values()) else "FAIL") + \
+    f" ({dl['[mp] ']} mispredicts, {dl['[lu] ']} load-use stalls, {dl['[cg] ']} clock gates)"
+ok_all &= results["profiling logs"].startswith("PASS")
+
 p = run("demo", ["+sram=sw/demo/build/demo.hex", "+uart_div=4", "+max_cycles=5000000"])
 results["demo"] = "PASS" if p.returncode == 0 and "DEMO PASSED" in p.stdout else "FAIL"
 ok_all &= results["demo"] == "PASS"

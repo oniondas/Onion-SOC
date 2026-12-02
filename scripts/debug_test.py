@@ -36,7 +36,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "model"))
 from jtag_model import (Jtag, Debugger, IDCODE, IR_BYPASS, DMCONTROL, DMSTATUS,  # noqa: E402
-                        ABSTRACTCS, COMMAND, CSR_DCSR, CSR_DPC, SBCS, SBADDRESS0, SBDATA0)
+                        ABSTRACTCS, COMMAND, CSR_DCSR, CSR_DPC, SBCS, SBADDRESS0, SBDATA0,
+                        DATA0, HARTINFO, HALTSUM0)
 from iss import ISS  # noqa: E402
 
 OBJ = os.environ.get("SIM_OBJ", "obj_dir")
@@ -206,11 +207,31 @@ def scenario(j, d, sym):
     check("sba: misaligned word -> sberror 3", e == 3, f"sberror={e}")
     d.wr(SBCS, 7 << 12)                       # W1C
     check("sba: sberror clears", d.sb_error() == 0)
+    # v2.1: accesses to unmapped addresses (the high address bits travel through the DM's
+    # address register, its auto-increment adder and the AXI address channel): the bus
+    # answers DECERR, which the DM must report as sberror 2 (bad address), then clear.
+    errs = []
+    for a in (0xFFFFFFF8, 0x55555550, 0xAAAAAAA8, 0xE0000000):
+        d.mem_read(a, 2)
+        errs.append(d.sb_error())
+        d.wr(SBCS, 7 << 12)
+        d.mem_write(a, [0x12345678])
+        errs.append(d.sb_error())
+        d.wr(SBCS, 7 << 12)
+    check("sba: unmapped address -> sberror 2, read and write", errs == [2] * 8, f"{errs}")
 
     # ---------------- single step vs ISS
     d.halt()
     regs = [d.gpr(i) for i in range(32)]
     pc = d.reg_read(CSR_DPC)
+    # v2.1: dpc is WARL-aligned (bits 1:0 read 0); every other bit is written 1 and 0
+    back = []
+    for v in (0xFFFFFFFF, 0x55555555, 0xAAAAAAAA, 0):
+        d.reg_write(CSR_DPC, v)
+        back.append(d.reg_read(CSR_DPC))
+    check("dpc: write/read-back of all bits, 1:0 forced 0",
+          back == [0xFFFFFFFC, 0x55555554, 0xAAAAAAA8, 0], " ".join(f"{b:#x}" for b in back))
+    d.reg_write(CSR_DPC, pc)
     # resume until the hart sits at step_loop: plant nothing, just step there
     steps_to_loop = 0
     while pc != sym["step_loop"] and steps_to_loop < 20:
@@ -282,6 +303,37 @@ def scenario(j, d, sym):
     check("cmderr: aarsize 3 -> 2 (not supported)", e == 2, f"{e}")
     d.clear_cmderr()
     check("cmderr: cleared", d.cmderr() == 0)
+    # v2.1: the remaining error and read paths of the DM
+    d.wr(COMMAND, 2 << 20 | 1 << 17 | 0x07C0)             # CSR 0x7C0 does not exist
+    e = d.cmderr()
+    check("cmderr: unknown CSR -> 3 (exception)", e == 3, f"{e}")
+    d.wr(COMMAND, 2 << 20 | 1 << 17 | 0x1008)             # ignored while cmderr != 0
+    check("cmderr: a command is ignored while cmderr is set", d.cmderr() == 3)
+    d.clear_cmderr()
+    dmc, hi = d.rd(DMCONTROL), d.rd(HARTINFO)
+    check("dm: DMCONTROL reads dmactive, HARTINFO reads 0", dmc & 1 == 1 and hi == 0, f"{dmc:#x} {hi:#x}")
+    d.sb_config(size=3)                                   # 64-bit SBA access: not supported
+    d.wr(SBADDRESS0, 0x10000000)
+    e = d.sb_error()
+    check("sba: 64-bit access -> sberror 4 (size)", e == 4, f"sberror={e}")
+    d.wr(SBCS, 7 << 12)
+    d.sb_config(2)
+    # v2.1: single accesses without auto-increment (the address must stay put), the
+    # remaining read-only registers, and an unimplemented DMI address
+    d.wr(SBADDRESS0, buf)                                 # read-on-address, no autoinc
+    r, a = d.rd(SBDATA0), d.rd(SBADDRESS0)
+    d.sb_config(2, readonaddr=False)
+    d.wr(SBDATA0, 0x0BADF00D)                             # single write, no autoinc
+    a2 = d.rd(SBADDRESS0)
+    w = d.mem_read(buf)[0]
+    check("sba: single read/write leave SBADDRESS0 unchanged",
+          (r, a, a2, w) == (0xBEEF3344, buf, buf, 0x0BADF00D), f"{r:#x} {a:#x} {a2:#x} {w:#x}")
+    d.wr(SBCS, 1 << 22 | 2 << 17 | 1 << 20)               # W1C sbbusyerror (already 0)
+    check("sba: sbbusyerror stays clear", not (d.rd(SBCS) >> 22 & 1))
+    hs = d.rd(HALTSUM0)
+    d.wr(0x7F, 0xFFFFFFFF)                                # no register at 0x7F
+    check("dm: HALTSUM0 = 1 while halted, unknown address reads 0",
+          hs == 1 and d.rd(0x7F) == 0 and d.halted(), f"{hs:#x}")
     d.resume()
 
     # ---------------- halt while asleep in WFI (core clock gated)
@@ -317,6 +369,13 @@ def scenario(j, d, sym):
     dpc = d.reg_read(CSR_DPC)
     check("ndmreset: running main loop again", sym["main"] <= dpc < sym["step_loop"] + 0x40, f"dpc={dpc:#x}")
     d.resume()
+
+    # ---------------- v2.1: dmactive = 0 resets the DM; while inactive, DATA0 ignores writes
+    d.wr(DATA0, 0x5A5A5A5A)
+    d.wr(DMCONTROL, 0)
+    d.wr(DATA0, 0x12345678)
+    d.activate()
+    check("dmactive: DM reset (DATA0 = 0, write while inactive ignored)", d.rd(DATA0) == 0, f"{d.rd(DATA0):#x}")
 
 
 if __name__ == "__main__":

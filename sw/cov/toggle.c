@@ -170,6 +170,106 @@ int main(void) {
     for (unsigned i = 0; i < 3; i++) jump_far(cfar[i]);  // I-cache refill of zeros: illegal instr.
     __asm__ volatile("csrw mtvec, %0" :: "r"(mtvec_save));
 
+    // ---- v2.1: v2 peripherals' configuration registers (the v1 test predates them).
+    // Every bit of each writable register sees 0 -> 1 -> 0, and the read path returns it.
+    // WDT: only while disabled and unlocked (CTRL is left 0, so it never starts or locks).
+    reg_sweep(&I2C_PRESCALE, 0); reg_sweep(&I2C_TXDATA, 0);
+    reg_sweep(&PWM_PRESC, 0); reg_sweep(&PWM_TOP, 0); reg_sweep(&PWM_DEADTIME, 0);
+    reg_sweep(&PWM_CHCTRL, 0);
+    for (int i = 0; i < 4; i++) reg_sweep(&PWM_CMP(i), 0);
+    reg_sweep(&WDT_LOAD, 0xFFFF); reg_sweep(&WDT_WINDOW, 0); reg_sweep(&WDT_WARN, 0);
+    for (int c = 0; c < 2; c++) { reg_sweep(&DMA_SRC(c), 0); reg_sweep(&DMA_DST(c), 0); reg_sweep(&DMA_COUNT(c), 0); }
+    check("WDT LOAD read-back", WDT_LOAD == 0xFFFF);
+    // WDT counter: start it at 0xFFFF_FFFF, then restart it at 0x1_0000 and 0xFFFF, stopping it
+    // each time long before it could reach 0 (CTRL.EN = 0, no LOCK: a disabled dog never bites).
+    {
+        static const uint32_t loads[] = { 0xFFFFFFFFu, 0x00010000u, 0x0000FFFFu };
+        for (int i = 0; i < 3; i++) {
+            WDT_LOAD = loads[i]; WDT_CTRL = 1;
+            for (volatile int k = 0; k < 4; k++) { }
+            uint32_t c = WDT_COUNT;
+            WDT_CTRL = 0;
+            check("WDT counts down from LOAD", c < loads[i] && loads[i] - c < 1000u);
+        }
+        WDT_LOAD = 0xFFFF;
+    }
+
+    // ---- v2.1: PWM prescaler counter: count through all 16 bits once (PRESC = 0xFFFF, one
+    // tick after 65 536 clocks), then stop. The functional tests only use small prescalers.
+    PWM_PRESC = 0xFFFF; PWM_TOP = 1; PWM_CTRL = 1;
+    for (uint32_t t0 = read_mcycle(); read_mcycle() - t0 < 70000u; ) { }
+    check("PWM counter ticked with the maximum prescaler", PWM_COUNT != 0 || (PWM_STATUS & 1));
+    PWM_CTRL = 0; PWM_PRESC = 0; PWM_TOP = 0;
+
+    // ---- v2.1: DMA bus-error path. A transfer from and to unmapped addresses gets DECERR:
+    // the channel must stop with STATUS.ERR, and the high source/destination address bits go
+    // out on the DMA's AXI address channels.
+    {
+        static volatile uint32_t buf[4];
+        const uint32_t cfg = DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_START;
+        static const uint32_t bad[2][2] = { { 0xAAAAAAA0u, 0 }, { 0, 0x55555550u } };
+        for (int c = 0; c < 2; c++) {
+            DMA_SRC(c) = bad[c][0] ? bad[c][0] : (uint32_t)buf;
+            DMA_DST(c) = bad[c][1] ? bad[c][1] : (uint32_t)buf;
+            DMA_COUNT(c) = 4;
+            DMA_CTRL(c) = cfg;
+            while (DMA_STATUS(c) & DMA_ST_BUSY) { }
+            check("DMA DECERR sets STATUS.ERR", (DMA_STATUS(c) & DMA_ST_ERR) != 0);
+            DMA_STATUS(c) = 6;    // clear DONE and ERR
+            check("DMA status clears", (DMA_STATUS(c) & (DMA_ST_ERR | DMA_ST_DONE)) == 0);
+        }
+    }
+
+    // ---- v2.1: DMA register writes while a channel is busy must be ignored (the transfer
+    // in flight keeps its configuration), and writes to the unused offsets do nothing.
+    {
+        // buffers in the uncached scratchpad: the D-cache is not coherent with the DMA
+        volatile uint32_t *src = (volatile uint32_t *)(SPM_BASE + 0x1000);
+        volatile uint32_t *dst = (volatile uint32_t *)(SPM_BASE + 0x1100);
+        for (int i = 0; i < 64; i++) { src[i] = 0x5A000000u + i; dst[i] = 0; }
+        DMA_SRC(0) = (uint32_t)src; DMA_DST(0) = (uint32_t)dst; DMA_COUNT(0) = 64;
+        DMA_CTRL(0) = DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_START;
+        DMA_SRC(0) = 0; DMA_DST(0) = 0; DMA_COUNT(0) = 1;   // all ignored while busy
+        DMA_CTRL(0) = 0;
+        check("DMA still busy after writes to its registers", (DMA_STATUS(0) & DMA_ST_BUSY) != 0);
+        while (DMA_STATUS(0) & DMA_ST_BUSY) { }
+        int ok = 1;
+        for (int i = 0; i < 64; i++) if (dst[i] != 0x5A000000u + (uint32_t)i) ok = 0;
+        check("DMA transfer unaffected by writes while busy", ok);
+        DMA_STATUS(0) = 6;
+        DMA_CTRL(0) = DMA_SINC | DMA_DINC;                   // configure without START: stays idle
+        check("DMA CTRL write without START stays idle", (DMA_STATUS(0) & DMA_ST_BUSY) == 0);
+        DMA_CTRL(0) = 0;
+        for (uint32_t o = 0x14; o <= 0x1C; o += 4) REG32(DMA_BASE + o) = ONES;
+        check("DMA unused offsets do nothing", (DMA_STATUS(0) & (DMA_ST_BUSY | DMA_ST_ERR)) == 0);
+    }
+
+    // ---- v2.1: unused register offsets: writes are ignored, reads return 0
+    REG32(TIMER_BASE + 0x1C) = ONES;
+    REG32(GPIO_BASE + 0x1C) = ONES;
+    REG32(PWM_BASE + 0x1C) = ONES;
+    REG32(PWM_BASE + 0x30) = ONES;
+    check("GPIO unaffected by an unused-offset write", GPIO_OUT == 0);
+    check("UART unused offset reads 0", REG32(UART_BASE + 0x1C) == 0);
+
+    // ---- v2.1: accelerator ReLU clamps a negative result to 0 (dot product -3 * 5)
+    ACC_STATUS = ACC_ST_DONE;
+    ACC_XBUF(0) = (uint16_t)5; ACC_WBUF(0) = (uint16_t)-3;
+    ACC_LEN = 1; ACC_TAPS = 1; ACC_SHIFT = 0;
+    ACC_CTRL = ACC_CTRL_START;
+    while (!(ACC_STATUS & ACC_ST_DONE)) { }
+    check("accelerator dot product -3 * 5 = -15", (int32_t)ACC_RESULT == -15);
+    ACC_STATUS = ACC_ST_DONE;
+    ACC_CTRL = ACC_CTRL_START | ACC_CTRL_RELU;
+    while (!(ACC_STATUS & ACC_ST_DONE)) { }
+    check("accelerator ReLU clamps -15 to 0", ACC_RESULT == 0);
+    ACC_STATUS = ACC_ST_DONE;
+    ACC_CTRL = ACC_CTRL_START | ACC_CTRL_FIR | ACC_CTRL_RELU;
+    while (!(ACC_STATUS & ACC_ST_DONE)) { }
+    check("accelerator FIR ReLU clamps -15 to 0", (ACC_YBUF(0) & 0xFFFF) == 0);
+    ACC_STATUS = ACC_ST_DONE;
+    ACC_CTRL = 0;
+
     // ---- accelerator configuration registers
     for (uint32_t a = 0x008; a <= 0x010; a += 4) reg_sweep((volatile uint32_t *)(ACC_BASE + a), 0);
 

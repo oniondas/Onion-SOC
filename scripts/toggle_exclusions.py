@@ -25,6 +25,34 @@ RULES = [
     ("rtl/core/core.sv", r"^(m_q\.pc|w_q\.pc|mem_redirect_pc)$", R(14, 31),
      "PC of an instruction in MEM/WB: only instructions fetched from ROM (0x0000_0xxx) or SRAM "
      "(0x1000_xxxx) get past EX; a fetch anywhere else traps in EX. Upper bits are constant"),
+    # --- v2.1
+    ("rtl/*/*.sv", r"^(m_awlen|m_arlen|s_awlen|s_arlen|len_q|def_len_q)$", R(4, 7),
+     "v2.1: AXI4 burst length bits 7:4: no master issues a burst longer than 16 beats "
+     "(I-cache/D-cache lines are 4 beats, DMA blocks at most 16)"),
+    ("rtl/periph/i2c.sv rtl/periph/pwm.sv", r"^reg_rdata$", R(16, 31),
+     "v2.1: I2C and PWM registers are at most 16 bits wide; read data bits 31:16 are 0"),
+    ("rtl/core/bpred.sv", r"^(ras|ras\[\d\]|ras_top|q)$", R(12, 29),
+     "RAS entries hold (pc + 4)[31:2] of committed calls; like m_q.pc, a committed instruction is in "
+     "ROM (0x0000_0xxx) or SRAM (0x1000_xxxx), so stored bits 12-29 (address bits 14-31) except "
+     "the ROM/SRAM select are constant"),
+    ("rtl/core/core.sv", r"^ras_top$", R(14, 31),
+     "RAS top as a byte address: same reasoning as the RAS entries (bpred.sv rule)"),
+    ("rtl/core/bpred.sv", r"^(l_tag|tag_q|btb_tag\[\d+\])$", R(7, 24),
+     "BTB tag = pc[31:7] of a committed control transfer (ROM or SRAM): tag bits 7-24 = address "
+     "bits 14-31, constant except the ROM/SRAM select"),
+    ("rtl/core/core.sv", r"^dcsr_val$", R(0, 1) | R(3, 5) | R(9, 14) | R(16, 31),
+     "dcsr fields that are constants by the debug spec / this hart: xdebugver = 4, prv = 3 (M only), "
+     "reserved zeros; only ebreakm (15), cause (8:6) and step (2) can change"),
+    ("rtl/core/mul.sv", r"^ones$", {i for i in range(64) if i % 2 or i >= 32},
+     "Booth '+1' vector: bit 2i is 'digit i is negative'; odd bits are 0, and digit 16 = "
+     "(y33, y32, y31) with y33 = y32 = sign is never negative (sign = 1 implies b[31] = 1)"),
+    ("rtl/core/mul.sv", r"^l4\[2\]$", {1, 3, 5, 7, 9, 11, 13, 15, 17},
+     "carry-save vector built from partial products that start at even bits: these odd low bits "
+     "are 0 by construction (same model check as the rule below)"),
+    ("rtl/core/mul.sv", r"^(l4\[3\]|l5\[2\])$", R(0, 20) | {22, 24, 26},
+     "carry-save vectors whose low bits are 0 by construction: a carry vector is shifted left by one "
+     "and the late partial products start at bit 2i (checked over all ops, 100 corner pairs and "
+     "30 000 random pairs with a bit-exact model of the tree)"),
     ("rtl/cache/icache.sv", r"^m_araddr$", R(29, 31),
      "I-cache refills are cacheable addresses only (a[31:29] = 000)"),
     # --- unused master channels
