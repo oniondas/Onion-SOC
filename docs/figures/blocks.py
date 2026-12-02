@@ -954,13 +954,13 @@ def verification_flow():
 @fig
 def fsm_all():
     """Every state machine in the SoC, one box each, with the handshakes that connect them."""
-    d = Diagram(1510, 730, "All state machines and how they interact (v2)",
+    d = Diagram(1510, 730, "All state machines and how they interact (v2.1)",
                 "each box is one FSM (its own figure has the full transition conditions); lines are the handshakes between them")
     d.group(30, 85, 320, 480, "core")
     tr = d.box(45, 115, 290, 70, "trap state (csr.sv)", "RUN ⇄ HANDLER\ntrap: pc ← mtvec · MRET: pc ← mepc",
                mono_sub=True, size=12, sub_size=9.5)
-    pc = d.box(45, 250, 290, 170, "pipeline control (core.sv)", "stall / flush priority:\nD$ miss\n> FENCE.I redirect\n"
-               "> EX redirect\n> divider busy\n> load-use\n> I$ miss", kind="ctl", mono_sub=True, size=12, sub_size=9.5)
+    pc = d.box(45, 245, 290, 190, "pipeline control (core.sv)", "stall / flush priority:\nD$ miss\n> FENCE.I redirect\n"
+               "> EX redirect\n> divider busy\n> late_hold\n> load-use\n> I$ miss", kind="ctl", mono_sub=True, size=12, sub_size=9.5)
     dv = d.box(45, 470, 290, 70, "divider (mdu.sv)", "IDLE → DIV ×32 → DONE", mono_sub=True, size=12, sub_size=9.5)
     ic = d.box(420, 100, 300, 70, "icache", "IDLE → AR (WRAP) → R ×4 → REREAD", mono_sub=True, size=12, sub_size=9.5)
     dc = d.box(420, 225, 300, 105, "dcache", "IDLE → WB_RD → WB_SEND → WB_RESP\n→ FILL_AR → FILL_R → REREAD\n"

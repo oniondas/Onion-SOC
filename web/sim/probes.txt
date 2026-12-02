@@ -4,7 +4,7 @@
 #   group          block in the diagram that shows it (inspector panel)
 #   module         SystemVerilog module that declares the variable (for public_flat_rd)
 #   instance-path  path below soc_top ("-" = soc_top itself)
-#   versions       v1, v2 or both (default)
+#   versions       v1, v2 (every v2.x), v20 (v2.0 only), v21 (v2.1 only) or both (default)
 #
 # web/sim/gen_probes.py turns this list into a Verilator config (public_flat_rd:
 # read access only, no RTL edits) and a C++ table the page reads by name.
@@ -27,6 +27,9 @@ core   halted_q (debug)   core    u_core          halted_q         v2
 core   mem_redirect       core    u_core          mem_redirect
 core   mret_take          core    u_core          mret_take
 core   id_redirect        core    u_core          id_redirect      v2
+core   late branch in MEM core   u_core          m_late_v         v21
+core   late mispredict    core    u_core          mis_m            v21
+core   late_hold          core    u_core          late_hold        v21
 csr    mstatus.MIE        csr     u_core.u_csr    mie_bit
 csr    mstatus.MPIE       csr     u_core.u_csr    mpie_bit
 csr    mie                csr     u_core.u_csr    mie_q

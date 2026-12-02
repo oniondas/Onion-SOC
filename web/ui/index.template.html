@@ -123,6 +123,11 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:10px;
 summary{cursor:pointer;font-weight:600}
 details pre{max-height:420px;overflow:auto;font:12.5px/1.45 "IBM Plex Mono",monospace;color:#d3d8dc}
 .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px;margin:10px 0}
+.lay{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px;max-width:1000px}
+.lay figure{margin:0}
+.lay img{display:block;width:100%;height:auto;border-radius:6px;background:#111}
+.lay figcaption{font-size:13px;color:var(--mute,#666);margin-top:6px;line-height:1.4}
+@media (max-width:640px){.lay{grid-template-columns:1fr}}
 .flow span{background:#1d2024;border:1px solid #353b42;border-radius:6px;padding:5px 9px}
 .flow em{color:var(--mute);font-style:normal}
 
@@ -232,7 +237,8 @@ body.lvopen{overflow:hidden}
   <p class="sub">The real OnionSoC SystemVerilog RTL, compiled with Verilator to WebAssembly and clocked in your browser. The LEDs, console and scope show only what the RTL drives on its pins.</p>
   <div class="ctl">
     <label>Chip <select id="ver">
-      <option value="v2">OnionSoC v2.1 (latest)</option>
+      <option value="v21">OnionSoC v2.1 (latest)</option>
+      <option value="v2">OnionSoC v2</option>
       <option value="v1">OnionSoC v1.0</option>
     </select></label>
     <label>Program <select id="prog"></select></label>
@@ -330,27 +336,25 @@ body.lvopen{overflow:hidden}
   <div>
     <h2>Is the timing real?</h2>
     <p>Yes, within one honest limit. Every number on this page is counted in clock cycles of the RTL and turned into time with the board clock. In a single-clock synchronous design that passes static timing analysis, every flip-flop captures a settled value at every edge, so the laid-out silicon produces exactly the same values on exactly the same cycles as the RTL. Layout decides only how fast the clock may run. That is why the clock menu offers only frequencies the post-route timing supports.</p>
-    <div class="tbl"><table>
-      <thead><tr><th>Board clock</th><th>Period</th><th>Core post-route setup slack</th><th>Valid for</th></tr></thead>
-      <tbody>
-        <tr><td class="n">40 MHz</td><td class="n">25.0 ns</td><td class="n">tt +13.2 ns · ss +3.2 ns · ff +15.7 ns</td><td><span class="pill ok">all three corners</span></td></tr>
-        <tr><td class="n">80 MHz</td><td class="n">12.5 ns</td><td class="n">tt +0.712 ns · ss −9.27 ns</td><td><span class="pill warn">typical silicon, 25 °C, 1.8 V</span></td></tr>
-        <tr><td class="n">100 MHz</td><td class="n">10.0 ns</td><td class="n">tt −1.85 ns</td><td><span class="pill bad">not offered: fails timing</span></td></tr>
-      </tbody>
-    </table></div>
-    <p style="font-size:13.5px">Source: Sky130 OpenLane runs of the core, v2 constraints (Fmax 84.8 MHz tt, about 46 MHz ss). Slacks at 40 MHz are the 12.5 ns run's slacks plus the extra 12.5 ns of period.</p>
+    <div class="tbl"><table id="timing"></table></div>
+    <p style="font-size:13.5px" id="timingSrc"></p>
   </div>
   <div>
     <h2>What is not shown</h2>
     <ul>
       <li>Only the <b>core</b> has been taken to a layout so far. Caches, bus, SRAM, peripherals and the accelerator are verified RTL but are not yet placed and routed, so their timing is from synthesis estimates, not sign-off.</li>
-      <li>The ss-corner run still has 25 small hold violations (−0.28 ns). Hold does not depend on the clock, so a slow-corner chip would need those fixed whatever the frequency.</li>
+      <li id="holdNote"></li>
       <li>Sub-cycle detail (the few ns between a clock edge and a pin changing) is not drawn. No gate-level simulation with real layout delays (SDF) has been run yet; a check of the core's pins against this same RTL is planned but paused.</li>
       <li>The simulation runs slower than silicon (shown live above). Times are chip time, not your wall clock.</li>
     </ul>
   </div>
 </div></section>
 
+
+<section class="band" style="padding-top:0"><div class="wrap doc">
+  <h2 id="layH">The core after place-and-route</h2>
+  <div class="lay" id="lay"></div>
+</div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap doc">
   <h2>How it is built, and how to check it is not faked</h2>
@@ -368,8 +372,8 @@ body.lvopen{overflow:hidden}
       <li>Rebuild it yourself: <code>web/build.sh</code> in the project, then open <code>web/dist/onion-board.html</code>.</li>
     </ul>
   </div>
-  <details><summary>v1.0 and v2.1 compared</summary>
-    <p style="font-size:13.5px">Both chips are built into this page: switch with <b>Chip</b> at the top. Figures from the project's own runs (CoreMark with CRCs checked, Dhrystone strict, Yosys + ABC synthesis on Sky130 HD); the v2 core's post-route runs are still in progress.</p>
+  <details><summary>v1.0, v2 and v2.1 compared</summary>
+    <p style="font-size:13.5px">All three chips are built into this page: switch with <b>Chip</b> at the top. Figures from the project's own runs (CoreMark with CRCs checked, Dhrystone strict, Yosys + ABC synthesis on Sky130 HD, LibreLane / OpenLane 2 layouts of the core); the v2 core's own layout is still pending.</p>
     <div class="tbl"><table class="spec" id="spec"></table></div>
   </details>
   <details><summary id="srcSum">Firmware source</summary><pre id="src"></pre></details>
@@ -402,7 +406,9 @@ body.lvopen{overflow:hidden}
 
 <script>/*@@SIM_v1@@*/</script>
 <script>/*@@SIM_v2@@*/</script>
+<script>/*@@SIM_v21@@*/</script>
 <script>/*@@FW@@*/</script>
+<script>/*@@LAYOUT@@*/</script>
 <script>/*@@FIGS@@*/</script>
 <script>
 {
@@ -439,7 +445,9 @@ const SLV = [
 const VERS = {
   v1: {label:'v1.0', factory: () => OnionSim_v1, progs:['chaser','buttons','fir','shell'], ns:9, nm:2,
        core:'Core · RV32IM · 5-stage', bus:'AXI4-Lite crossbar · 2 masters × 9 slaves'},
-  v2: {label:'v2.1', factory: () => OnionSim_v2, progs:['chaser','buttons','fir','shell','v2board'], ns:14, nm:4,
+  v2: {label:'v2', factory: () => OnionSim_v2, progs:['chaser','buttons','fir','shell','v2board'], ns:14, nm:4,
+       core:'Core · RV32IM + Zba Zbb · 5-stage', bus:'AXI4 crossbar with bursts · 4 masters × 14 slaves'},
+  v21: {label:'v2.1', factory: () => OnionSim_v21, progs:['chaser','buttons','fir','shell','v2board'], ns:14, nm:4,
        core:'Core · RV32IM + Zba Zbb · 5-stage', bus:'AXI4 crossbar with bursts · 4 masters × 14 slaves'}
 };
 const MST = [{g:'dc', n:'D-cache'}, {g:'ic', n:'I-cache'}, {g:'dma', n:'DMA'}, {g:'dbg', n:'Debug'}];
@@ -447,22 +455,24 @@ const IRQN = ['mtip','msip','meip','uart','gpio','spi','acc','i2c','pwm','wdt','
 // activity counter map (web/sim/board.cpp enum)
 const A = {CYC:0,RET:1,IF:2,ID:3,EX:4,MEM:5,WB:6,DSTALL:7,LDUSE:8,MDU:9,MISP:10,TRAP:11,SLEEP:12,ICFETCH:13,ICMISS:14,ICBUSY:15,
   DCACC:16,DCFILL:17,DCWB:18,DCUNC:19,DCBUSY:20,ACCBUSY:21,DMABUSY:22,HALT:23,MAR:24,MR:28,MAW:32,MW:36,SR:40,SW:56,IRQE:72,IRQH:84,N:96};
-const SPEC = [
-  ['ISA', 'RV32IM + Zicsr + Zifencei', 'RV32IM + Zba + Zbb + Zicsr + Zifencei'],
-  ['CoreMark / MHz', '2.711', '3.218'],
-  ['Dhrystone DMIPS / MHz (strict)', '0.855', '0.889'],
-  ['Dhrystone branch mispredicts', '23.8 %', '6.3 % (return-address stack)'],
-  ['Branch prediction', 'BHT 256 × 2 bit, BTB 32', 'adds RAS (4) and ID-stage redirect'],
-  ['Multiply', '2-cycle MDU', 'pipelined across EX/MEM'],
-  ['Bus', 'AXI4-Lite, 2 masters × 9 slaves', 'AXI4 bursts, 4 masters × 14 slaves'],
-  ['I-cache refill', 'single beats', 'wrap burst, critical word first'],
-  ['Peripherals', 'UART, GPIO, timer, SPI, INTC, MAC', 'adds I²C, 4-ch PWM, watchdog, 2-ch DMA, 8 KB scratchpad'],
-  ['Debug', 'none', 'RISC-V debug 0.13.2 over JTAG'],
-  ['Clock gating', 'none', '86 clock gates + WFI sleep'],
-  ['Core area (Sky130 HD, synthesis)', '237,461 µm²', '213,920 µm²'],
-  ['FIR on the accelerator, end to end', '7.8× software', '32.5× software'],
-  ['riscv-tests in ISS lockstep', '49/49 + CSR', '71/71'],
-  ['Core post-route (OpenLane 2)', '84.8 MHz tt, DRC 0, LVS clean', 'runs in progress']];
+const SPEC = [   // v1.0, v2, v2.1: docs/GENERATIONS.md
+  ['ISA', 'RV32IM + Zicsr + Zifencei', 'RV32IM + Zba + Zbb + Zicsr + Zifencei', 'same as v2'],
+  ['CoreMark / MHz', '2.713', '3.218', '3.390'],
+  ['Dhrystone DMIPS / MHz (strict)', '0.855', '0.889', '0.940'],
+  ['Dhrystone branch mispredicts', '23.8 %', '6.3 % (return-address stack)', '2.5 %'],
+  ['Branch prediction', 'BHT 256 × 2 bit, BTB 32', 'adds RAS (4) and ID-stage redirect', 'ID redirect also on BHT-taken branches the BTB missed'],
+  ['Load-fed branches', 'load-use stall', 'load-use stall', 'resolved late, in MEM'],
+  ['Multiply', '2-cycle MDU', 'pipelined across EX/MEM', 'Booth + carry-save in EX, final add in MEM; MUL forwards from MEM'],
+  ['Bus', 'AXI4-Lite, 2 masters × 9 slaves', 'AXI4 bursts, 4 masters × 14 slaves', 'same as v2'],
+  ['I-cache refill', 'single beats', 'wrap burst, critical word first', 'same as v2'],
+  ['Peripherals', 'UART, GPIO, timer, SPI, INTC, MAC', 'adds I²C, 4-ch PWM, watchdog, 2-ch DMA, 8 KB scratchpad', 'same as v2'],
+  ['Debug', 'none', 'RISC-V debug 0.13.2 over JTAG', 'same, 2 spec fixes'],
+  ['Clock gating', 'none', '86 clock gates + WFI sleep', 'same as v2'],
+  ['Core area (Sky130 HD, synthesis)', '236,523 µm²', '213,920 µm²', '212,453 µm²'],
+  ['FIR on the accelerator, end to end', '7.8× software', '32.5× software', '30.2× (same hardware, faster software baseline)'],
+  ['riscv-tests in ISS lockstep', '50/50', '71/71', '72/72'],
+  ['Line coverage', '97.9 %', '90.7 %', '98.1 %'],
+  ['Core post-route (Sky130 HD)', '84.8 MHz tt, 46 MHz ss, DRC 0, LVS clean', 'pending', '89.9 MHz tt, 47.2 MHz ss (register to register), DRC 0, LVS clean']];
 
 const ABOUT = {
   chaser: '<p>A running light moved by the <b>machine-timer interrupt</b>: the handler steps the LED and sets the next <code>mtimecmp</code> deadline, so every step is exactly on time. Each lap is reported on the console with the time measured by the chip\'s own timer.</p><p><b>SW2..SW0</b> step period (1 to 8 ms), <b>SW6</b> bounce, <b>SW7</b> direction. HEX shows the lap count. On the scope, watch <code>irq_mtip</code> pulse once per step.</p>',
@@ -562,7 +572,7 @@ function syncSwitches() { document.querySelectorAll('.sw').forEach(b => { const 
 
 // ------------------------------------------------------------ simulator
 const MODS = {};
-let M = null, ver = 'v2', F = 40e6, prog = 'chaser', running = true, speed = 0, hold = false;
+let M = null, ver = 'v21', F = 40e6, prog = 'chaser', running = true, speed = 0, hold = false;
 let PRB = [];
 const win = new Float64Array(A.N), shown = new Float64Array(A.N); let pinAct = 0, pinShown = 0, frameTx = [], frameTxDrop = 0, lastWin = 0;
 let syms = [];
@@ -688,7 +698,7 @@ function paint(force) {
   const va = M._sim_dac(0) * 3.3 / 4095, vb = M._sim_dac(1) * 3.3 / 4095;
   $('dacA').textContent = va.toFixed(3); $('dacB').textContent = vb.toFixed(3);
   $('mA').style.width = (va / 3.3 * 100) + '%'; $('mB').style.width = (vb / 3.3 * 100) + '%';
-  if (ver === 'v2' && ++v2Tick % 3 === 0) {
+  if (ver !== 'v1' && ++v2Tick % 3 === 0) {
     const dp = M._sim_pwm_duty() >> 2, H = M.HEAPU32, d = [H[dp], H[dp + 1], H[dp + 2]].map(v => v / 100);
     const c = d.map(v => Math.round(Math.min(255, 255 * Math.pow(v / 100, 0.6))));
     $('rgb').style.background = `rgb(${c[0]},${c[1]},${c[2]})`;
@@ -798,7 +808,7 @@ function indexFig(svg) {
     const bx = smallest(cx, cy); if (bx) bx.texts.push(rec);
   }
   for (const b of F.boxes) {
-    const c = b.texts.filter(t => t.s !== 'v2').sort((a, z) => z.size - a.size || z.weight - a.weight)[0];
+    const c = b.texts.filter(t => t.s !== 'v2' && t.s !== 'v2.1').sort((a, z) => z.size - a.size || z.weight - a.weight)[0];
     b.title = c ? norm(c.s) : '';
     b.key = keyOf(b.title);
   }
@@ -947,9 +957,9 @@ function animDots(F, now) {
 // ---------------- core pipeline: the cycle the chip is on now
 const CKEYS = [[/^pc$/, 'pc'], [/^bht|^branch pred/, 'bp'], [/^i-?cache/, 'ic'], [/^id redirect/, 'idr'], [/^decoder|^decode/, 'dec'],
   [/^register file|^regfile/, 'rf'], [/^branch unit|^branch/, 'br'], [/^csr/, 'csr'], [/^alu/, 'alu'], [/^bmu/, 'bmu'], [/^multiplier/, 'mul'],
-  [/^divider/, 'div'], [/^mdu/, 'mdu'], [/^lsu/, 'lsu'], [/^redir_q/, 'rq'], [/^mem redirect/, 'memr'], [/^result select/, 'rsel'],
+  [/^divider/, 'div'], [/^mdu/, 'mdu'], [/^lsu/, 'lsu'], [/^redir_q/, 'rq'], [/^mem redirect/, 'memr'], [/^late-branch check/, 'lb'], [/^result select/, 'rsel'],
   [/^load align/, 'la'], [/^d-?cache/, 'dc'], [/^write-?back/, 'wb'], [/^hazard/, 'haz']];
-const CAUSE = ['', 'D-cache miss', 'FENCE.I redirect', 'EX redirect', 'divider busy', 'load-use', 'I-cache miss'];
+const CAUSE = ['', 'D-cache miss', 'FENCE.I redirect', 'EX redirect', 'divider busy', 'load-use', 'I-cache miss', 'late_hold'];
 function setupCore(F) {
   F.u = {};
   for (const b of F.boxes) { const r = CKEYS.find(([re]) => re.test(b.title)); if (r && !F.u[r[1]]) { F.u[r[1]] = hiBox(F, b); } }
@@ -957,7 +967,7 @@ function setupCore(F) {
   const W = re => F.wires.filter(w => re.test(w.lab)).map(w => hiWire(F, w));
   F.w = {idr: W(/^id redirect/), memr: W(/^mem redirect/), exr: W(/^ex redirect/), fm: W(/^forward from mem/), fw: W(/^forward from wb/),
     rw: W(/^register write/), icm: W(/^i\$ miss/), dcm: W(/^d\$ miss/), pc: W(/^pc$/), instr: W(/^instr$/), ctrl: W(/^ctrl$/),
-    rsv: W(/^rs[12]v$/), rsn: W(/^rs1, rs2/), res: W(/^result$/), aw: W(/^addr, wdata/), rd: W(/^rdata$/), ab: W(/^a, b$/)};
+    wq: W(/^w_q\.data$/), rsv: W(/^rs[12]v$/), rsn: W(/^rs1, rs2/), res: W(/^result$/), aw: W(/^addr, wdata/), rd: W(/^rdata$/), ab: W(/^a, b$/)};
   // forwarding taps into the rs1 mux: unlabelled green wires that start on a forwarding trunk
   F.tap = {fm: [], fw: []};
   for (const w of F.wires) {
@@ -1011,7 +1021,11 @@ function paintCore(F, s, cyc) {
   on(F.u.rq, P('u_core.redir_q'), C_CTL);
   // MEM, WB
   on(F.u.dc, m.v && (isLd(m.ins) || isSt(m.ins)) || dcs, dcs ? C_CTL : C_ON); on(F.u.la, m.v && isLd(m.ins));
-  on(F.u.rsel, m.v && !isLd(m.ins) && !isSt(m.ins)); on(F.u.memr, P('u_core.mem_redirect'), C_CTL);
+  // v2.1: a load-fed branch resolves in MEM (m_late_v); a wrong guess there is the late mispredict (mis_m)
+  const lateV = ver === 'v21' && P('u_core.m_late_v'), lateMis = ver === 'v21' && P('u_core.mis_m');
+  on(F.u.lb, lateV, lateMis ? C_CTL : C_ON);
+  F.w.wq.forEach(v => setWire(v, lateV ? 1 : 0, C_ON, true));
+  on(F.u.rsel, m.v && !isLd(m.ins) && !isSt(m.ins) && !lateV); on(F.u.memr, P('u_core.mem_redirect') || lateMis, C_CTL);
   on(F.u.wb, w.v);
   F.regs.forEach((b, k) => on(b, st[k].v));
   on(F.u.haz, cause, C_CTL);
@@ -1019,13 +1033,15 @@ function paintCore(F, s, cyc) {
   const lit = (ws, x, col = C_ON) => ws.forEach(v => setWire(v, x ? 1 : 0, col, true));
   lit(F.w.pc, true); lit(F.w.instr, icv); lit(F.w.ctrl, d.v); lit(F.w.rsv, d.v); lit(F.w.rsn, d.v); lit(F.w.ab, e.v);
   lit(F.w.res, e.v && eu !== 'lsu'); lit(F.w.aw, e.v && eu === 'lsu'); lit(F.w.rd, m.v && isLd(m.ins));
-  lit(F.w.idr, P('u_core.id_redirect'), C_CTL); lit(F.w.memr, P('u_core.mem_redirect'), C_CTL);
+  lit(F.w.idr, P('u_core.id_redirect'), C_CTL); lit(F.w.memr, P('u_core.mem_redirect') || lateMis, C_CTL);
   lit(F.w.exr, P('u_core.redir_q') || (ver === 'v1' && (P('u_core.mispredict') || P('u_core.take_trap') || P('u_core.mret_take'))), C_CTL);
   lit(F.w.icm, ics, C_CTL); lit(F.w.dcm, dcs, C_CTL); lit(F.stallW, cause, C_CTL);
   lit(F.w.rw, w.v && writesRd(w.ins), C_FWD);
   // forwarding, by core.sv's rule: MEM result unless it is a load or a multiply, else WB
   const rs1 = (e.ins >> 15) & 31, rs2 = (e.ins >> 20) & 31, rdM = (m.ins >> 7) & 31, rdW = (w.ins >> 7) & 31;
-  const mOk = m.v && writesRd(m.ins) && !isLd(m.ins) && !(OPC(m.ins) === 0x33 && (m.ins >>> 25) === 1 && ((m.ins >> 12) & 7) < 4);
+  // (v2.1 forwards MUL from MEM again after the multiplier split; only MULH* wait for WB)
+  const mulM = OPC(m.ins) === 0x33 && (m.ins >>> 25) === 1 && ((m.ins >> 12) & 7) < 4;
+  const mOk = m.v && writesRd(m.ins) && !isLd(m.ins) && !(mulM && (ver !== 'v21' || ((m.ins >> 12) & 7) !== 0));
   const wOk = w.v && writesRd(w.ins);
   const src = r => !e.v || r === 0 ? '' : (mOk && rdM === r) ? 'm' : (wOk && rdW === r) ? 'w' : '';
   const usesRs2 = [0x33, 0x23, 0x63].includes(OPC(e.ins)), a = src(rs1), b = usesRs2 ? src(rs2) : '';
@@ -1042,7 +1058,7 @@ function paintCore(F, s, cyc) {
 const TAPN = ['Test-Logic-Reset', 'Run-Test/Idle', 'Select-DR', 'Capture-DR', 'Shift-DR', 'Exit1-DR', 'Pause-DR', 'Exit2-DR', 'Update-DR', 'Select-IR', 'Capture-IR', 'Shift-IR', 'Exit1-IR', 'Pause-IR', 'Exit2-IR', 'Update-IR'];
 const FSMS = [
   {f: 0, re: /^trap state|^csr/, g: 'core', st: [['RUN'], ['HANDLER']]},
-  {f: 1, re: /^pipeline control|^hazard/, g: 'core', st: [[], ['D$ miss', 'g_stall'], ['FENCE.I redirect', 'FENCE.I'], ['EX redirect'], ['divider busy', 'MDU busy'], ['load-use', 'load‑use'], ['I$ miss']]},
+  {f: 1, re: /^pipeline control|^hazard/, g: 'core', st: [[], ['D$ miss', 'g_stall'], ['FENCE.I redirect', 'FENCE.I'], ['EX redirect'], ['divider busy', 'MDU busy'], ['load-use', 'load‑use'], ['I$ miss'], ['late_hold']]},
   {f: 2, re: /^divider|^mdu/, g: 'core', st: [['IDLE'], ['DIV ×32', 'DIV'], ['DONE']], st1: [['IDLE'], ['MUL'], ['DIV'], ['DONE']]},
   {f: 3, re: /^i-?cache/, g: 'ic', st: [['IDLE'], ['AR (WRAP)', 'AR'], ['R ×4', 'R'], ['REREAD']]},
   {f: 4, re: /^d-?cache/, g: 'dc', st: [['IDLE'], ['WB_RD'], ['WB_SEND', 'SEND'], ['WB_RESP', 'RESP'], ['FILL_AR'], ['FILL_R', 'R'], ['REREAD'], ['UNC_SEND'], ['UNC_R'], ['UNC_B', 'B'], ['FL_RD'], ['FL_CHK']]},
@@ -1074,7 +1090,7 @@ function setupFsm(F) {
     hiBox(F, box);
     const toks = [];
     for (const t of F.texts) {
-      if (!inBox(box, t.x, t.y) || norm(t.s) === box.title || t.s === 'v2' || t.fsm) continue;
+      if (!inBox(box, t.x, t.y) || norm(t.s) === box.title || t.s === 'v2' || t.s === 'v2.1' || t.fsm) continue;
       if (F.combined && d.line && !d.line.test(t.s)) continue;
       t.fsm = 1;
       const parts = t.s.split(SEP);
@@ -1125,7 +1141,7 @@ function paintFsm(F, s, cyc) {
     if (m.own) setBox(m.box, now !== 0 && d.f !== 6 ? 1 : 0, d.f === 1 ? C_CTL : C_ON);
     let cap = '';
     if (d.f === 9 && now) cap = 'serving ' + SLV[z.now[16]].n;
-    else if (d.f === 6) cap = ver === 'v2' ? 'TAP: ' + TAPN[z.now[6] & 15] : '';
+    else if (d.f === 6) cap = ver !== 'v1' ? 'TAP: ' + TAPN[z.now[6] & 15] : '';
     else if (d.f === 1) cap = now ? '' : 'no stall';
     m.cap.textContent = cap;
   }
@@ -1323,7 +1339,7 @@ function renderInspector(force) {
       ['Cycles in window', fmtN(s[A.CYC])], ['Instructions retired (IPC)', `${fmtN(s[A.RET])} (${(s[A.RET] / cyc).toFixed(3)})`],
       ['D-cache stall (g_stall)', pct(s[A.DSTALL], cyc)], ['Load-use hold (ld_use)', pct(s[A.LDUSE], cyc)], ['Divider hold (mdu_stall)', pct(s[A.MDU], cyc)],
       ['Branch mispredicts', `${fmtN(s[A.MISP])} (${perMs(s[A.MISP])} per ms)`], ['Traps taken (incl. interrupts)', `${fmtN(s[A.TRAP])} (${perMs(s[A.TRAP])} per ms)`],
-      ...(ver === 'v2' ? [['Asleep in WFI (sleep_q)', pct(s[A.SLEEP], cyc)]] : [])]);
+      ...(ver !== 'v1' ? [['Asleep in WFI (sleep_q)', pct(s[A.SLEEP], cyc)]] : [])]);
     h += `<div class="isec"><h3>Pipeline, last 14 cycles</h3><div class="scroll">${pipeChart()}</div></div>`;
     const rf = PRB.find(p => p.path === 'u_core.u_rf.mem');
     if (rf) { let r = ''; for (let k = 0; k < 32; k++) r += `<span><b>${R[k]}</b>${hex8(probe(rf.path, k)[0])}</span>`; h += `<div class="isec"><h3>Register file <code style="color:var(--ink3);font-weight:400">u_core.u_rf.mem</code></h3><div class="rf">${r}</div></div>`; }
@@ -1391,7 +1407,7 @@ let cur = null;   // cursor x in css px
 $('tdiv').innerHTML = TDIV.map(t => `<option value="${t}">${fmtDiv(t)}</option>`).join('');
 function lastBefore(T, N, t) { let lo = 0, hi = N - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (T[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
 function drawScope() {
-  const LANES = LANES_ALL.filter(l => !l[4] || l[4] === ver);
+  const LANES = LANES_ALL.filter(l => !l[4] || ver !== 'v1');
   const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1546,7 +1562,32 @@ addEventListener('resize', () => LV.open && applyZoom());
 $('lvPaper').addEventListener('click', e => { const p = pickAt(e); if (p) openInsp(p.g); });
 $('lvPaper').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const G = (LV.list || []).find(G => G.svg.contains(e.target)); if (G) G.svg.style.cursor = pickAt(e) ? 'pointer' : ''; });
 $('lvInspX').addEventListener('click', closeInsp);
-$('spec').innerHTML = `<thead><tr><th></th><th>v1.0</th><th>v2.1</th></tr></thead><tbody>${SPEC.map(([a, b, c]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody>`;
+$('spec').innerHTML = `<thead><tr><th></th><th>v1.0</th><th>v2</th><th>v2.1</th></tr></thead><tbody>${SPEC.map(([a, b, c, d]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join('')}</tbody>`;
+// post-route timing of the core, per chip. v1: OpenLane 2, 12.5 ns run. v2.1: LibreLane, 10 ns run
+// (docs/v2.1/RESULTS.md); its slacks at 25 and 12.5 ns are the measured critical paths subtracted from the period.
+const V1T = {rows: [['40 MHz', '25.0 ns', 'tt +13.2 ns · ss +3.2 ns · ff +15.7 ns', 'ok', 'all three corners'],
+    ['80 MHz', '12.5 ns', 'tt +0.712 ns · ss −9.27 ns', 'warn', 'typical silicon, 25 °C, 1.8 V'],
+    ['100 MHz', '10.0 ns', 'tt −1.85 ns', 'bad', 'not offered: fails timing']],
+  hold: 'The v1 ss-corner run has 25 small hold violations (−0.28 ns). Hold does not depend on the clock, so a slow-corner chip would need those fixed whatever the frequency.'};
+const TIMING = {
+  v1: {...V1T, src: 'Source: Sky130 OpenLane 2 run of the v1 core at 12.5 ns (Fmax 84.8 MHz tt, about 46 MHz ss). Slacks at 40 MHz are that run\'s slacks plus the extra 12.5 ns of period.'},
+  v2: {...V1T, src: 'The v2 core\'s own sign-off layout is still pending, so this table is the v1 core\'s OpenLane 2 run (Fmax 84.8 MHz tt, about 46 MHz ss). A mid-flow v2 snapshot gives 86.2 MHz tt and 46.0 MHz ss, so the same two clocks hold.',
+    hold: 'Hold for the v2 core is not signed off yet (layout pending). The v1 ss-corner run had 25 small hold violations (−0.28 ns).'},
+  v21: {rows: [['40 MHz', '25.0 ns', 'tt +12.7 ns · ss +3.8 ns', 'ok', 'typical and slow corners'],
+      ['80 MHz', '12.5 ns', 'tt +0.25 ns · ss −8.68 ns', 'warn', 'typical silicon, 25 °C, 1.8 V'],
+      ['100 MHz', '10.0 ns', 'tt −2.25 ns', 'bad', 'not offered: fails timing']],
+    src: 'Source: LibreLane 3.0.17 run of the v2.1 core at a 10 ns target, Sky130 HD, DRC 0, LVS clean (Fmax 89.9 MHz tt register to register, 81.6 MHz counting the debug-port paths, 47.2 MHz ss). Slacks at 25 and 12.5 ns are that run\'s critical paths (12.25 ns tt; 21.18 ns ss, register to register) subtracted from the period. Counting register-to-register paths only, tt has +1.38 ns at 80 MHz and −1.12 ns at 100 MHz; no ff-corner figure is quoted.',
+    hold: 'The v2.1 run has 24 (ss) and 2 (tt) hold violations, all on paths from the debug register port, which in a core-only layout has no flop on the far side. Register-to-register hold is clean.'}};
+function renderTiming(v) {
+  const T = TIMING[v];
+  $('timing').innerHTML = '<thead><tr><th>Board clock</th><th>Period</th><th>Core post-route setup slack</th><th>Valid for</th></tr></thead><tbody>' +
+    T.rows.map(([f, p, sl, c, why]) => `<tr><td class="n">${f}</td><td class="n">${p}</td><td class="n">${sl}</td><td><span class="pill ${c}">${why}</span></td></tr>`).join('') + '</tbody>';
+  $('timingSrc').textContent = T.src;
+  $('holdNote').textContent = T.hold;
+  const L = LAYOUT[v === 'v2' ? 'v21' : v];
+  $('layH').textContent = v === 'v2' ? 'The core after place-and-route (v2.1 shown: v2 has no layout of its own yet)' : `The ${VERS[v].label} core after place-and-route`;
+  $('lay').innerHTML = L.map(([src, cap]) => `<figure><img src="${src}" alt="${cap}" loading="lazy" width="800" height="800"><figcaption>${cap}</figcaption></figure>`).join('');
+}
 $('clk').addEventListener('change', e => { F = +e.target.value * 1e6; load(); });
 $('spd').addEventListener('change', e => { speed = +e.target.value; owed = 0; });
 $('s1').addEventListener('click', () => { running = false; $('run').textContent = 'Run'; stepCycles(1); });
@@ -1560,10 +1601,11 @@ async function switchVersion(v) {
   $('prog').value = prog;
   $('title').textContent = `OnionSoC ${V.label} dev board`;
   $('chipName').textContent = 'OnionSoC ' + V.label;
-  $('chipL1').textContent = v === 'v2' ? 'RV32IM Zba Zbb · 5-stage' : 'RV32IM · 5-stage';
-  $('chipL2').textContent = v === 'v2' ? 'MAC · DMA · AXI4 · JTAG' : 'MAC · AXI4-Lite';
-  document.querySelectorAll('.v2part').forEach(e => { e.classList.toggle('off', v !== 'v2'); e.title = v === 'v2' ? '' : 'Not on the v1.0 chip'; });
-  $('spec').querySelectorAll('tbody tr').forEach(tr => { tr.children[1].className = v === 'v1' ? 'on' : ''; tr.children[2].className = v === 'v2' ? 'on' : ''; });
+  $('chipL1').textContent = v !== 'v1' ? 'RV32IM Zba Zbb · 5-stage' : 'RV32IM · 5-stage';
+  $('chipL2').textContent = v !== 'v1' ? 'MAC · DMA · AXI4 · JTAG' : 'MAC · AXI4-Lite';
+  document.querySelectorAll('.v2part').forEach(e => { e.classList.toggle('off', v === 'v1'); e.title = v !== 'v1' ? '' : 'Not on the v1.0 chip'; });
+  $('spec').querySelectorAll('tbody tr').forEach(tr => ['v1', 'v2', 'v21'].forEach((x, k) => { tr.children[k + 1].className = v === x ? 'on' : ''; }));
+  renderTiming(v);
   if (!MODS[v]) {
     $('liveTxt').textContent = `Loading the ${V.label} chip…`;
     MODS[v] = await V.factory()({ print: s => console.log('[rtl]', s), printErr: s => console.warn('[rtl]', s) });

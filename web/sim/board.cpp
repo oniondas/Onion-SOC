@@ -39,6 +39,9 @@
 #ifndef ONION_V2
 #define ONION_V2 0
 #endif
+#ifndef ONION_V21
+#define ONION_V21 0
+#endif
 
 double sc_time_stamp() { return 0; }
 
@@ -185,7 +188,13 @@ inline void track_fsms(uint32_t gst, uint32_t md, uint32_t lu) {
     const uint32_t exr = (P_u_core__mispredict(r) | P_u_core__take_trap(r) | P_u_core__mret_take(r)) & 1;
 #endif
     const uint32_t ics = P_u_icache__state(r);
-    fsm_set(F_PIPE, gst ? 1 : (P_u_core__mem_redirect(r) & 1) ? 2 : exr ? 3 : md ? 4 : lu ? 5 : ics ? 6 : 0);
+#if ONION_V21
+    // v2.1: a branch resolving late in MEM holds the instruction behind it in EX for a cycle
+    const uint32_t lh = P_u_core__late_hold(r) & 1;
+#else
+    const uint32_t lh = 0;
+#endif
+    fsm_set(F_PIPE, gst ? 1 : (P_u_core__mem_redirect(r) & 1) ? 2 : exr ? 3 : md ? 4 : lh ? 7 : lu ? 5 : ics ? 6 : 0);
     fsm_set(F_DIV, P_u_core_u_mdu__state(r));
     fsm_set(F_IC, ics);
     fsm_set(F_DC, P_u_dcache__state(r));
@@ -497,7 +506,7 @@ uint32_t sim_wdt_en() { return 0; }
 #endif
 
 // ---- live block diagram / inspector
-uint32_t sim_version() { return ONION_V2 ? 2 : 1; }
+uint32_t sim_version() { return ONION_V21 ? 21 : ONION_V2 ? 2 : 1; }
 uint32_t *sim_act_ptr() { return act; }
 uint32_t *sim_fsm_ptr() { return fsm_buf; }
 void sim_fsm_clear() { for (int f = 0; f < F_N; f++) fsm_seen[f] = 1u << (fsm_now[f] & 31); }

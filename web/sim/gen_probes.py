@@ -3,8 +3,8 @@
 variables public_flat_rd (read-only, the RTL itself is not edited) and (b) a C++
 header with a table the board model and the page use to read them.
 
-  gen_probes.py vlt <v1|v2> probes.txt out.vlt
-  gen_probes.py hdr <v1|v2> probes.txt Vsoc_top___024root.h out.h
+  gen_probes.py vlt <v1|v2|v21> probes.txt out.vlt
+  gen_probes.py hdr <v1|v2|v21> probes.txt Vsoc_top___024root.h out.h
 
 Widths come from Verilator's own declarations (the /*msb:lsb*/ comments in the
 generated root header), so packed structs such as the pipeline registers are
@@ -22,10 +22,13 @@ def entries(path, ver):
             continue
         # columns are whitespace separated; only the label (2nd column) may contain spaces
         t = ln.split()
-        vers = t.pop() if t[-1] in ("v1", "v2") else "both"
+        vers = t.pop() if t[-1] in ("v1", "v2", "v20", "v21") else "both"
         var, inst, module = t.pop(), t.pop(), t.pop()
         group, label = t[0], " ".join(t[1:])
-        if vers != "both" and vers != ver:
+        # v2 = every v2.x chip, v20 = only v2.0, v21 = only v2.1
+        ok = {"both": True, "v1": ver == "v1", "v2": ver in ("v2", "v21"),
+              "v20": ver == "v2", "v21": ver == "v21"}[vers]
+        if not ok:
             continue
         inst = "" if inst == "-" else inst
         flat = "soc_top__DOT__" + "".join(_seg(p) + "__DOT__" for p in inst.split(".") if p) + var
