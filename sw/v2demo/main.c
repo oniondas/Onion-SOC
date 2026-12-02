@@ -201,9 +201,7 @@ int main(void) {
     for (int i = 0; i < NCOPY; i++) ok &= dst_dma[i] == src_buf[i];
     printf("  elapsed %u cycles (mtime), core clocked %u of them\n", m1 - m0, k1 - k0);
     check("DMA-done interrupt woke the core, copy correct", ok && dma_irqs == 1);
-#ifndef ONION_NO_CG
     check("core clock gated during the transfer", (k1 - k0) * 4 < (m1 - m0));
-#endif
 
     printf("\n-- FIR %d taps x %d samples: accelerator fed by CPU vs. DMA --\n", TAPS, N_X);
     uint32_t lfsr = 0xACE1u;

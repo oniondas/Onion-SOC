@@ -154,7 +154,19 @@ module core
   logic [31:0] dpc_q;
   logic        dbg_take_u, dbg_take, resume_go, id_hold;
 
+  // v2.2: the FPGA build (ONION_NO_CG) has no clock gate to stop the core during WFI,
+  // so there "asleep" is a whole-pipeline stall instead: the same freeze a D-cache miss
+  // already causes (every pipeline, PC, predictor and CSR update is qualified by
+  // !g_stall), and mcycle is held too (csr.sv `hold`). sleep_q is a flop, so this adds
+  // one LUT input to g_stall and no logic level. The only behavioural difference to the
+  // gated clock: the core resumes one cycle after the wake-up interrupt rises (sleep_q
+  // clears on that edge) instead of on it. That cycle exists only on the FPGA and only
+  // on a wake-up; CoreMark and every non-WFI program are cycle-identical.
+`ifdef ONION_NO_CG
+  assign g_stall = dc_stall || sleep_q;
+`else
   assign g_stall = dc_stall;
+`endif
 
   // ===========================================================================
   // v2: WFI sleep and the core clock gate
@@ -562,6 +574,7 @@ module core
     .irq_wake    (irq_wake),
     .irq_cause   (irq_cause),
     .instret_inc (ex_advance),
+    .hold        (sleep_q),
     .mtime
   );
 

@@ -43,6 +43,7 @@ module csr
   output logic [4:0]  irq_cause,
   // counters
   input  logic        instret_inc,
+  input  logic        hold,          // v2.2: core asleep (WFI); only used by the FPGA build
   input  logic [63:0] mtime
 );
   logic        mie_bit, mpie_bit;
@@ -152,7 +153,9 @@ module csr
       mcycle_q   <= 64'd0;
       minstret_q <= 64'd0;
     end else begin
-      mcycle_q <= mcycle_q + 64'd1;
+      // v2.2: on the FPGA build the core clock is never stopped, so the sleep state
+      // stops mcycle explicitly ("the hart executes no cycles while asleep").
+      if (onion_pkg::CG || !hold) mcycle_q <= mcycle_q + 64'd1;
       if (instret_inc) minstret_q <= minstret_q + 64'd1;
       if (trap_take) begin
         mpie_bit <= mie_bit;
