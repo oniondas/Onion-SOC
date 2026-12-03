@@ -19,24 +19,35 @@ A RISC-V system-on-chip designed from scratch in SystemVerilog: a five-stage RV3
 core with branch prediction, caches and clock gating, a self-written AXI4 interconnect, DMA,
 RISC-V JTAG debug, nine peripherals and a fixed-point MAC accelerator, taken from a Python golden
 model through cocotb verification to a routed Sky130 layout of the core, and running on a real
-Artix-7 FPGA board at 62.5 MHz.
+Artix-7 FPGA board at 71.4 MHz. v2.2 adds what a real microcontroller needs: a user mode with
+memory protection (PMP), a priority interrupt controller (CLIC), sleep and stop modes, and packed
+SIMD for int8 / Q15 kernels.
 
 Every RTL line is hand-written. Every block followed the same flow: Python reference model first,
 then RTL, then a cocotb test that checks the RTL against the model.
 
-- **See it on hardware:** [runs on a real Arty A7-35T](#runs-on-real-hardware), 212 CoreMark at
-  62.5 MHz, cycle-for-cycle the same as simulation.
+- **See it on hardware:** [runs on a real Arty A7-35T](#runs-on-real-hardware), 240 CoreMark at
+  71.4 MHz (v2.2), cycle-for-cycle the same as simulation.
 - **Run it in your browser:** the [OnionSoC virtual dev board](https://oniondas.github.io/Onion-SOC/board/)
   runs the actual RTL, compiled with Verilator to WebAssembly.
 - **Run it locally:** `scripts/demo.sh` builds the firmware and the simulator, boots the SoC and
   writes a waveform ([details](#demo)).
 - **Read the design:** [design and verification report](docs/report/REPORT.md), one
-  [document per block](docs/modules/), one document per change for [v2](docs/v2/) and
-  [v2.1](docs/v2.1/).
+  [document per block](docs/modules/), one document per change for [v2](docs/v2/),
+  [v2.1](docs/v2.1/) and [v2.2](docs/v2.2/), and the [v2.2 results](docs/v2.2/RESULTS.md).
 
 ## Runs on real hardware
 
-The unmodified v2.1 SoC runs on a Digilent **Arty A7-35T** (XC7A35T), a public remote board at
+**v2.2 on the board.** The v2.2 SoC, built with Vivado 2026.1, meets timing at **71.4 MHz** and
+runs on the same Arty A7-35T: **240 CoreMark** (3.367 CoreMark/MHz, validated, 11 878 431 cycles
+for 40 iterations, the simulator's exact count), v1 demo 10 of 10, v2 demo 16 of 18 (the two
+I²C EEPROM checks: the board has no EEPROM), and the v2.2 tests all pass on the hardware:
+interrupt controller (latency 12 cycles vectored), sleep and stop (wake-up in 5 to 6 cycles,
+watchdog reset out of stop) and the SIMD benchmark (bit-exact, 3.4× to 6.3× over RV32IM). It uses
+16 837 LUTs (81 %), 5 924 flip-flops, 6 DSP48 and 27 block-RAM tiles. Logs:
+[fpga/vivado/results/v2.2/](fpga/vivado/results/v2.2/board_71mhz/).
+
+The v2.1 runs below came first. The unmodified v2.1 SoC runs on a Digilent **Arty A7-35T** (XC7A35T), a public remote board at
 [fpgas.online](https://ps1.fpgas.online/fpgas/) reached over SSH, programmed over JTAG and talking
 to the host through its USB serial port. Two builds of the same RTL, same board:
 
@@ -66,15 +77,31 @@ Demo programs on the board, both builds identical:
   FPGA build has no clock gating, so `wfi` does not actually sleep yet (allowed by the RISC-V spec,
   software stays correct) and the 2 checks that expect a real wait or a gated clock fail.
 
-![OnionSoC v2.1 top-level block diagram](docs/figures/v2.1/soc_top.svg)
+![OnionSoC v2.2 top-level block diagram](docs/figures/v2.2/soc_top.svg)
 
-<p align="center"><sub>OnionSoC v2.1, top level. The diagrams in <a href="docs/figures/v2.1/">docs/figures/v2.1/</a> show
-the current design only; the ones in <a href="docs/figures/">docs/figures/</a> keep small v2 / v2.1 tags that
-mark when each block changed.</sub></p>
+<p align="center"><sub>OnionSoC v2.2, top level. Blocks new in v2.2 carry a green tag. The v2.2 diagrams, state
+machines and timing diagrams (cut from simulation dumps) are in <a href="docs/figures/v2.2/">docs/figures/v2.2/</a>;
+the v2.1-only view is in <a href="docs/figures/v2.1/">docs/figures/v2.1/</a>.</sub></p>
+
+## v2.2: the "real MCU" release
+
+| Feature | What it is | Measured |
+|---|---|---|
+| U-mode + PMP | M and U privilege, 8-entry PMP (TOR, NA4, NAPOT, lock), privileged spec 1.12 | riscv-tests 159/159 in M and U mode, trace-matched with the ISS |
+| CLIC | 32 interrupts, 8 levels/priorities, hardware vectoring, `mnxti` tail chaining (Smclic draft 0.9) | latency 12 cycles vectored, 10 common entry |
+| PMU | sleep, stop (bus, memories and stop-domain peripherals clocked off), sleep-on-exit, per-block clock enables | wake-up 6 cycles from sleep, 4–5 from stop |
+| Packed SIMD | 37 instructions of the RISC-V P draft 020: lane add/sub/saturate/min/max/shift, int8 and int16 dot products | int8 dot product 3.4× / 6.3×, Q15 FIR 4.0×, int8 FC layer 5.5× over RV32IM |
+
+None of the features costs a cycle on existing code. CoreMark/MHz is 3.367 against v2.1's 3.390:
+the 0.7 % comes from the registered crossbar grant of the FPGA timing work, which also took the
+Vivado clock from 62.5 to 80 MHz before the features were added. With them the FPGA closes at
+71.4 MHz and +4 850 LUTs: the first versions put PMP and misalignment traps behind the EX address
+adder (55.5 MHz) and registering those decisions won most of it back. Details, costs and what is
+left: [docs/v2.2/RESULTS.md](docs/v2.2/RESULTS.md). Technical report: `node docs/report/v2.2/make_pdf.js`.
 
 ## v1, v2 and v2.1 at a glance
 
-v1 is commit `20616f2`, v2 is `3a910b7`, v2.1 is `main`. Every number was re-measured on a
+v1 is commit `20616f2`, v2 is `3a910b7`, v2.1 is the `v2.1` branch (`d321800`). Every number was re-measured on a
 clean checkout of each. The full table, with the evidence type and method for every row, is
 [docs/GENERATIONS.md](docs/GENERATIONS.md); the v2.1 step-by-step numbers are in
 [docs/v2.1/RESULTS.md](docs/v2.1/RESULTS.md).
@@ -127,9 +154,9 @@ the lower placement density lengthen the paths. Counting every path, the worst t
 path of the core is debug port to debug port (81.6 MHz), which exists only when the core is timed
 on its own; inside the SoC those ports end in debug-module flops.
 
-The FPGA board runs are [above](#runs-on-real-hardware): 212 CoreMark at 62.5 MHz with Vivado,
-113 at 33.3 MHz with the open-source flow, the same cycle count as the RTL simulation. It has not
-been made in silicon.
+The v2.1 FPGA board runs are [above](#runs-on-real-hardware): 212 CoreMark at 62.5 MHz with Vivado,
+113 at 33.3 MHz with the open-source flow, the same cycle count as the RTL simulation (v2.2: 240
+at 71.4 MHz). It has not been made in silicon.
 
 The layout at the top of this page is the v2.1 core, routed with LibreLane 3.0.17 at a 10 ns
 target, utilisation 30 %: DRC 0, LVS clean, antenna 0.
@@ -155,8 +182,9 @@ a 256-entry 2-bit BHT and a 32-entry BTB predict in IF, so most taken branches c
 a 4-entry return-address stack plus an ID-stage redirect handle calls, returns and `jal`.
 The multiplier is split across EX (Booth radix-4, carry-save tree) and MEM (final add); a branch
 fed by the load just ahead of it is resolved in MEM instead of stalling. The divider is separate
-(34 cycles). Machine mode
-with precise traps, `wfi` sleep, and a RISC-V debug 0.13.2 run-control and register port.
+(34 cycles). Machine and user mode with an 8-entry PMP and precise traps (PMP and misaligned
+load/store traps are taken in MEM), packed SIMD through the multiplier's MEM-stage adder, `wfi`
+sleep, and a RISC-V debug 0.13.2 run-control and register port.
 86 clock gates replace about 4 300 per-flop enable muxes.
 
 **Memory system.** 4 KB direct-mapped I-cache with critical-word-first burst refill, 4 KB
@@ -165,7 +193,7 @@ only on `addr[31:29]`, so the cache control path is a 3-bit compare.
 
 **Interconnect** (`rtl/bus/`, [interconnect.md](docs/modules/interconnect.md)). A shared-path
 AXI4 interconnect with bursts, an address decoder and a round-robin arbiter for four masters
-(D-cache, I-cache, DMA, debug system bus) and 14 slaves.
+(D-cache, I-cache, DMA, debug system bus) and 16 slaves.
 
 **Peripherals and accelerator** (`rtl/periph/`, `rtl/accel/`).
 
@@ -183,6 +211,8 @@ AXI4 interconnect with bursts, an address decoder and a round-robin arbiter for 
 | `0x2000_7000` | PWM | 4 channels |
 | `0x2000_8000` | Watchdog | windowed |
 | `0x2000_9000` | DMA | 2 channels, AXI4 bursts |
+| `0x2000_A000` | PMU | sleep / stop control, clock enables, sleep and stop counters (v2.2) |
+| `0x2002_0000` | CLIC, 8 KB | per-interrupt pending, enable, attributes, level/priority (v2.2) |
 | `0x2001_0000` | Scratchpad, 8 KB | uncached, shared by CPU, DMA and accelerator |
 
 The full register-level map is in [memory_map.md](docs/spec/memory_map.md) (v1) and the
@@ -194,15 +224,17 @@ per-block v2 documents. Block diagrams, every state machine and timing diagrams 
 Each block has a Python reference model in `model/`. The core's reference is an instruction-set
 simulator (`model/iss.py`).
 
-- **Unit tests:** 22 cocotb suites run each block's RTL against its model
+- **Unit tests:** 26 cocotb suites run each block's RTL against its model
   (`tb/cocotb/`, results in `tb/cocotb/logs/`).
-- **ISA compliance:** 71 riscv-tests (rv32ui, rv32um, Zba, Zbb) plus a directed late-branch test
-  run on the full SoC, on both the ASIC and the FPGA build; every retired instruction (PC, register
+- **ISA compliance:** 159 tests: riscv-tests (rv32ui, rv32um, Zba, Zbb) in M mode and again in U
+  mode, the rv32mi machine-mode suite, and directed tests (late branch, CSRs, PMP, SIMD), run on the full SoC, on both the ASIC and the FPGA build; every retired instruction (PC, register
   write, CSR reads, traps) is compared with the ISS.
 - **System tests:** the demo, UART boot, v2 peripherals with all four DMA/FIR variants,
-  JTAG debug through stock OpenOCD and GDB (45 checks), CoreMark and Dhrystone.
+  JTAG debug through stock OpenOCD and GDB (47 checks), the v2.2 CLIC, PMU and SIMD tests,
+  CoreMark and Dhrystone.
 - **Coverage:** Verilator line and toggle coverage merged over all runs, the JTAG test included:
-  98.1 % line + branch, 90.1 % raw toggle (97.8 % with documented exclusions). What is still not
+  98.1 % line + branch, 90.1 % raw toggle (97.8 % with documented exclusions), measured on v2.1;
+  not yet re-measured for v2.2. What is still not
   covered, and why: [coverage.md](docs/v2.1/coverage.md). Plan and method:
   [verification.md](docs/spec/verification.md).
 
@@ -234,7 +266,7 @@ rtl/core/         CPU core: pipeline, decoder, ALU, bit-manipulation unit, multi
 rtl/cache/        I-cache, D-cache
 rtl/bus/          AXI4 interconnect, AXI to register bridge
 rtl/mem/          boot ROM, SRAM, dual-port RAM
-rtl/periph/       UART, GPIO, timer, SPI, I²C, PWM, watchdog, DMA, interrupt controller
+rtl/periph/       UART, GPIO, timer, SPI, I²C, PWM, watchdog, DMA, interrupt controller, CLIC, PMU
 rtl/accel/        MAC / convolution accelerator
 rtl/debug/        JTAG DTM and RISC-V debug module
 rtl/top/          soc_top; rtl/files.f is the file list
@@ -252,6 +284,7 @@ docs/spec/        architecture, memory map and verification plan
 docs/modules/     one document per block: purpose, maths, trade-offs, timing
 docs/v2/          one document per v2 change, and step-by-step results
 docs/v2.1/        one document per v2.1 change, and step-by-step results
+docs/v2.2/        one document per v2.2 feature, and the results page
 docs/report/      design and verification report, PDF build
 docs/figures/     diagrams, generated from source
 docs/board/       the hosted board (GitHub Pages)
@@ -266,9 +299,10 @@ Requirements: Verilator 5.0 or newer, Python 3 with cocotb 1.9, `riscv64-unknown
 scripts/fetch_third_party.sh            # riscv-tests and CoreMark at pinned commits
 make -C sw/bootrom && make -C sw/tests && make -C sw/demo
 make -C sw/bench/coremark && make -C sw/bench/dhrystone
+make -C sw/clictest && make -C sw/pmutest && make -C sw/simdbench   # v2.2 system tests
 make -C tb/verilator
 
-python3 scripts/run_isa_tests.py        # 72 tests, trace-compared against the ISS
+python3 scripts/run_isa_tests.py        # 159 tests, trace-compared against the ISS
 python3 scripts/run_system_tests.py     # demo, peripherals, JTAG debug, CoreMark, Dhrystone
 (cd tb/cocotb && python3 run_all.py)    # unit tests
 
