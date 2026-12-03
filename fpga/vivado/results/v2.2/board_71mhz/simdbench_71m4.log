@@ -1,0 +1,49 @@
+06:11:01 programming FPGA: onion_arty_div14.bit
+06:11:03   empty
+06:11:03   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+06:11:03   Open file DONE
+06:11:03   Parse file DONE
+06:11:03   load program
+06:11:03   Load SRAM: [===========================                       ] 54.00%
+06:11:03   Load SRAM: [==================================================] 100.00%
+06:11:03   Done
+06:11:03   Shift IR 35
+06:11:03   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+06:11:03 | OSOC
+06:11:03 OSOC banner seen: sending simdbench.bin (5264 bytes, sum 0x0005f3cc)
+06:11:04 boot ROM checksum echo: 0x0005f3cc -> OK
+06:11:04 | 
+06:11:04 | === OnionSoC v2.2 packed-SIMD benchmark ===
+06:11:04 | 
+06:11:04 | -- int8 dot product, 64 elements --
+06:11:04 |     result -3510
+06:11:04 |     RV32IM: 469 cycles, 1.00x
+06:11:04 |     SIMD (PM4ADDA.B): 136 cycles, 3.44x
+06:11:04 |     accelerator, end to end: 1286 cycles, 0.36x
+06:11:04 |   dot64: SIMD 3.44x, accel 0.36x
+06:11:04 |   [PASS] SIMD and accelerator match scalar
+06:11:04 | 
+06:11:04 | -- int8 dot product, 256 elements --
+06:11:04 |     result -334208
+06:11:04 |     RV32IM: 1808 cycles, 1.00x
+06:11:04 |     SIMD (PM4ADDA.B): 286 cycles, 6.32x
+06:11:04 |     accelerator, end to end: 4737 cycles, 0.38x
+06:11:04 |   dot256: SIMD 6.32x, accel 0.38x
+06:11:04 |   [PASS] SIMD and accelerator match scalar
+06:11:04 | 
+06:11:04 | -- Q15 FIR, 16 taps x 256 samples --
+06:11:04 |     RV32IM: 30439 cycles, 1.00x
+06:11:04 |     SIMD (PM2ADDA.H): 7574 cycles, 4.01x
+06:11:04 |     accelerator, end to end: 5881 cycles, 5.17x
+06:11:04 |   fir: SIMD 4.01x, accel 5.17x
+06:11:04 |   [PASS] SIMD FIR bit-exact
+06:11:04 |   [PASS] accelerator FIR bit-exact
+06:11:04 | 
+06:11:04 | -- int8 fully-connected layer 64 -> 16, ReLU, requantised --
+06:11:04 |     RV32IM: 7444 cycles, 1.00x
+06:11:04 |     SIMD (PM4ADDA.B): 1345 cycles, 5.53x
+06:11:04 |   fc: SIMD 5.53x
+06:11:04 |   [PASS] SIMD layer bit-exact (and not all zero)
+06:11:04 | 
+06:11:04 | SIMD BENCH PASSED
+06:13:03 done, 1 load(s)

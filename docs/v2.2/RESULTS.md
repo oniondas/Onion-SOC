@@ -32,6 +32,27 @@ timing baseline the features were built on: the crossbar grant is now registered
 not per beat). Same CoreMark binary on each tree: 3.390 on the commit before it, 3.367
 from it on, and 3.367 at every v2.2 milestone after it.
 
+## On the real board (Arty A7-35T, 71.4 MHz)
+
+The 71.4 MHz bitstream runs on a real Arty A7-35T (the fpgas.online remote board), with
+firmware loaded over UART. Logs: `fpga/vivado/results/v2.2/board_71mhz/`.
+
+| On the board | v2.1 (62.5 MHz) | v2.2-fpga (80.0 MHz) | **v2.2 (71.4 MHz)** |
+|---|---|---|---|
+| CoreMark/MHz, validated run | 3.390 | 3.367 | **3.367** |
+| CoreMark (iterations/s) | 212 | 269 | **240** |
+| v1 demo | 9/10 | 10/10 | **10/10** |
+| v2 peripheral demo | 15/18 | 16/18 | **16/18** |
+| CLIC test | – | – | **pass** (latency 12 vectored / 10 common) |
+| PMU test | – | – | **pass** (wake 6 from sleep, 5 from stop; watchdog reset from stop) |
+| SIMD bench, bit-exact | – | – | **pass** (3.44× / 6.32× / 4.01× / 5.53×) |
+
+The board runs take exactly the cycle counts the Verilator model predicts (CoreMark:
+11 878 431 cycles for 40 iterations on both). The two v2 demo failures are the I2C EEPROM
+page write and read-back: the Arty has no EEPROM on those pins. v2.1's other failures (one in
+each demo, "core clock gated") came from WFI being a no-op in the v2.1 FPGA build, which has
+no clock gates. Commit 332341c made WFI stall the whole pipeline there, so they pass now.
+
 ## FPGA cost (Artix-7 35T, Vivado `perf`)
 
 Commit e09de62 (all of v2.2) against the v2.2-fpga baseline (v2.1 plus the
@@ -80,5 +101,5 @@ stage later. Three of those fixes got back two thirds of the loss (55.5 → 71.4
 * **LUTs.** The SIMD lane multipliers (four 9×9) are in LUTs. Forcing them
   into DSPs (6 used out of 90) would free several hundred LUTs. csr is the other
   big block. Its read mux now covers the 16 PMP CSRs and the CLIC CSRs.
-* **Board run.** The bitstream meets timing at 71.4 MHz but has not run on the
-  Arty yet. The awake/stop LEDs and the XADC power measurement (pmu.md) are M5.
+* **Power on the board.** The awake/stop LEDs and the XADC power measurement
+  (pmu.md) are not done yet.

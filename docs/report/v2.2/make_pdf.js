@@ -132,10 +132,11 @@ figure img.big { max-width: 100%; max-height: 240mm }
     <tr><td>SIMD vs RV32IM</td><td>int8 dot product 3.4× / 6.3×, Q15 FIR 4.0×, int8 FC layer 5.5×</td></tr>
     <tr><td>CoreMark/MHz</td><td>3.367 (v2.1 3.390; −0.7 % from the registered crossbar grant)</td></tr>
     <tr><td>Artix-7 35T, Vivado</td><td>meets 71.4 MHz, 17 123 LUTs (82 %), 5 935 flip-flops, 6 DSP48</td></tr>
+    <tr><td>On the real Arty board</td><td>240 CoreMark at 71.4 MHz; CLIC, PMU and SIMD tests pass</td></tr>
     <tr><td>Verification</td><td>159/159 riscv-tests in M and U mode, trace-matched; exhaustive SIMD and decoder sweeps; full regression on two models</td></tr>
   </tbody></table></div>
   <div class="note">Every number in this report is measured (RTL simulation or Vivado). The timing diagrams are
-  taken from simulation dumps by scripts/waves_v22.py. The v2.2 bitstream meets timing but has not yet run on the board.</div>
+  taken from simulation dumps by scripts/waves_v22.py. Board results are from a real Arty A7-35T (fpgas.online).</div>
   <div class="meta"><span>Shounak · github.com/oniondas/Onion-SOC</span><span>${date}</span></div>
 </section>
 <section class="toc"><h1>Contents</h1>${toc(html)}</section>

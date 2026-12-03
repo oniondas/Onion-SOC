@@ -1,0 +1,33 @@
+21:39:27 programming FPGA: onion_arty_m8d10.bit
+21:39:29   empty
+21:39:29   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+21:39:29   Open file DONE
+21:39:29   Parse file DONE
+21:39:29   load program
+21:39:29   Load SRAM: [===========================                       ] 54.00%
+21:39:29   Load SRAM: [==================================================] 100.00%
+21:39:29   Done
+21:39:29   Shift IR 35
+21:39:29   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+21:39:29 | 
+21:39:29 | OSOC
+21:39:29 OSOC banner seen: sending coremark.bin (34412 bytes, sum 0x002849d7)
+21:39:33 boot ROM checksum echo: 0x002849d7 -> OK
+21:39:33 | 2K performance run parameters for coremark.
+21:39:33 | CoreMark Size    : 666
+21:39:33 | Total ticks      : 11878431
+21:39:33 | Total time (secs): 11
+21:39:33 | Iterations/Sec   : 3
+21:39:33 | Iterations       : 40
+21:39:33 | Compiler version : GCC13.2.0
+21:39:33 | Compiler flags   : -O3 -funroll-all-loops -fschedule-insns -fsched-pressure -march=rv32im_zba_zbb_zicsr
+21:39:33 | Memory location  : STATIC
+21:39:33 | seedcrc          : 0xe9f5
+21:39:33 | [0]crclist       : 0xe714
+21:39:33 | [0]crcmatrix     : 0x1fd7
+21:39:33 | [0]crcstate      : 0x8e3a
+21:39:33 | [0]crcfinal      : 0x65c5
+21:39:33 | Correct operation validated. See README.md for run and reporting rules.
+21:39:33 | ONION: iterations=40 cycles=11878431 instret=10630099
+21:39:33 | ONION: CPI=1.117 CoreMark/MHz=3.367
+21:39:33 done, 1 load(s)
