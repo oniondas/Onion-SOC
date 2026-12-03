@@ -20,7 +20,7 @@ overlapping labels, text spilling out of its block, or anything outside the canv
 `#0072B2` = AXI bus, vermillion `#D55E00` = control / interrupts / reset, green `#009E73` =
 forwarding and write-back. Inter for text, JetBrains Mono for signal names. Bus widths are marked
 with a slash and a number; blocks new in v2 carry a small "v2" tag, blocks new or changed in v2.1 a
-dark "v2.1" tag.
+dark "v2.1" tag, and blocks new or changed in v2.2 a green "v2.2" tag.
 
 All figures in one PDF: `make -C docs/figures pdf` → `docs/figures/build/onion-soc-figures.pdf`
 (`make_pdf.js`, Playwright + Chromium; cover page with contents, then one landscape A4 page per
@@ -78,6 +78,28 @@ GPIO, timer, INTC, PWM and the watchdog have no state machine: they are register
 | [wave_uart_frame.svg](wave_uart_frame.svg) | UART 8N1 frame |
 | [wave_spi_mode0.svg](wave_spi_mode0.svg) | SPI mode 0 byte |
 | [wave_cache_addr.svg](wave_cache_addr.svg) | cache address split (tag / index / word / byte) |
+
+## v2.2 figures (`v2.2/`)
+
+Made by `blocks_v22.py`, `fsms_v22.py` and, for the timing diagrams, `scripts/waves_v22.py`
+(`make v22`). Blocks new or changed in v2.2 carry a green "v2.2" tag. The timing diagrams are
+not drawn by hand: the script runs the Verilator model with VCD tracing, finds the event by a fixed
+rule, and writes the cycles around it; the footer of each gives the test and the cycle numbers.
+
+| Figure | Shows |
+|---|---|
+| [v2.2/soc_top.svg](v2.2/soc_top.svg) | whole SoC: CLIC and PMU, 16 slaves, always-on / stop / per-block clock domains |
+| [v2.2/pmp.svg](v2.2/pmp.svg) | U-mode and PMP: fetch check in IF, load/store check in EX, trap taken in MEM |
+| [v2.2/clic.svg](v2.2/clic.svg) | CLIC: pending logic, registered 32-leaf max tree, level, take, hardware vectoring, `mnxti` |
+| [v2.2/pmu.svg](v2.2/pmu.svg) | PMU: clock gates off one root, the stop flop, strobe masking, sleep-on-exit |
+| [v2.2/simd.svg](v2.2/simd.svg) | packed SIMD: lane ALU, lane products, 3 CSA levels, finished by the MUL adder in MEM |
+| [v2.2/fsm_priv.svg](v2.2/fsm_priv.svg) | privilege mode M / U |
+| [v2.2/fsm_pmu.svg](v2.2/fsm_pmu.svg) | run, sleep, held off, stop |
+| [v2.2/fsm_clic_vec.svg](v2.2/fsm_clic_vec.svg) | CLIC table fetch (`vf_*` in core.sv) |
+| [v2.2/wave_simd_accum.svg](v2.2/wave_simd_accum.svg) | four `PM4ADDA.B` back to back, accumulator from MEM |
+| [v2.2/wave_pmp_trap.svg](v2.2/wave_pmp_trap.svg) | a PMP-denied store trapped in MEM |
+| [v2.2/wave_clic_vec.svg](v2.2/wave_clic_vec.svg) | interrupt pended, taken, table word, handler |
+| [v2.2/wave_pmu_stop.svg](v2.2/wave_pmu_stop.svg) | entering and leaving stop mode, which clocks stop |
 
 ## Simulation and silicon
 

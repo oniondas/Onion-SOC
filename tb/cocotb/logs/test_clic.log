@@ -1,0 +1,26 @@
+Archive ar -rcs Vtop__ALL.a Vtop__ALL.o
+     -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
+     0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
+     0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796250031
+     0.00ns INFO     cocotb.regression                  Found test test_clic.random_arbitration
+     0.00ns INFO     cocotb.regression                  Found test test_clic.pending_rules
+     0.00ns INFO     cocotb.regression                  Found test test_clic.ack_masks_one_cycle
+     0.00ns INFO     cocotb.regression                  running random_arbitration (1/3)
+108050.00ns INFO     cocotb.regression                  random_arbitration passed
+108050.00ns INFO     cocotb.regression                  running pending_rules (2/3)
+123560.00ns INFO     cocotb.regression                  pending_rules passed
+123560.00ns INFO     cocotb.regression                  running ack_masks_one_cycle (3/3)
+123750.00ns INFO     cocotb.regression                  ack_masks_one_cycle passed
+123750.00ns INFO     cocotb.regression                  ***************************************************************************************
+                                                        ** TEST                           STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        ***************************************************************************************
+                                                        ** test_clic.random_arbitration    PASS      108050.00           1.03     105255.54  **
+                                                        ** test_clic.pending_rules         PASS       15510.00           0.18      87903.58  **
+                                                        ** test_clic.ack_masks_one_cycle   PASS         190.00           0.00     107372.94  **
+                                                        ***************************************************************************************
+                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0              123750.00           1.28      96479.48  **
+                                                        ***************************************************************************************
+                                                        
+- :0: Verilog $finish

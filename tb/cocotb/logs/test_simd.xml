@@ -1,0 +1,8 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1796249633" />
+    <testcase name="lanes8_exhaustive" classname="test_simd" file="/home/user/onion-soc/tb/cocotb/test_simd.py" lineno="44" time="8.29025673866272" sim_time_ns="148992.001" ratio_time="17971.940519665197" />
+    <testcase name="dot8_exhaustive" classname="test_simd" file="/home/user/onion-soc/tb/cocotb/test_simd.py" lineno="61" time="3.2074477672576904" sim_time_ns="55344.00100000002" ratio_time="17254.840925225148" />
+    <testcase name="h16_random" classname="test_simd" file="/home/user/onion-soc/tb/cocotb/test_simd.py" lineno="81" time="3.5242040157318115" sim_time_ns="58234.00100000002" ratio_time="16524.015278357132" />
+  </testsuite>
+</testsuites>

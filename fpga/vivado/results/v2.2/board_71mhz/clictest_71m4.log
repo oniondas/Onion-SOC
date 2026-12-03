@@ -1,0 +1,69 @@
+06:09:10 programming FPGA: onion_arty_div14.bit
+06:09:12   empty
+06:09:12   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+06:09:12   Open file DONE
+06:09:12   Parse file DONE
+06:09:12   load program
+06:09:12   Load SRAM: [===========================                       ] 54.00%
+06:09:12   Load SRAM: [==================================================] 100.00%
+06:09:12   Done
+06:09:12   Shift IR 35
+06:09:12   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+06:09:12 | OSOC
+06:09:12 OSOC banner seen: sending clictest.bin (8632 bytes, sum 0x0009707e)
+06:09:13 boot ROM checksum echo: 0x0009707e -> OK
+06:09:13 | 
+06:09:13 | === OnionSoC v2.2 CLIC test ===
+06:09:13 | clicinfo=00612020: 32 interrupts, version 09, 3 ctl bits
+06:09:13 |   [PASS] clicinfo: 32 interrupts, version 0.9, 3 ctl bits
+06:09:13 |   [PASS] mnlbits clamps to 8
+06:09:13 |   [PASS] attr: mode reads 11, reserved bits 0
+06:09:13 |   [PASS] ctl: low 5 bits read 1
+06:09:13 |   [PASS] level-triggered pending ignores writes
+06:09:13 |   [PASS] mtvec mode 11 (CLIC) sticks
+06:09:13 | 
+06:09:13 | -- trap latency (software-pended edge interrupt, mcycle) --
+06:09:13 |   store -> first handler instruction: vectored 12 cycles, common entry 10 cycles
+06:09:13 |   [PASS] vectored latency <= 14 cycles
+06:09:13 |   [PASS] common-entry latency <= 12 cycles
+06:09:13 | 
+06:09:13 | -- nesting: 27 (higher level) preempts 26, 28 (same level) waits --
+06:09:13 |   order: 26 27 126 28
+06:09:13 |   [PASS] order 26, 27, 126, 28
+06:09:13 | 
+06:09:13 | -- tail chaining: three pending, one trap entry --
+06:09:13 |   order: 30 31 29
+06:09:13 |   trap entries: 1
+06:09:13 |   [PASS] order 30 (level), 31, 29 (id breaks the tie)
+06:09:13 |   [PASS] served by one trap entry
+06:09:13 | 
+06:09:13 | -- mintthresh --
+06:09:13 |   [PASS] mintthresh reads back
+06:09:13 |   [PASS] level 0xBF masked by mintthresh 0xBF
+06:09:13 |   [PASS] taken once mintthresh drops to 0xBE
+06:09:13 | 
+06:09:13 | -- mnlbits = 1: priority orders, only level preempts --
+06:09:13 |   [PASS] same level: higher ctl first, despite lower id
+06:09:13 |   order: 26 226 27 126 25
+06:09:13 |   [PASS] order 26, 226, 27, 126, 25
+06:09:13 | 
+06:09:13 | -- machine timer as CLIC interrupt 7 (level, vectored) --
+06:09:13 |   ticks=3
+06:09:13 |   [PASS] 3 timer interrupts, each taken once
+06:09:13 | 
+06:09:13 | -- WFI in CLIC mode, MIE = 0 --
+06:09:13 |   mtime +2006
+06:09:13 |   [PASS] WFI waited for the timer
+06:09:13 |   [PASS] no trap taken (MIE = 0)
+06:09:13 | 
+06:09:13 | -- vector-table fetch from a non-executable region --
+06:09:13 |   exceptions=1 cause=1 minhv=1 mepc=20010060
+06:09:13 |   [PASS] instruction access fault, minhv = 1, mepc = table entry
+06:09:13 |   [PASS] interrupt was acknowledged (pending cleared)
+06:09:13 | 
+06:09:13 | -- MRET with mcause.minhv = 1 --
+06:09:13 |   [PASS] MRET jumped to the handler named by the table entry
+06:09:13 |   [PASS] minhv cleared after the table fetch
+06:09:13 | 
+06:09:13 | CLIC TEST PASSED: 0 failure(s)
+06:09:57 done, 1 load(s)

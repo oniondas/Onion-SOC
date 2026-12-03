@@ -14,6 +14,7 @@ TESTS = [
     ("test_mdu", "mdu", "", ""),
     ("test_mul", "mul", "", ""),
     ("test_bmu", "bmu", "", ""),
+    ("test_simd", "simd", "", ""),
     ("test_regfile", "regfile", "", ""),
     ("test_decoder", "decoder_wrap", "wrappers/decoder_wrap.sv", ""),
     ("test_bpred", "bpred", "", ""),
@@ -30,6 +31,9 @@ TESTS = [
     ("test_dma", "dma", "", ""),
     ("test_jtag_dtm", "jtag_dtm", "", ""),
     ("test_intc", "intc", "", ""),
+    ("test_pmp", "pmp", "", ""),
+    ("test_clic", "clic", "", ""),
+    ("test_pmu", "pmu", "", ""),
     ("test_accel", "mac_accel", "", ""),
     ("test_fifo", "fifo", "", ""),
 ]

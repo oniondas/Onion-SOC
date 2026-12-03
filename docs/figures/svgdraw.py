@@ -51,8 +51,8 @@ WIRE = {
 
 
 # version tags on blocks: v2 in vermillion, v2.1 in the dark blue-grey of the lines,
-# so the two generations stay apart without adding a fourth accent colour.
-TAG = {"v2": VERM, "v2.1": "#3d4f66"}
+# v2.2 in the green accent (the v2.2 figures carry only this tag, so it never meets the others).
+TAG = {"v2": VERM, "v2.1": "#3d4f66", "v2.2": GREEN}
 
 
 def _tag_w(tag):

@@ -75,6 +75,79 @@ module decoder
     end
   end
 
+  // ---- v2.2: packed SIMD, a subset of Base P draft 020 (simd.sv lists it).
+  // RV32 encodings from "Proposed Instruction Encodings for the RISC-V Base P
+  // Extension" (J. Hauser, 2026-03-20). All have instr[31] = 1:
+  //   OP-32     (0111011): [30:27] f, [26:25] w (00 = .H, 10 = .B), func3 =
+  //               000 add/sub family, 110 min/max family, 101 dot products
+  //               (f[0] = 1: accumulate, reads rd)
+  //   OP-IMM-32 (0011011), [27] = 0, [30:28] f, [26:20] w-uimm:
+  //               func3 010, f 000: PSLLI   (0001sss .B, 001ssss .H)
+  //               func3 100, f 000: PSRLI, f 100: PSRAI
+  //               func3 010, f 110, [26:25] = 00, [24:20] = 00100: PSEXT.H.B
+  logic                p_hit, p_mac, p_imm, p_b, p_acc;
+  logic [1:0]          p_su;
+  onion_pkg::simd_op_e p_op;
+  logic [3:0]          pf, pshamt;
+  logic [1:0]          pw;
+  assign pf = instr[30:27];
+  assign pw = instr[26:25];
+  always_comb begin
+    p_hit = 1'b0; p_mac = 1'b0; p_imm = 1'b0; p_acc = 1'b0;
+    p_b   = pw == 2'b10;
+    p_su  = 2'b11;
+    p_op  = onion_pkg::SIMD_ADD;
+    pshamt = 4'd0;
+    if (opcode == onion_pkg::OPC_OP32 && instr[31] && (pw == 2'b00 || pw == 2'b10)) begin
+      unique case (f3)
+        3'b000: begin
+          p_hit = 1'b1;
+          unique case (pf)
+            4'b0000: p_op = onion_pkg::SIMD_ADD;
+            4'b0010: p_op = onion_pkg::SIMD_SADD;
+            4'b0110: p_op = onion_pkg::SIMD_SADDU;
+            4'b1000: p_op = onion_pkg::SIMD_SUB;
+            4'b1010: p_op = onion_pkg::SIMD_SSUB;
+            default: p_hit = 1'b0;
+          endcase
+        end
+        3'b110: begin
+          p_hit = 1'b1;
+          unique case (pf)
+            4'b1100: p_op = onion_pkg::SIMD_MIN;
+            4'b1101: p_op = onion_pkg::SIMD_MINU;
+            4'b1110: p_op = onion_pkg::SIMD_MAX;
+            4'b1111: p_op = onion_pkg::SIMD_MAXU;
+            default: p_hit = 1'b0;
+          endcase
+        end
+        3'b101: begin            // PM4ADD[A][SU|U].B (w = 10), PM2ADD[A][SU|U].H (w = 00)
+          p_mac = 1'b1;
+          p_acc = pf[0];
+          unique case (pf[3:1])
+            3'b000:  begin p_hit = 1'b1; p_su = 2'b11; end
+            3'b010:  begin p_hit = 1'b1; p_su = 2'b00; end
+            3'b110:  begin p_hit = 1'b1; p_su = 2'b10; end
+            default: p_hit = 1'b0;
+          endcase
+        end
+        default: ;
+      endcase
+    end else if (opcode == onion_pkg::OPC_OPIMM32 && instr[31] && !instr[27]) begin
+      p_imm = 1'b1;
+      if (instr[26:23] == 4'b0001)      begin p_b = 1'b1; pshamt = {1'b0, instr[22:20]}; end
+      else if (instr[26:24] == 3'b001)  begin p_b = 1'b0; pshamt = instr[23:20]; end
+      if (f3 == 3'b010 && instr[30:28] == 3'b000 && (instr[26:23] == 4'b0001 || instr[26:24] == 3'b001)) begin
+        p_hit = 1'b1; p_op = onion_pkg::SIMD_SLL;
+      end else if (f3 == 3'b100 && (instr[30:28] == 3'b000 || instr[30:28] == 3'b100) &&
+                   (instr[26:23] == 4'b0001 || instr[26:24] == 3'b001)) begin
+        p_hit = 1'b1; p_op = instr[30] ? onion_pkg::SIMD_SRA : onion_pkg::SIMD_SRL;
+      end else if (f3 == 3'b010 && instr[30:28] == 3'b110 && instr[26:20] == 7'b00_00100) begin
+        p_hit = 1'b1; p_b = 1'b0; p_op = onion_pkg::SIMD_SEXTB;
+      end
+    end
+  end
+
   always_comb begin
     ctrl              = '0;
     ctrl.alu_op       = onion_pkg::ALU_ADD;
@@ -240,6 +313,30 @@ module decoder
       ctrl.wb_sel   = onion_pkg::WB_BMU;
       ctrl.bmu_op   = zb_op;
     end
+    // ---- v2.2: packed SIMD
+    if (p_hit) begin
+      ctrl          = '0;
+      ctrl.alu_op   = onion_pkg::ALU_ADD;
+      ctrl.mdu_op   = onion_pkg::mdu_op_e'(f3);
+      ctrl.csr_op   = onion_pkg::CSR_NONE;
+      ctrl.rd       = instr[11:7];
+      ctrl.rs1      = instr[19:15];
+      ctrl.rs2      = instr[24:20];
+      ctrl.funct3   = f3;
+      ctrl.csr_addr = instr[31:20];
+      ctrl.rf_we    = 1'b1;
+      ctrl.use_rs1  = 1'b1;
+      ctrl.use_rs2  = !p_imm;
+      ctrl.src_a    = onion_pkg::SRCA_RS1;
+      ctrl.src_b    = p_imm ? onion_pkg::SRCB_IMM : onion_pkg::SRCB_RS2;
+      ctrl.imm      = {28'd0, pshamt};
+      ctrl.wb_sel   = onion_pkg::WB_SIMD;
+      ctrl.simd_op  = p_op;
+      ctrl.simd_b   = p_b;
+      ctrl.simd_su  = p_su;
+      ctrl.is_pmac  = p_mac;
+      ctrl.use_rs3  = p_mac && p_acc;
+    end
     // Writes to x0 are discarded; clearing rf_we here simplifies forwarding.
     if (ctrl.rd == 5'd0) ctrl.rf_we = 1'b0;
     // An illegal instruction must have no side effects.
@@ -250,6 +347,7 @@ module decoder
       ctrl.csr_op   = onion_pkg::CSR_NONE;
       ctrl.csr_wr   = 1'b0;
       ctrl.is_mdu   = 1'b0;
+      ctrl.is_pmac  = 1'b0;
     end
   end
 

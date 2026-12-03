@@ -145,7 +145,7 @@ def gdb_demo(sym):
         sim.kill()
     print("\n".join("  gdb: " + l for l in g.splitlines() if l.strip()))
     check("gdb: OpenOCD found the TAP (IDCODE) and examined the hart",
-          "tap/device found: 0x10510d1b" in ocd_out and "misa=0x40001100" in ocd_out)
+          "tap/device found: 0x10510d1b" in ocd_out and "misa=0x40101100" in ocd_out)
     check("gdb: s2/s3 read", "0x12345678" in g and "0xcafef00d" in g)
     check("gdb: software breakpoint at marker hit", "Breakpoint 1, " in g and "in marker ()" in g)
     check("gdb: memory write read back", "= 0x1234abcd" in g)
@@ -164,6 +164,14 @@ def scenario(j, d, sym):
 
     # ---------------- halt
     d.activate()
+    # The simulator runs freely while this script connects, so on a loaded host
+    # the hart can still be in uart_init/printf when the first halt arrives, before
+    # it has loaded s2/s3. Wait (via SBA, without halting) until the program's
+    # loop has written GPIO_OUT, i.e. until the registers under test are set.
+    for _ in range(2000):
+        if d.mem_read(GPIO_OUT)[0] != 0:
+            break
+        j.idle(200)
     st = d.status()
     check("halt: dmstatus version 2 (0.13), authenticated", st & 0xF == 2 and st >> 7 & 1, f"{st:#010x}")
     check("halt: hart running before haltreq", not (st >> 9 & 1) and st >> 11 & 1, f"{st:#010x}")
@@ -263,7 +271,7 @@ def scenario(j, d, sym):
 
     # ---------------- CSRs
     misa = d.reg_read(0x301)
-    check("csr: misa = RV32IM", misa == (1 << 30 | 1 << 8 | 1 << 12), f"{misa:#x}")
+    check("csr: misa = RV32IM + U (v2.2)", misa == (1 << 30 | 1 << 8 | 1 << 12 | 1 << 20), f"{misa:#x}")
     d.reg_write(0x340, 0xDEADBEEF)
     check("csr: mscratch write/read", d.reg_read(0x340) == 0xDEADBEEF)
 
@@ -349,6 +357,23 @@ def scenario(j, d, sym):
     d.halt()
     dpc = d.reg_read(CSR_DPC)
     check("wfi: haltreq wakes the gated core, dpc in the wfi loop", dpc in (code, code + 4), f"dpc={dpc:#x}")
+
+    # ---------------- v2.2: the same in stop mode (PMU CTRL.DEEP: bus and memories stopped too)
+    PMU = 0x2000A000
+    d.mem_write(PMU + 0x10, [0])                          # STOPCYC = 0
+    d.mem_write(PMU, [1])                                 # DEEP
+    d.reg_write(CSR_DPC, code)
+    d.resume()
+    j.idle(2000)
+    s1 = d.mem_read(PMU + 0x10)[0]                        # system-bus access wakes the bus briefly
+    j.idle(2000)
+    s2 = d.mem_read(PMU + 0x10)[0]
+    check("stop: system-bus reads work while stopped, stop resumes after each",
+          s1 > 500 and s2 > s1 + 500 and d.status() >> 11 & 1, f"STOPCYC {s1} -> {s2}")
+    d.halt()
+    dpc = d.reg_read(CSR_DPC)
+    check("stop: haltreq wakes the stopped hart, dpc in the wfi loop", dpc in (code, code + 4), f"dpc={dpc:#x}")
+    d.mem_write(PMU, [0])
     d.reg_write(CSR_DPC, saved_dpc)
     d.resume()
 

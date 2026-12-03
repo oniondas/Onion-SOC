@@ -1,8 +1,8 @@
 <testsuites name="results">
   <testsuite name="all" package="all">
-    <property name="random_seed" value="1796181978" />
-    <testcase name="random_jobs" classname="test_accel" file="/home/user/onion/tb/cocotb/test_accel.py" lineno="33" time="3.764216661453247" sim_time_ns="360330.001" ratio_time="95725.09592497467" />
-    <testcase name="readback_and_regs" classname="test_accel" file="/home/user/onion/tb/cocotb/test_accel.py" lineno="69" time="0.011504173278808594" sim_time_ns="1140.0009999999893" ratio_time="99094.56093641621" />
-    <testcase name="packed_view" classname="test_accel" file="/home/user/onion/tb/cocotb/test_accel.py" lineno="88" time="0.7849972248077393" sim_time_ns="75460.00100000005" ratio_time="96127.72964704638" />
+    <property name="random_seed" value="1796250076" />
+    <testcase name="random_jobs" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="33" time="3.6831717491149902" sim_time_ns="361690.001" ratio_time="98200.68832980937" />
+    <testcase name="readback_and_regs" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="69" time="0.011250019073486328" sim_time_ns="1140.0009999999893" ratio_time="101333.2504196998" />
+    <testcase name="packed_view" classname="test_accel" file="/home/user/onion-soc/tb/cocotb/test_accel.py" lineno="88" time="0.7964701652526855" sim_time_ns="75700.00100000005" ratio_time="95044.36487709958" />
   </testsuite>
 </testsuites>

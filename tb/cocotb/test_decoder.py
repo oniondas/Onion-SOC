@@ -1,7 +1,8 @@
 """Decoder: every opcode/funct3/funct7 combination is classified legal/illegal
 exactly as the ISS (model/iss.py) does; immediates checked on random instrs.
 v2: funct7 values of Zba/Zbb added to the sweep, and every Zb encoding must
-decode to the BMU op the model's decode_zb() names."""
+decode to the BMU op the model's decode_zb() names.
+v2.2: OP-32 / OP-IMM-32 swept exhaustively for the packed-SIMD subset."""
 import random
 import cocotb
 from cocotb.triggers import Timer
@@ -44,6 +45,28 @@ async def legality_sweep(dut):
                     assert BMU_OPS[int(dut.bmu_op.value)] == zb, f"insn {insn:#010x}: bmu op"
                 checked += 1
     dut._log.info("checked %d encodings", checked)
+
+
+@cocotb.test()
+async def p_simd_sweep(dut):
+    """v2.2: every funct3 / funct7 / rs2-field combination of OP-32 and OP-IMM-32
+    (where the P subset lives) is legal exactly when model/psimd.py decodes it."""
+    from psimd import decode_p
+    rng = random.Random(22)
+    n_legal = 0
+    for opc in (0x3B, 0x1B):
+        for f3 in range(8):
+            for f7 in range(128):
+                for rs2 in range(32):
+                    insn = (f7 << 25) | (rs2 << 20) | (rng.getrandbits(5) << 15) | (f3 << 12) | \
+                           (rng.getrandbits(5) << 7) | opc
+                    dut.instr.value = insn
+                    await Timer(1, "ns")
+                    exp = decode_p(insn) is None
+                    assert int(dut.illegal.value) == exp, f"insn {insn:#010x}: rtl illegal={int(dut.illegal.value)}"
+                    assert exp == (not iss_legal(insn)), f"insn {insn:#010x}: ISS disagrees"
+                    n_legal += not exp
+    dut._log.info("%d legal P encodings (of 65536 swept)", n_legal)
 
 
 def imm_ref(insn):

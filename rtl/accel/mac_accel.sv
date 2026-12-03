@@ -20,9 +20,25 @@
 // Pipeline (one 4-element step per clock):
 //   P0 issue  : bank addresses + lane masks
 //   P1 read   : RAM outputs → rotate → 4 products (registered, DSP-mappable)
-//   P2 acc    : acc += p0+p1+p2+p3 ; on last step of an output: round/sat/write
-// Throughput: FIR = LEN·⌈T/4⌉ cycles, DOT = ⌈LEN/4⌉ cycles, + 2 cycles pipeline fill
-// (CYCLES register = steps + 2, checked against model/accel_model.py).
+//   P2 reduce : s = p0+p1+p2+p3                       (v2.2, registered)
+//   P3 acc    : acc += s ; on the last step of an output: fin = acc + s
+//   P4 shift  : sh = fin >>> SHIFT                     (v2.2, registered)
+//   P5 write  : saturate (+ReLU) → Y RAM / RESULT, DONE
+// Throughput: FIR = LEN·⌈T/4⌉ cycles, DOT = ⌈LEN/4⌉ cycles, + 5 cycles pipeline fill
+// (CYCLES register = steps + 5, checked against model/accel_model.py).
+//
+// v2.2 (FPGA timing): v2.1 did acc + p0 + p1 + p2 + p3, the rounding add, the variable
+// shift and the saturation compare in one cycle and wrote the result straight into the
+// Y RAM: 3 cascaded DSP48E1 + 13 CARRY4, 15.7 ns, the worst path of the whole SoC on an
+// Artix-7 (62.5 MHz ceiling). Now each cycle does one of those things:
+//   * the 4-product sum is registered first (P2), so the accumulator loop is one 40-bit
+//     two-input add (acc_q + s), which is the only true recurrence in the datapath;
+//   * the rounding term r = 2^(s−1) is preloaded into the accumulator when an output
+//     starts instead of being added at the end: (Σ + r) is the same number either way,
+//     and it removes a whole 40-bit adder from the output path;
+//   * shift (P4) and saturate/write (P5) get a cycle each.
+// Cost: 3 more cycles of latency per job (not per output: outputs still stream one
+// per step), e.g. a 256-pair dot product takes 69 cycles instead of 66.
 //
 // v2.1 packed bus view (CTRL[4] PACK): the buffers hold one int16 per 32-bit
 // word, so moving N samples costs N bus beats. With PACK = 1, word i of the
@@ -156,10 +172,21 @@ module mac_accel (
   end
 
   // ------------------------------------------------------------ P2: accumulate
-  logic signed [39:0] acc_q, acc_sum, acc_rnd, acc_sh;
-  assign acc_sum = acc_q + 40'(prod_q[0]) + 40'(prod_q[1]) + 40'(prod_q[2]) + 40'(prod_q[3]);
-  assign acc_rnd = acc_sum + ((shift_q != 5'd0) ? (40'sd1 <<< (shift_q - 5'd1)) : 40'sd0);
-  assign acc_sh  = acc_rnd >>> shift_q;
+  // P2: sum of the 4 products. |p| <= 2^30, so |s| <= 2^32: 34 bits signed.
+  logic               p3_v, p3_last;
+  logic [8:0]         p3_n;
+  logic signed [33:0] psum_q;
+  // P3: accumulate. r is preloaded into acc_q at the start of every output.
+  logic signed [39:0] acc_q, acc_sum, rnd;
+  assign rnd     = (shift_q != 5'd0) ? (40'sd1 <<< (shift_q - 5'd1)) : 40'sd0;
+  assign acc_sum = acc_q + 40'(psum_q);
+  logic               p4_v;
+  logic [8:0]         p4_n;
+  logic signed [39:0] fin_q;
+  // P4: arithmetic shift
+  logic               p5_v;
+  logic [8:0]         p5_n;
+  logic signed [39:0] acc_sh;
 
   logic signed [15:0] sat16;
   logic signed [31:0] sat32;
@@ -174,8 +201,8 @@ module mac_accel (
     if (relu_q && sat32 < 0) sat32 = 32'sd0;
   end
 
-  assign y_we    = p2_v && p2_last && mode_q;
-  assign y_waddr = p2_n[7:0];
+  assign y_we    = p5_v && mode_q;
+  assign y_waddr = p5_n[7:0];
   assign y_wdata = sat16;
 
   // ------------------------------------------------------------ control
@@ -189,7 +216,7 @@ module mac_accel (
       len_q <= 9'd1; taps_q <= 9'd1; shift_q <= 5'd0;
       result_q <= 32'd0; cycles_q <= 32'd0;
       issuing <= 1'b0; n_q <= '0; k_q <= '0;
-      p1_v <= 1'b0; p2_v <= 1'b0;
+      p1_v <= 1'b0; p2_v <= 1'b0; p3_v <= 1'b0; p4_v <= 1'b0; p5_v <= 1'b0;
       acc_q <= '0;
     end else begin
       // ---- register writes (ignored while busy, except STATUS W1C)
@@ -210,7 +237,7 @@ module mac_accel (
         issuing  <= 1'b1;
         n_q      <= '0;
         k_q      <= '0;
-        acc_q    <= '0;
+        acc_q    <= rnd;
         cycles_q <= 32'd0;
       end else if (busy_q) begin
         cycles_q <= cycles_q + 32'd1;
@@ -239,17 +266,35 @@ module mac_accel (
       for (int l = 0; l < 4; l++)
         prod_q[l] <= p1_mask[l] ? (xl[l] * wl[l]) : 32'sd0;
 
-      // ---- P2 accumulate / write-out
-      if (p2_v) begin
-        if (p2_last) begin
-          acc_q <= '0;
-          if (!mode_q) result_q <= sat32;
-          if (p2_n + 9'd1 >= outs) begin
-            busy_q <= 1'b0;
-            done_q <= 1'b1;
-          end
+      // ---- P2 reduce
+      p3_v    <= p2_v;
+      p3_last <= p2_last;
+      p3_n    <= p2_n;
+      psum_q  <= 34'(prod_q[0]) + 34'(prod_q[1]) + 34'(prod_q[2]) + 34'(prod_q[3]);
+
+      // ---- P3 accumulate (acc_q = r + partial sum of the current output)
+      p4_v <= p3_v && p3_last;
+      p4_n <= p3_n;
+      if (p3_v) begin
+        if (p3_last) begin
+          fin_q <= acc_sum;
+          acc_q <= rnd;
         end else begin
           acc_q <= acc_sum;
+        end
+      end
+
+      // ---- P4 shift
+      p5_v   <= p4_v;
+      p5_n   <= p4_n;
+      acc_sh <= fin_q >>> shift_q;
+
+      // ---- P5 saturate / write-out
+      if (p5_v) begin
+        if (!mode_q) result_q <= sat32;
+        if (p5_n + 9'd1 >= outs) begin
+          busy_q <= 1'b0;
+          done_q <= 1'b1;
         end
       end
     end

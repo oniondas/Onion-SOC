@@ -56,6 +56,7 @@ module dma #(
   input  logic [3:0]  reg_wstrb,
   output logic [31:0] reg_rdata,
   output logic        irq,
+  output logic        busy,          // v2.2: a transfer is active (PMU: holds off stop, keeps the clock on)
   // AXI4 master (burst subset, INCR only)
   output logic        m_awvalid,
   input  logic        m_awready,
@@ -194,14 +195,40 @@ module dma #(
   assign m_awvalid = state == S_AW && !aw_done;
   assign m_awaddr  = {dst[31:2], 2'b00};
   assign m_awlen   = 8'(wsp);
-  assign m_wvalid = state == S_AW && !w_done;
-  assign m_wdata  = wword;
-  assign m_wstrb  = wstrb;
-  assign m_wlast   = wk == wsp;
   assign m_bready  = state == S_B;
 
+  // v2.2 (FPGA timing): W-channel register slice. The W word is a byte-lane packer over
+  // rbuf (above) driven by the channel's CTRL bits; in v2.1 it went straight through the
+  // crossbar and the slave's register bridge into the written register's enable and
+  // data, e.g. DMA CTRL -> packer -> xbar -> accelerator START -> cycle counter clear:
+  // 12-15 LUT levels, 80 % routing, the worst non-core path at 77-83 MHz. A 2-entry skid
+  // buffer makes WVALID/WDATA/WSTRB/WLAST come straight from flops while still taking one
+  // beat per cycle, so bursts keep full speed; a write transaction gets 1 cycle of latency
+  // (the slave accepts AW together with the first W beat).
+  logic        wv_i, wr_i;         // engine side of the slice
+  logic        wv_q, sk_v;
+  logic [36:0] wd_q, sk_d;
+  assign wv_i     = state == S_AW && !w_done;
+  assign wr_i     = !sk_v;
+  assign m_wvalid = wv_q;
+  assign {m_wlast, m_wstrb, m_wdata} = wd_q;
+  always_ff @(posedge clk) begin
+    if (rst) begin
+      wv_q <= 1'b0;
+      sk_v <= 1'b0;
+    end else if (!wv_q || m_wready) begin
+      // output slot empty or emptied this cycle: refill it (skid first)
+      if (sk_v) begin wv_q <= 1'b1; wd_q <= sk_d; sk_v <= 1'b0; end
+      else begin      wv_q <= wv_i; wd_q <= {wk == wsp, wstrb, wword}; end
+    end else if (wv_i && wr_i) begin
+      // output stalled: park the accepted beat in the skid register
+      sk_v <= 1'b1;
+      sk_d <= {wk == wsp, wstrb, wword};
+    end
+  end
+
   logic w_hs, r_hs, aw_hs;
-  assign w_hs  = m_wvalid && m_wready;
+  assign w_hs  = wv_i && wr_i;
   assign aw_hs = m_awvalid && m_awready;
   assign r_hs = m_rvalid && m_rready;
 
@@ -343,4 +370,5 @@ module dma #(
 
   logic unused;
   assign unused = ^{reg_addr[31:6], reg_addr[1:0], reg_wdata[31:9], reg_wstrb, rk[4]};
+  assign busy = any_busy || state != S_IDLE;
 endmodule

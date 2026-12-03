@@ -1,0 +1,138 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p......."
+  },
+  {},
+  [
+   "instructions",
+   {
+    "name": "addi a2,a2,-515",
+    "wave": "===x....",
+    "data": [
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "li a3,5",
+    "wave": "====x...",
+    "data": [
+     "ID",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "pm4adda.b a3,a1,a2  #1",
+    "wave": "=====x..",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "pm4adda.b a3,a1,a2  #2",
+    "wave": "x=====x.",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "pm4adda.b a3,a1,a2  #3",
+    "wave": "x.=====x",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "pm4adda.b a3,a1,a2  #4",
+    "wave": "x..=====",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "MEM",
+     "WB"
+    ]
+   },
+   {
+    "name": "lui t2,0xb",
+    "wave": "x...====",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "MEM"
+    ]
+   },
+   {
+    "name": "addi t2,t2,1461",
+    "wave": "x....===",
+    "data": [
+     "IF",
+     "ID",
+     "EX"
+    ]
+   },
+   {
+    "name": "bne a3,t2,10002698",
+    "wave": "x.....==",
+    "data": [
+     "IF",
+     "ID"
+    ]
+   }
+  ],
+  {},
+  [
+   "EX",
+   {
+    "name": "fwd_c (accumulator in)",
+    "wave": "x.====x.",
+    "data": [
+     "5",
+     "2d71",
+     "5add",
+     "8849"
+    ]
+   }
+  ],
+  [
+   "MEM",
+   {
+    "name": "m_fwd_val (S + C)",
+    "wave": "x..====x",
+    "data": [
+     "2d71",
+     "5add",
+     "8849",
+     "b5b5"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "PM4ADDA.B back to back: one per cycle, accumulator forwarded from MEM"
+ },
+ "foot": {
+  "text": "from simulation: simd.S hazard section, 2nd pass, cycles 5169–5176"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

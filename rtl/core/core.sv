@@ -51,6 +51,15 @@ module core
   input  logic        irq_meip,
   input  logic [63:0] mtime,
   output logic        sleep_o,        // v2: core clock stopped by WFI
+  output logic        wake_o,         // v2.2: an enabled interrupt is pending (PMU stop exit)
+  input  logic        sleep_on_exit,  // v2.2: PMU CTRL.SLEEPONEXIT
+  // ---- v2.2 CLIC (rtl/periph/clic.sv): best pending interrupt, registered
+  input  logic        clic_valid,
+  input  logic [4:0]  clic_id,
+  input  logic [7:0]  clic_level,
+  input  logic        clic_shv,
+  output logic        clic_ack,
+  output logic [4:0]  clic_ack_id,
   // ---- v2 debug (RISC-V External Debug Support 0.13: halt / resume / step,
   //      abstract register access; driven by rtl/debug/dm.sv)
   input  logic        dbg_haltreq,
@@ -76,6 +85,7 @@ module core
     logic [31:0] pred_target;
     logic        fault;
     logic        bht_t;      // v2.1: BHT direction bit, read in IF even on a BTB miss
+    logic        vec;        // v2.2: failed CLIC vector-table fetch (fault = 1)
   } if_id_t;
 
   typedef struct packed {
@@ -85,9 +95,11 @@ module core
     onion_pkg::ctrl_t       c;
     logic [31:0] rs1_val;
     logic [31:0] rs2_val;
+    logic [31:0] rs3_val;    // v2.2: rd, the accumulator of a SIMD dot product
     logic        pred_taken;
     logic [31:0] pred_target;
     logic        fault;
+    logic        vec;        // v2.2: see if_id_t
     logic        late;       // v2.1: branch whose operand comes from the load ahead of it
     logic        late_a;     //       rs1 / rs2 is that load's rd
     logic        late_b;
@@ -116,6 +128,8 @@ module core
     logic        late_b;     //       not the load's (late_a/b: which one IS the load's)
     logic        pred_taken; //       prediction it was fetched with
     logic        tgt_ok;     //       predicted target == pc + imm (checked in EX)
+    logic        pmp_bad;    // v2.2: load/store denied by the PMP (checked in EX, trapped in MEM)
+    logic        ls_mis;     // v2.2: load/store address misaligned (same: trapped in MEM)
   } ex_mem_t;
 
   typedef struct packed {
@@ -147,14 +161,31 @@ module core
   logic [31:0] ex_redirect_pc, mem_redirect_pc;
   logic ex_commit, ex_advance;
   logic redir_q, mdu_busy;            // v2: registered EX redirect
-  logic [31:0] redir_pc_q;
+  logic vf_start, vf_arm_q, vf_wait_q, vf_go_q, vf_dead_q, vec_done;   // v2.2 CLIC vectoring
+  logic [31:0] vf_tgt_q;
+  logic trap_shv, mret_vec, mret_base;
+  logic [31:0] redir_pc_q, exc_pc_q;
+  logic        exc_ovr_q;
   // v2 debug state (see the "Debug" section below)
   logic        halted_q, flushed_q, step_armed_q, step_done_q, ebreakm_q, step_q;
   logic [2:0]  dcause_q;
+  logic        dprv_m_q;     // v2.2: dcsr.prv, the privilege the hart resumes in
   logic [31:0] dpc_q;
   logic        dbg_take_u, dbg_take, resume_go, id_hold;
 
+  // v2.2: the FPGA build (ONION_NO_CG) has no clock gate to stop the core during WFI,
+  // so there "asleep" is a whole-pipeline stall instead: the same freeze a D-cache miss
+  // already causes (every pipeline, PC, predictor and CSR update is qualified by
+  // !g_stall), and mcycle is held too (csr.sv `hold`). sleep_q is a flop, so this adds
+  // one LUT input to g_stall and no logic level. The only behavioural difference to the
+  // gated clock: the core resumes one cycle after the wake-up interrupt rises (sleep_q
+  // clears on that edge) instead of on it. That cycle exists only on the FPGA and only
+  // on a wake-up; CoreMark and every non-WFI program are cycle-identical.
+`ifdef ONION_NO_CG
+  assign g_stall = dc_stall || sleep_q;
+`else
   assign g_stall = dc_stall;
+`endif
 
   // ===========================================================================
   // v2: WFI sleep and the core clock gate
@@ -176,8 +207,15 @@ module core
     if (rst)               sleep_q <= 1'b0;
     else if (sleep_q)      sleep_q <= !irq_wake && !dbg_haltreq;
     else if (ex_advance && e_q.c.is_wfi && !irq_wake && !dbg_haltreq && !step_armed_q) sleep_q <= 1'b1;
+    // v2.2 sleep-on-exit: an MRET back to the base level sleeps instead of
+    // running the code at mepc. The redirect to mepc is already registered
+    // (redir_q), so on wake-up fetch simply continues there, and the
+    // interrupt that woke the hart is taken on the first instruction.
+    else if (mret_take && sleep_on_exit && mret_base && !irq_wake && !dbg_haltreq && !step_armed_q)
+      sleep_q <= 1'b1;
   end
   assign sleep_o = sleep_q;
+  assign wake_o  = irq_wake;
 
   // ===========================================================================
   // IF
@@ -219,6 +257,19 @@ module core
 
   assign fetch_ok = ic_valid || ic_fault;
 
+  // v2.2: PMP check of the fetch (execute permission, current privilege).
+  // Only consulted when the I-cache has the word: a refill of a line the
+  // hart may not execute is a harmless read of ROM/SRAM, and keeping the
+  // check out of fetch_ok keeps the PMP out of the I-cache address path.
+  // A denied fetch becomes a NOP marked `fault`, which EX turns into an
+  // instruction access fault (cause 1), exactly like ic_fault.
+  logic        priv_m, dpriv_m, mstatus_tw, if_fault, pmp_x_ok;
+  logic [63:0] pmp_cfg;
+  logic [255:0] pmp_addr;
+  pmp #(.NREG(8)) u_pmp_if (.cfg(pmp_cfg), .addr_r(pmp_addr), .addr(pc_f), .priv_m(priv_m),
+                            .acc(3'b100), .ok(pmp_x_ok));
+  assign if_fault = ic_fault || (ic_valid && !pmp_x_ok);
+
   // speculative (stall-independent) next PC for the I-cache RAM read
   // v2: the EX redirect (mispredict / trap / MRET) is REGISTERED (redir_q)
   // before it steers fetch. In v1 the post-route critical path was
@@ -232,7 +283,9 @@ module core
   always_comb begin
     if (rst)                 ic_next = onion_pkg::RESET_PC;
     else if (mem_redirect_u) ic_next = mem_redirect_pc;
-    else if (redir_q)        ic_next = redir_pc_q;
+    else if (redir_q)        ic_next = exc_ovr_q ? exc_pc_q : redir_pc_q;
+    else if (vf_go_q)        ic_next = vf_tgt_q;           // v2.2: CLIC vector pointer
+    else if (vf_wait_q || vf_dead_q) ic_next = pc_f;       //       table word in IF
     else if (mdu_busy || id_hold || late_hold_u) ic_next = pc_f;
     else if (id_redirect_u)  ic_next = id_redirect_pc;
     else if (!fetch_ok)      ic_next = pc_f;
@@ -251,11 +304,54 @@ module core
   always_ff @(posedge cclk) begin
     if (rst)            redir_q <= 1'b0;
     else if (!g_stall)  redir_q <= ex_redirect && !mem_redirect;
-    if (ex_redirect)    redir_pc_q <= ex_redirect_pc;
+    if (!g_stall) begin
+      redir_pc_q <= ex_redirect_pc;
+      // exception trap or late-branch replay: target chosen here, not in EX
+      exc_ovr_q  <= ex_act_u && !mis_m_u && !dbg_take_u && exc;
+      exc_pc_q   <= m_late_v ? e_q.pc : tvec_exc;
+    end
   end
 
   assign ic_addr_next = ic_next;
   assign ic_addr_cur  = pc_f;
+
+  // ---- v2.2: CLIC hardware vectoring (Smclicshv)
+  // A hardware-vectored interrupt (or an MRET with mcause.minhv = 1) redirects
+  // fetch to the table entry (mtvt + 4·id, or mepc). The word fetched there is
+  // a pointer, not an instruction: it is captured into vf_tgt_q and fetch is
+  // redirected once more, to the handler. Registering the pointer keeps the
+  // I-cache data output out of the I-cache address path (the critical path of
+  // v1). Timing, trap in EX at t: t+1 redirect, t+2 table word in IF,
+  // t+3 redirect to the handler, t+4 handler in IF, t+6 handler in EX
+  // (two cycles more than a jump to a fixed vector, and no software dispatch).
+  // The pipeline is empty during this (everything younger was flushed by the
+  // trap), so nothing else can redirect fetch meanwhile. If the table fetch
+  // faults (PMP, or a non-executable region), the word goes down the pipe as a
+  // faulting NOP marked `vec`, EX raises an instruction access fault with
+  // mepc = table address, and mcause.minhv stays 1 so MRET can retry.
+  assign vec_done = vf_wait_q && fetch_ok && !if_fault && !g_stall;
+  always_ff @(posedge cclk) begin
+    if (rst) begin
+      vf_arm_q  <= 1'b0;
+      vf_wait_q <= 1'b0;
+      vf_go_q   <= 1'b0;
+      vf_dead_q <= 1'b0;
+    end else if (!g_stall) begin
+      vf_arm_q <= vf_start;
+      vf_go_q  <= 1'b0;
+      if (mem_redirect || (ex_redirect && !vf_start)) begin
+        vf_wait_q <= 1'b0;
+        vf_dead_q <= 1'b0;
+      end else if (vf_arm_q) begin
+        vf_wait_q <= 1'b1;
+      end else if (vf_wait_q && fetch_ok) begin
+        vf_wait_q <= 1'b0;
+        vf_go_q   <= !if_fault;
+        vf_dead_q <= if_fault;
+      end
+    end
+    if (vec_done) vf_tgt_q <= {ic_instr[31:1], 1'b0};
+  end
 
   // IF → ID
   always_ff @(posedge cclk) begin
@@ -269,13 +365,23 @@ module core
       d_q <= d_q;
     end else if (id_redirect) begin
       d_q.valid <= 1'b0;      // the instruction in IF is the wrong path
+    end else if (vf_wait_q || vf_go_q || vf_dead_q || vf_arm_q) begin
+      // v2.2: a vector-table word is not an instruction; only a failed
+      // table fetch goes down the pipe (as a fault)
+      d_q.valid       <= vf_wait_q && fetch_ok && if_fault;
+      d_q.pc          <= pc_f;
+      d_q.instr       <= onion_pkg::NOP_INSTR;
+      d_q.pred_taken  <= 1'b0;
+      d_q.fault       <= 1'b1;
+      d_q.vec         <= 1'b1;
     end else if (fetch_ok) begin
       d_q.valid       <= 1'b1;
       d_q.pc          <= pc_f;
-      d_q.instr       <= ic_fault ? onion_pkg::NOP_INSTR : ic_instr;
-      d_q.pred_taken  <= bp_taken && !ic_fault;
+      d_q.instr       <= if_fault ? onion_pkg::NOP_INSTR : ic_instr;
+      d_q.pred_taken  <= bp_taken && !if_fault;
       d_q.pred_target <= bp_target;
-      d_q.fault       <= ic_fault;
+      d_q.fault       <= if_fault;
+      d_q.vec         <= 1'b0;
       d_q.bht_t       <= bp_dir;
     end else begin
       d_q.valid <= 1'b0;
@@ -286,7 +392,7 @@ module core
   // ID
   // ===========================================================================
   onion_pkg::ctrl_t       d_ctrl;
-  logic [31:0] rf_rd1, rf_rd2;
+  logic [31:0] rf_rd1, rf_rd2, rf_rd3;
 
   decoder u_dec (.instr(d_q.instr), .ctrl(d_ctrl));
 
@@ -297,8 +403,8 @@ module core
   assign dbg_gpr_we = dbg_gpr && dbg_reg_we;
   regfile u_rf (
     .clk(cclk),
-    .ra1 (halted_q ? dbg_reg_addr[4:0] : d_ctrl.rs1), .ra2 (d_ctrl.rs2),
-    .rd1 (rf_rd1),     .rd2 (rf_rd2),
+    .ra1 (halted_q ? dbg_reg_addr[4:0] : d_ctrl.rs1), .ra2 (d_ctrl.rs2), .ra3 (d_ctrl.rd),
+    .rd1 (rf_rd1),     .rd2 (rf_rd2),     .rd3 (rf_rd3),
     .we  ((w_q.valid && w_q.rf_we) || dbg_gpr_we),
     .wa  (dbg_gpr_we ? dbg_reg_addr[4:0] : w_q.rd),
     .wd  (dbg_gpr_we ? dbg_reg_wdata : w_q.data)
@@ -309,9 +415,10 @@ module core
   // v2.1: a multiply no longer uses this interlock. Its full product is
   // already in the EX/MEM register at the start of MEM, so it is forwarded
   // from MEM like an ALU result (see m_fwd_val below).
-  logic lu_a, lu_b, late_ok;
+  logic lu_a, lu_b, lu_c, late_ok;
   assign lu_a   = d_ctrl.use_rs1 && d_ctrl.rs1 == e_q.c.rd;
   assign lu_b   = d_ctrl.use_rs2 && d_ctrl.rs2 == e_q.c.rd;
+  assign lu_c   = d_ctrl.use_rs3 && d_ctrl.rd  == e_q.c.rd;    // v2.2: SIMD accumulator
   // v2.1: a conditional branch fed by the load directly ahead of it does NOT
   // wait here. It enters EX marked `late`, rides through EX unresolved, and is
   // resolved one stage later in MEM, where the load's data is already in the
@@ -324,7 +431,7 @@ module core
                    d_ctrl.is_branch && !d_ctrl.illegal && !d_ctrl.imm[1] && !d_q.fault &&
                    !step_armed_q && !step_done_q;
   assign ld_use = d_q.valid && e_q.valid && (e_q.c.is_load || (ex_is_mul && mul_hi)) && (e_q.c.rd != 5'd0) &&
-                  (lu_a || lu_b) && !late_ok;
+                  (lu_a || lu_b || lu_c) && !late_ok;
 
   // ---- v2: ID-stage redirect for JAL and returns the BTB did not predict
   // A JAL's target (pc + imm) and a return's target (RAS top) are known in ID,
@@ -359,7 +466,7 @@ module core
   // ===========================================================================
   // EX
   // ===========================================================================
-  logic [31:0] fwd_a, fwd_b;      // forwarded rs1 / rs2 values
+  logic [31:0] fwd_a, fwd_b, fwd_c;   // forwarded rs1 / rs2 / rd (accumulator) values
   logic [31:0] op_a, op_b, alu_y;
   logic        m_fwd_ok;
 
@@ -386,6 +493,10 @@ module core
     if (m_fwd_ok && m_q.rd == e_q.c.rs2)                    fwd_b = m_fwd_val;
     else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rs2) fwd_b = w_q.data;
     if (e_q.c.rs2 == 5'd0) fwd_b = 32'd0;
+    fwd_c = e_q.rs3_val;
+    if (m_fwd_ok && m_q.rd == e_q.c.rd)                     fwd_c = m_fwd_val;
+    else if (w_q.valid && w_q.rf_we && w_q.rd == e_q.c.rd)  fwd_c = w_q.data;
+    if (e_q.c.rd == 5'd0) fwd_c = 32'd0;
   end
 
   always_comb begin
@@ -432,10 +543,19 @@ module core
   logic        mdu_done;
   logic [31:0] mdu_res;
   logic        mdu_req;
-  logic        mul_hi;
-  logic [63:0] mul_s, mul_c;
-  assign ex_is_mul = e_q.c.is_mdu && !e_q.c.mdu_op[2];
-  mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .sum(mul_s), .carry(mul_c), .want_hi(mul_hi));
+  logic        mul_hi, booth_hi;
+  logic [63:0] mul_s, mul_c, booth_s, booth_c;
+  mul u_mul (.op(e_q.c.mdu_op), .a(fwd_a), .b(fwd_b), .sum(booth_s), .carry(booth_c), .want_hi(booth_hi));
+  // v2.2 packed SIMD (simd.sv). Lane ops return in EX through ex_result; dot
+  // products leave EX as a carry-save pair in the multiplier's fields, so
+  // MEM's adder, the MUL forward and the MUL result select finish them.
+  logic [31:0] simd_y, simd_s, simd_c;
+  simd u_simd (.op(e_q.c.simd_op), .bmode(e_q.c.simd_b), .su(e_q.c.simd_su), .acc(e_q.c.use_rs3),
+               .a(fwd_a), .b(op_b), .c(fwd_c), .y(simd_y), .mac_s(simd_s), .mac_c(simd_c));
+  assign ex_is_mul = (e_q.c.is_mdu && !e_q.c.mdu_op[2]) || e_q.c.is_pmac;
+  assign mul_hi    = booth_hi && !e_q.c.is_pmac;
+  assign mul_s     = e_q.c.is_pmac ? {32'd0, simd_s} : booth_s;
+  assign mul_c     = e_q.c.is_pmac ? {32'd0, simd_c} : booth_c;
   assign mdu_req   = e_q.valid && e_q.c.is_mdu && e_q.c.mdu_op[2] && !late_hold_u;   // divides only
   assign mdu_stall_u = mdu_req && !mdu_done && !take_trap_u && !dbg_take_u && !mem_redirect_u;
   assign mdu_stall   = mdu_stall_u && !g_stall;
@@ -454,7 +574,7 @@ module core
   );
 
   // ---- CSR + traps
-  logic [31:0] csr_rdata, trap_vector, mepc;
+  logic [31:0] csr_rdata, tvec_exc, tvec_irq, mepc;
   logic        csr_illegal, irq_pending;
   logic [4:0]  irq_cause;
   logic        exc;
@@ -474,6 +594,28 @@ module core
   end
   assign misalign_tgt = act_taken && (act_target[1:0] != 2'b00);
 
+  // v2.2: PMP check of loads/stores, at the effective privilege (MPRV).
+  // The comparators sit behind the address adder, so their result is only
+  // registered here (m_q.pmp_bad) and the access fault is raised from MEM,
+  // one cycle later (see mem_trap below). In EX the check would have fed the
+  // trap decision and everything it fans out to: the first Vivado run of M1
+  // lost 18 % of Fmax that way.
+  // A misaligned load/store (misalign_ls above) is handled the same way
+  // (m_q.ls_mis): the Vivado run of M2 showed the next worst path running
+  // MEM forward -> address adder -> exc -> pipeline flush. With both in MEM,
+  // `exc` in EX no longer depends on a load/store address at all. Priority
+  // is kept: misaligned beats access fault (privileged spec, Table 3.7).
+  logic pmp_d_ok, pmp_fault, priv_illegal, pmp_csr_wr;
+  pmp #(.NREG(8)) u_pmp_d (.cfg(pmp_cfg), .addr_r(pmp_addr), .addr(ls_addr), .priv_m(dpriv_m),
+                           .acc({1'b0, e_q.c.is_store, !e_q.c.is_store}), .ok(pmp_d_ok));
+  assign pmp_fault = (e_q.c.is_load || e_q.c.is_store) && !pmp_d_ok;
+  // MRET in U-mode, and WFI in U-mode with mstatus.TW = 1, are illegal
+  assign priv_illegal = !priv_m && (e_q.c.is_mret || (e_q.c.is_wfi && mstatus_tw));
+  // a write to a PMP CSR changes what may be fetched: refetch everything
+  // younger (the spec requires PMP changes to apply to the next instruction)
+  assign pmp_csr_wr = e_q.c.csr_wr && e_q.c.csr_op != onion_pkg::CSR_NONE &&
+                      e_q.c.csr_addr[11:5] == 7'b0011_101;          // 0x3A0..0x3BF
+
   // exception priority within one instruction (privileged spec Table 3.7)
   always_comb begin
     exc       = 1'b1;
@@ -481,17 +623,14 @@ module core
     exc_tval  = 32'd0;
     if (e_q.fault) begin
       exc_cause = onion_pkg::EXC_IACCESS;  exc_tval = e_q.pc;
-    end else if (e_q.c.illegal || csr_illegal) begin
+    end else if (e_q.c.illegal || csr_illegal || priv_illegal) begin
       exc_cause = onion_pkg::EXC_ILLEGAL;  exc_tval = e_q.instr;
     end else if (e_q.c.is_ecall) begin
-      exc_cause = onion_pkg::EXC_ECALL_M;
+      exc_cause = priv_m ? onion_pkg::EXC_ECALL_M : onion_pkg::EXC_ECALL_U;
     end else if (e_q.c.is_ebreak) begin
       exc_cause = onion_pkg::EXC_BREAKPOINT; exc_tval = e_q.pc;
     end else if (misalign_tgt) begin
       exc_cause = onion_pkg::EXC_IADDR_MISALIGN; exc_tval = act_target;
-    end else if (misalign_ls) begin
-      exc_cause = e_q.c.is_store ? onion_pkg::EXC_SADDR_MISALIGN : onion_pkg::EXC_LADDR_MISALIGN;
-      exc_tval  = ls_addr;
     end else begin
       exc = 1'b0;
     end
@@ -524,13 +663,24 @@ module core
               : e_q.pred_taken);
   assign mispredict    = mispredict_u && !g_stall;
 
-  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u || mis_m_u || y_replay_u;
+  logic pmp_refetch_u;
+  assign pmp_refetch_u = ex_commit_u && pmp_csr_wr;
+  assign ex_redirect_u = take_trap_u || mret_u || mispredict_u || dbg_take_u || mis_m_u || y_replay_u ||
+                         pmp_refetch_u;
   assign ex_redirect   = ex_redirect_u && !g_stall;
+  // Redirect target. v2.2: everything that depends on `exc` (an exception in
+  // EX; of the address-dependent ones only a misaligned jump target is left) is resolved one
+  // cycle later. ex_redirect_pc assumes no exception; exc_ovr_q / exc_pc_q
+  // record that an exception (or a late-branch replay, which also depends on
+  // exc) overrides it, and IF picks between the two registered values. The
+  // only exc-dependent logic left in EX ends at single flops (redir_q,
+  // exc_ovr_q, the CSR trap updates), not at a 32-bit target mux behind the
+  // trap-vector adder.
   always_comb begin
     if (mis_m_u)        ex_redirect_pc = m_redirect_pc;   // older than anything in EX
-    else if (dbg_take_u || y_replay_u) ex_redirect_pc = e_q.pc;  // refetched later
-    else if (take_trap_u) ex_redirect_pc = trap_vector;
-    else if (mret_u)    ex_redirect_pc = mepc;
+    else if (dbg_take_u) ex_redirect_pc = e_q.pc;          // refetched later
+    else if (irq_pending && !m_late_v && !step_armed_q && !step_done_q) ex_redirect_pc = tvec_irq;
+    else if (e_q.c.is_mret) ex_redirect_pc = mepc;
     else                ex_redirect_pc = act_taken ? act_target : pc_plus4;
   end
 
@@ -549,21 +699,41 @@ module core
                   (e_q.c.csr_imm ? {27'b0, e_q.c.rs1} : fwd_a)),
     .csr_rdata   (csr_rdata),
     .csr_illegal (csr_illegal),
-    .trap_take   (take_trap),
-    .trap_irq    (!exc),
-    .trap_cause  (exc ? exc_cause : irq_cause),
-    .trap_pc     (e_q.pc),
-    .trap_tval   (exc ? exc_tval : 32'd0),
+    .trap_take   (take_trap || mem_trap),
+    .trap_irq    (!exc && !mem_trap_u),
+    .trap_cause  (mem_trap_u ? (m_q.ls_mis ? (m_q.is_store ? onion_pkg::EXC_SADDR_MISALIGN : onion_pkg::EXC_LADDR_MISALIGN)
+                                           : (m_q.is_store ? onion_pkg::EXC_SACCESS : onion_pkg::EXC_LACCESS)) :
+                  exc ? exc_cause : irq_cause),
+    .trap_pc     (mem_trap_u ? m_q.pc : e_q.pc),
+    .trap_tval   (mem_trap_u ? m_q.addr : exc ? exc_tval : 32'd0),
     .mret_take   (mret_take),
-    .trap_vector (trap_vector),
+    .tvec_exc    (tvec_exc),
+    .tvec_irq    (tvec_irq),
     .mepc_o      (mepc),
     .irq_msip, .irq_mtip, .irq_meip,
     .irq_pending (irq_pending),
     .irq_wake    (irq_wake),
     .irq_cause   (irq_cause),
     .instret_inc (ex_advance),
-    .mtime
+    .instret_dec (mem_trap),
+    .hold        (sleep_q),
+    .mtime,
+    .dbg_access  (dbg_csr),
+    .priv_set    (resume_go && !g_stall),
+    .priv_set_m  (dprv_m_q),
+    .priv_m_o    (priv_m),
+    .dpriv_m_o   (dpriv_m),
+    .tw_o        (mstatus_tw),
+    .pmp_cfg_o   (pmp_cfg),
+    .pmp_addr_o  (pmp_addr),
+    .clic_valid, .clic_id, .clic_level, .clic_shv, .clic_ack, .clic_ack_id,
+    .trap_shv_o  (trap_shv),
+    .mret_vec_o  (mret_vec),
+    .mret_base_o (mret_base),
+    .trap_minhv  (!mem_trap_u && exc && e_q.fault && e_q.vec),
+    .vec_done    (vec_done)
   );
+  assign vf_start = (take_trap && !exc && trap_shv) || (mret_take && mret_vec);
 
   // branch predictor training
   // v2.1: a late branch trains the predictor from MEM when it resolves. The
@@ -598,6 +768,7 @@ module core
       onion_pkg::WB_CSR:  ex_result = csr_rdata;
       onion_pkg::WB_MDU:  ex_result = mdu_res;
       onion_pkg::WB_BMU:  ex_result = bmu_y;
+      onion_pkg::WB_SIMD: ex_result = simd_y;
       default: ex_result = alu_y;
     endcase
     unique case (e_q.c.mem_size)
@@ -616,6 +787,7 @@ module core
       // lost when those stages move on (see docs/modules/core.md §hazards)
       e_q.rs1_val <= fwd_a;
       e_q.rs2_val <= fwd_b;
+      e_q.rs3_val <= fwd_c;
     end else if (mem_redirect || ex_redirect || id_hold || !d_q.valid) begin
       e_q.valid <= 1'b0;
     end else begin
@@ -625,9 +797,11 @@ module core
       e_q.c           <= d_ctrl;
       e_q.rs1_val     <= rf_rd1;
       e_q.rs2_val     <= rf_rd2;
+      e_q.rs3_val     <= rf_rd3;
       e_q.pred_taken  <= d_q.pred_taken || id_redirect;
       e_q.pred_target <= id_redirect ? id_redirect_pc : d_q.pred_target;
       e_q.fault       <= d_q.fault;
+      e_q.vec         <= d_q.vec;
       e_q.late        <= late_ok;
       e_q.late_a      <= late_ok && lu_a;
       e_q.late_b      <= late_ok && lu_b;
@@ -663,6 +837,8 @@ module core
       m_q.late_b       <= e_q.late_b;
       m_q.pred_taken   <= e_q.pred_taken;
       m_q.tgt_ok       <= (br_target == e_q.pred_target);
+      m_q.pmp_bad      <= pmp_fault;
+      m_q.ls_mis       <= misalign_ls;
       if (e_q.late) begin
         m_q.result     <= pc_plus4;
         m_q.addr       <= br_target;
@@ -679,7 +855,7 @@ module core
   // The D-cache only consumes addr_next in IDLE; any stall moves it out of IDLE
   // (its FSM then supplies its own RAM address), so no g_stall mux is needed.
   assign dc_addr_next = ls_addr;
-  assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store);
+  assign dc_req       = m_q.valid && (m_q.is_load || m_q.is_store) && !m_q.pmp_bad && !m_q.ls_mis;
   assign dc_we        = m_q.is_store;
   assign dc_be        = m_q.be;
   assign dc_addr      = m_q.addr;
@@ -694,10 +870,21 @@ module core
   // invalidated, so instructions or software breakpoints the debugger wrote
   // to memory are picked up
   assign resume_go       = dbg_halted && dbg_resumereq;
-  assign mem_redirect_u  = (m_q.valid && m_q.is_fencei) || resume_go;
+  // v2.2: PMP access fault, taken in MEM. The load/store never reaches the
+  // D-cache (dc_req is blocked), so a denied store writes nothing and a denied
+  // I/O load has no side effect. Everything younger is flushed like a FENCE.I
+  // redirect, the instruction's write-back is dropped, and the CSRs take the
+  // trap with MEM's pc/address. The instruction did pass EX's commit point,
+  // so minstret takes back the count it got there (csr.sv instret_dec), which
+  // keeps the architectural state identical to a trap in EX (traces still match
+  // the ISS). A debug step that ends on it halts at the handler, as it should.
+  logic mem_trap_u, mem_trap;
+  assign mem_trap_u      = m_q.valid && (m_q.pmp_bad || m_q.ls_mis);
+  assign mem_trap        = mem_trap_u && !g_stall;
+  assign mem_redirect_u  = (m_q.valid && m_q.is_fencei) || resume_go || mem_trap_u;
   assign mem_redirect    = mem_redirect_u && !g_stall;
-  assign mem_redirect_pc = resume_go ? dpc_q : m_q.pc + 32'd4;
-  assign ic_invalidate   = mem_redirect;
+  assign mem_redirect_pc = resume_go ? dpc_q : mem_trap_u ? tvec_exc : m_q.pc + 32'd4;
+  assign ic_invalidate   = mem_redirect && !mem_trap_u;
 
   // ===========================================================================
   // v2.1: Late branches (resolved in MEM)
@@ -767,7 +954,7 @@ module core
   assign dbg_resumeack = resume_go;
 
   logic [31:0] dcsr_val;
-  assign dcsr_val = {4'd4, 12'd0, ebreakm_q, 3'b000, 3'b000, dcause_q, 3'b000, step_q, 2'b11};
+  assign dcsr_val = {4'd4, 12'd0, ebreakm_q, 3'b000, 3'b000, dcause_q, 3'b000, step_q, {2{dprv_m_q}}};
 
   always_ff @(posedge cclk) begin
     if (rst) begin
@@ -779,9 +966,11 @@ module core
       step_q       <= 1'b0;
       dcause_q     <= 3'd0;
       dpc_q        <= 32'd0;
+      dprv_m_q     <= 1'b1;
     end else begin
       if (dbg_take) begin
         halted_q     <= 1'b1;
+        dprv_m_q     <= priv_m;
         dpc_q        <= e_q.pc;
         dcause_q     <= (e_q.c.is_ebreak && ebreakm_q) ? 3'd1 : dbg_haltreq ? 3'd3 : 3'd4;
         step_armed_q <= 1'b0;
@@ -800,6 +989,7 @@ module core
         if (dbg_dcsr) begin
           ebreakm_q <= dbg_reg_wdata[15];
           step_q    <= dbg_reg_wdata[2];
+          dprv_m_q  <= dbg_reg_wdata[1:0] == 2'b11;   // WARL: U or M
         end
         if (dbg_dpc) dpc_q <= {dbg_reg_wdata[31:2], 2'b00};
       end
@@ -834,7 +1024,7 @@ module core
 
   // MEM → WB
   always_ff @(posedge cclk) begin
-    if (rst || g_stall || !m_q.valid) begin
+    if (rst || g_stall || !m_q.valid || m_q.pmp_bad || m_q.ls_mis) begin
       w_q.valid <= 1'b0;
     end else begin
       w_q.valid <= 1'b1;

@@ -17,13 +17,15 @@ module regfile (
   input  logic        clk,
   input  logic [4:0]  ra1,
   input  logic [4:0]  ra2,
+  input  logic [4:0]  ra3,      // v2.2: third read port (SIMD accumulator = rd)
   output logic [31:0] rd1,
   output logic [31:0] rd2,
+  output logic [31:0] rd3,
   input  logic        we,
   input  logic [4:0]  wa,
   input  logic [31:0] wd
 );
-  logic [31:0] raw1, raw2;     // array read data before the x0 / write-through muxes
+  logic [31:0] raw1, raw2, raw3;     // array read data before the x0 / write-through muxes
 
 `ifdef ONION_NO_CG
   // v2.1, FPGA build: a plain synchronous-write / asynchronous-read array.
@@ -40,6 +42,7 @@ module regfile (
   // read all 32 words and hide the memory from the RAM mapper
   assign raw1 = ram[ra1];
   assign raw2 = ram[ra2];
+  assign raw3 = ram[ra3];   // RAM32M has 3 read ports + 1 write: still one LUT-RAM copy
 `ifndef SYNTHESIS
   initial for (int i = 0; i < 32; i++) ram[i] = 32'd0;
 `endif
@@ -48,6 +51,7 @@ module regfile (
   assign mem[0] = 32'd0;
   assign raw1 = mem[ra1];
   assign raw2 = mem[ra2];
+  assign raw3 = mem[ra3];
   for (genvar i = 1; i < 32; i++) begin : g_word
     logic en, gclk;
     logic [31:0] q;
@@ -71,6 +75,9 @@ module regfile (
     if (ra2 == 5'd0)                 rd2 = 32'd0;
     else if (we && wa == ra2)        rd2 = wd;
     else                             rd2 = raw2;
+    if (ra3 == 5'd0)                 rd3 = 32'd0;
+    else if (we && wa == ra3)        rd3 = wd;
+    else                             rd3 = raw3;
   end
 
   // (simulation: each word starts at 0 for a deterministic start; hardware

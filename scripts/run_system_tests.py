@@ -41,7 +41,9 @@ ok_all &= p.returncode == 0
 # cycles ([cg]) at the end. Run on the late-branch test, which has both kinds of events.
 p = run("diag_logs", ["+sram=sw/tests/build/onion-late_branch.hex", "+max_cycles=200000", "+mplog", "+cglog"])
 dl = {k: p.stdout.count(k) for k in ("[mp] ", "[lu] ", "[cg] ")}
-results["profiling logs"] = ("PASS" if p.returncode == 0 and all(dl.values()) else "FAIL") + \
+# The FPGA-style model (ONION_NO_CG) has no clock gates, so it prints no [cg] lines.
+need = ("[mp] ", "[lu] ") if "nocg" in OBJ else tuple(dl)
+results["profiling logs"] = ("PASS" if p.returncode == 0 and all(dl[k] for k in need) else "FAIL") + \
     f" ({dl['[mp] ']} mispredicts, {dl['[lu] ']} load-use stalls, {dl['[cg] ']} clock gates)"
 ok_all &= results["profiling logs"].startswith("PASS")
 
@@ -65,6 +67,33 @@ results["v2 peripherals"] = ("PASS" if v2ok else "FAIL") + \
     f" (WDT x2 resets, I2C EEPROM, PWM pins {'ok' if pwm_ok else 'BAD'}, DMA; FIR {fir.group(1) if fir else '?'}x with DMA, {fir21.group(1) if fir21 else '?'}x scratchpad+packed)"
 ok_all &= v2ok
 
+# v2.2 CLIC: latency, nesting, tail chaining, threshold, mnlbits, timer, WFI, table fault, MRET vectoring
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/clictest")], capture_output=True)
+p = run("clic", ["+sram=sw/clictest/build/clictest.hex", "+uart_div=4", "+max_cycles=3000000"])
+lat = re.search(r"vectored (\d+) cycles, common entry (\d+) cycles", p.stdout)
+cok = p.returncode == 0 and "CLIC TEST PASSED" in p.stdout
+results["clic"] = ("PASS" if cok else "FAIL") + \
+    f" ({p.stdout.count('[PASS]')} checks; latency {lat.group(1) if lat else '?'} vectored, {lat.group(2) if lat else '?'} common entry)"
+ok_all &= cok
+
+# v2.2 PMU: sleep, stop (PWM frozen, STOPCYC), DMA hold-off, clock enables, sleep-on-exit, watchdog in stop
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/pmutest")], capture_output=True)
+p = run("pmu", ["+sram=sw/pmutest/build/pmutest.hex", "+uart_div=4", "+max_cycles=3000000"])
+pok = p.returncode == 0 and "PMU TEST PASSED" in p.stdout
+st = re.search(r"STOPCYC (\d+), STATUS \w+, wake latency (\d+) \(sleep: (\d+)\)", p.stdout)
+results["pmu"] = ("PASS" if pok else "FAIL") + f" ({p.stdout.count('[PASS]')} checks" + \
+    (f"; wake latency stop {st.group(2)} / sleep {st.group(3)} cycles)" if st else ")")
+ok_all &= pok
+
+# v2.2 packed SIMD: int8 dot, Q15 FIR, int8 FC layer vs RV32IM and the accelerator, all bit-exact
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/simdbench")], capture_output=True)
+p = run("simd", ["+sram=sw/simdbench/build/simdbench.hex", "+uart_div=4", "+max_cycles=3000000"])
+sok = p.returncode == 0 and "SIMD BENCH PASSED" in p.stdout
+sp = {k: re.search(k + r": SIMD (\S+)x", p.stdout) for k in ("dot64", "dot256", "fir", "fc")}
+results["simd"] = ("PASS" if sok else "FAIL") + f" ({p.stdout.count('[PASS]')} checks; SIMD vs RV32IM: " + \
+    ", ".join(f"{k} {m.group(1) if m else '?'}x" for k, m in sp.items()) + ")"
+ok_all &= sok
+
 # JTAG debug: OpenOCD-style bit-banging of the TAP/DTM/DM against the running SoC
 gdb = ["--gdb"] if shutil.which("openocd") and shutil.which("gdb-multiarch") else []
 p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/debug_test.py")] + gdb,
@@ -79,7 +108,7 @@ results["toggle test"] = "PASS" if p.returncode == 0 and "TOGGLE TEST PASSED" in
 ok_all &= results["toggle test"] == "PASS"
 
 binf = os.path.join(ROOT, "build/boot/demo_867.bin")
-if not os.path.exists(binf):
+if not os.path.exists(binf) or os.path.getmtime(binf) < os.path.getmtime(os.path.join(ROOT, "sw/demo/main.c")):
     # demo image for the UART boot test: same source, UART divider for 115200 Bd at 100 MHz
     os.makedirs(os.path.dirname(binf), exist_ok=True)
     c = os.path.join(ROOT, "sw/common")

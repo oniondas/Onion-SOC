@@ -110,6 +110,20 @@ f = 326 663 666 / 5.26 s ≈ 62.1 MHz (± about 2 % from the 1 s timestamp resol
 which agrees with the 62.5 MHz PLL setting. The same firmware takes 9.8 s per sweep on the
 33.33 MHz openXC7 build; the camera shows the 1.88x faster chaser.
 
+## v2.2 on the board (71.4 MHz)
+
+The v2.2 build (U-mode + PMP, CLIC, PMU, packed SIMD) meets timing at 71.4 MHz and runs on
+the same board. Logs in [`results/v2.2/board_71mhz/`](results/v2.2/board_71mhz/): CoreMark
+3.367/MHz = **240 CoreMark** (11 878 431 cycles for 40 iterations, the simulator's count),
+v1 demo 10/10, v2 demo 16/18 (the two I2C EEPROM checks: no EEPROM on the board), and the
+v2.2 tests: [`clictest`](results/v2.2/board_71mhz/clictest_71m4.log) passed (interrupt
+latency 12 cycles vectored, 10 common entry), [`pmutest`](results/v2.2/board_71mhz/pmutest_71m4.log)
+passed (wake-up 6 cycles from sleep, 5 from stop, watchdog reset from stop) and
+[`simdbench`](results/v2.2/board_71mhz/simdbench_71m4.log) passed bit-exact (SIMD 3.44× to
+6.32× over RV32IM). The FPGA-timing baseline without the v2.2 features ran at 80 MHz:
+[`results/v2.2-fpga/board_80mhz/`](results/v2.2-fpga/board_80mhz/) (269 CoreMark).
+Details: `docs/v2.2/RESULTS.md`, `docs/fpga/v2.2-fpga.md`.
+
 ## Reproduce
 
 ```sh

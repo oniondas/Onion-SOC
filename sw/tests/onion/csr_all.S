@@ -25,7 +25,7 @@ _start:
 
     # 1 identification CSRs
     csrr t0, misa
-    CHECK t0, 0x40001100
+    CHECK t0, 0x40101100
     NEXT
     csrr t0, mvendorid
     CHECK t0, 0
@@ -84,20 +84,34 @@ _start:
     CHECK t0, 0
     csrw misa, x0               # WARL, ignored
     csrr t0, misa
-    CHECK t0, 0x40001100
-    NEXT                        # 8 mstatus: MIE/MPIE writable, MPP reads 11
+    CHECK t0, 0x40101100
+    NEXT                        # 8 mstatus: MIE/MPIE writable; v2.2: MPP is WARL {U, M}, MPRV, TW
     csrw mstatus, t1            # mie = 0, so enabling MIE cannot trap
     csrr t0, mstatus
-    CHECK t0, 0x1888
+    CHECK t0, 0x221888          # TW, MPRV, MPP = M, MPIE, MIE
     csrw mstatus, x0
     csrr t0, mstatus
-    CHECK t0, 0x1800
+    CHECK t0, 0                 # MPP = U
+    li   t2, 0x1000             # MPP = 01 (S, not implemented) reads back as U
+    csrw mstatus, t2
+    csrr t0, mstatus
+    CHECK t0, 0
+    li   t2, 0x1800
+    csrw mstatus, t2
     NEXT                        # 9 mtvec: bit 1 reserved, bit 0 = vectored
     csrr s1, mtvec
     li   t1, -1
     csrw mtvec, t1
     csrr t0, mtvec
-    CHECK t0, 0xfffffffd
+    CHECK t0, 0xffffffc3        # v2.2: mode 11 = CLIC mode, base 64-byte aligned
+    li   t1, -2
+    csrw mtvec, t1              # mode 10 (reserved) -> 00
+    csrr t0, mtvec
+    CHECK t0, 0xfffffffc
+    li   t1, 0x10000041
+    csrw mtvec, t1
+    csrr t0, mtvec
+    CHECK t0, 0x10000041
     csrw mtvec, s1
     NEXT                        # 10 64-bit counters: write and read high halves
     csrw mcycle, x0
@@ -141,15 +155,15 @@ ill1:
     ebreak
     CHECK s0, 4
     CHECK s3, 3
-    NEXT                        # 14 MRET restores MIE from MPIE, sets MPIE
-    li   t1, 0x80               # MPIE = 1, MIE = 0
+    NEXT                        # 14 MRET restores MIE from MPIE, sets MPIE; v2.2: priv <- MPP, MPP <- U
+    li   t1, 0x1880             # MPP = M, MPIE = 1, MIE = 0
     csrw mstatus, t1
     la   t1, 1f
     csrw mepc, t1
     mret
     j    fail
 1:  csrr t0, mstatus
-    CHECK t0, 0x1888
+    CHECK t0, 0x88
     csrw mstatus, x0
     NEXT                        # 15 unknown SYSTEM encoding -> illegal
     .word 0x00200073            # (URET: not implemented, M-mode only)

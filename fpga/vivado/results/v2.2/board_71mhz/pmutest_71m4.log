@@ -1,0 +1,63 @@
+06:13:54 programming FPGA: onion_arty_div14.bit
+06:13:56   empty
+06:13:56   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+06:13:56   Open file DONE
+06:13:56   Parse file DONE
+06:13:56   load program
+06:13:56   Load SRAM: [===========================                       ] 54.00%
+06:13:56   Load SRAM: [==================================================] 100.00%
+06:13:56   Done
+06:13:56   Shift IR 35
+06:13:56   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+06:13:56 | OSOC
+06:13:56 OSOC banner seen: sending pmutest.bin (5648 bytes, sum 0x00068060)
+06:13:57 boot ROM checksum echo: 0x00068060 -> OK
+06:13:57 | 
+06:13:57 | === OnionSoC v2.2 PMU test ===
+06:13:57 |   [PASS] reset state: CTRL 0, all clocks on
+06:13:57 | 
+06:13:57 | -- sleep: WFI, 3000 cycles --
+06:13:57 |   pwm +2950, mcycle +38, SLEEPCYC 2922, STOPCYC 0, WAKES 1, wake latency 6
+06:13:57 |   [PASS] PWM kept counting (stop domain runs in sleep)
+06:13:57 |   [PASS] SLEEPCYC ~ the wait, STOPCYC 0, one wake-up
+06:13:57 |   [PASS] core clock stopped (mcycle << wait)
+06:13:57 | 
+06:13:57 | -- stop: WFI with DEEP, 3000 cycles --
+06:13:57 |   pwm +15, mcycle +22, SLEEPCYC 2961, STOPCYC 2959, STATUS 1, wake latency 5 (sleep: 6)
+06:13:57 |   [PASS] PWM frozen during stop
+06:13:57 |   [PASS] STOPCYC ~ the wait, STATUS.LASTSTOP
+06:13:57 |   [PASS] stop costs at most 2 extra wake-up cycles
+06:13:57 | 
+06:13:57 | -- stop while the DMA is busy --
+06:13:57 |   [PASS] reference DMA copy correct
+06:13:57 |   DMA alone 638 cycles; STATUS 3, STOPCYC 3130
+06:13:57 |   [PASS] stop held off while the DMA ran, entered after it
+06:13:57 |   [PASS] STOPCYC covers only the time after the DMA
+06:13:57 |   [PASS] DMA finished with the data intact
+06:13:57 | 
+06:13:57 | -- clock enables --
+06:13:57 |   pwm before 39329, gated reads 0/0, after 39345, TOP 60000
+06:13:57 |   [PASS] gated PWM reads 0
+06:13:57 |   [PASS] PWM resumed where it stopped (frozen, not reset)
+06:13:57 |   [PASS] write to a gated block ignored
+06:13:57 |   [PASS] DMA kept its clock until done; gated afterwards
+06:13:57 | 
+06:13:57 | -- sleep-on-exit: 3 timer interrupts, one WFI --
+06:13:57 |   ticks when main resumed: 3, wake-ups 3
+06:13:57 |   [PASS] main resumed only after the third interrupt
+06:13:57 |   [PASS] 3 wake-ups (one per interrupt)
+06:13:57 | 
+06:13:57 | PMU checks passed: 0 failure(s) so far
+06:13:57 | 
+06:13:57 | -- watchdog fires during stop (no other wake-up source) --
+06:13:57 | OSOC
+06:13:57 OSOC banner seen: sending pmutest.bin (5648 bytes, sum 0x00068060)
+06:13:58 boot ROM checksum echo: 0x00068060 -> OK
+06:13:58 | 
+06:13:58 |   rebooted, watchdog CAUSE=1
+06:13:58 |   [PASS] watchdog reset the chip from stop mode
+06:13:58 |   [PASS] PMU back to its reset state (CTRL 0, all clocks on)
+06:13:58 | 
+06:13:58 | PMU TEST PASSED
+06:14:56 done, 2 load(s)
+

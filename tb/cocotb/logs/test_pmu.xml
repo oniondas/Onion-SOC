@@ -1,0 +1,7 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1796250048" />
+    <testcase name="registers" classname="test_pmu" file="/home/user/onion-soc/tb/cocotb/test_pmu.py" lineno="18" time="0.0028553009033203125" sim_time_ns="240.001" ratio_time="84054.5386025384" />
+    <testcase name="stop_rules" classname="test_pmu" file="/home/user/onion-soc/tb/cocotb/test_pmu.py" lineno="33" time="0.3647441864013672" sim_time_ns="37360.001000000004" ratio_time="102427.95469504423" />
+  </testsuite>
+</testsuites>

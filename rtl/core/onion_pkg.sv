@@ -60,7 +60,17 @@ package onion_pkg;
   typedef enum logic [1:0] { SRCA_RS1 = 2'd0, SRCA_PC = 2'd1, SRCA_ZERO = 2'd2 } srca_e;
   typedef enum logic [0:0] { SRCB_RS2 = 1'b0, SRCB_IMM = 1'b1 } srcb_e;
   typedef enum logic [2:0] { WB_ALU = 3'd0, WB_PC4 = 3'd1, WB_CSR = 3'd2,
-                             WB_MDU = 3'd3, WB_MEM = 3'd4, WB_BMU = 3'd5 } wbsel_e;
+                             WB_MDU = 3'd3, WB_MEM = 3'd4, WB_BMU = 3'd5,
+                             WB_SIMD = 3'd6 } wbsel_e;
+
+  // v2.2 packed SIMD (simd.sv): lane-ALU operation; the width is a separate bit
+  typedef enum logic [3:0] {
+    SIMD_ADD = 4'd0, SIMD_SUB = 4'd1, SIMD_SADD = 4'd2, SIMD_SSUB = 4'd3, SIMD_SADDU = 4'd4,
+    SIMD_MIN = 4'd5, SIMD_MAX = 4'd6, SIMD_MINU = 4'd7, SIMD_MAXU = 4'd8,
+    SIMD_SLL = 4'd9, SIMD_SRL = 4'd10, SIMD_SRA = 4'd11, SIMD_SEXTB = 4'd12
+  } simd_op_e;
+  localparam logic [6:0] OPC_OPIMM32 = 7'b0011011;   // v2.2: P extension (bit 31 = 1)
+  localparam logic [6:0] OPC_OP32    = 7'b0111011;
 
   // CSR operation (funct3[1:0])
   typedef enum logic [1:0] { CSR_NONE = 2'd0, CSR_RW = 2'd1, CSR_RS = 2'd2, CSR_RC = 2'd3 } csr_op_e;
@@ -99,6 +109,11 @@ package onion_pkg;
     logic        is_wfi;       // v2: WFI sleeps (core clock gated) until an enabled irq is pending
     logic        illegal;
     wbsel_e      wb_sel;
+    simd_op_e    simd_op;      // v2.2: valid when wb_sel == WB_SIMD
+    logic        simd_b;       //       8-bit lanes (else 16)
+    logic [1:0]  simd_su;      //       dot product: {rs1 signed, rs2 signed}
+    logic        is_pmac;      //       dot product (finished in MEM, like MUL)
+    logic        use_rs3;      //       reads rd as the accumulator
   } ctrl_t;
 
   // ---------------------------------------------------------------- CSR addresses
@@ -106,6 +121,16 @@ package onion_pkg;
   localparam logic [11:0] CSR_MISA      = 12'h301;
   localparam logic [11:0] CSR_MIE       = 12'h304;
   localparam logic [11:0] CSR_MTVEC     = 12'h305;
+  localparam logic [11:0] CSR_MCOUNTEREN = 12'h306;   // v2.2
+  localparam logic [11:0] CSR_MTVT      = 12'h307;    // v2.2 CLIC
+  localparam logic [11:0] CSR_MNXTI     = 12'h345;
+  localparam logic [11:0] CSR_MINTTHRESH = 12'h347;
+  localparam logic [11:0] CSR_MSCRATCHCSW  = 12'h348;
+  localparam logic [11:0] CSR_MSCRATCHCSWL = 12'h349;
+  localparam logic [11:0] CSR_MINTSTATUS = 12'hFB1;
+  localparam logic [11:0] CSR_PMPCFG0   = 12'h3A0;    // v2.2 PMP
+  localparam logic [11:0] CSR_PMPCFG1   = 12'h3A1;
+  localparam logic [11:0] CSR_PMPADDR0  = 12'h3B0;
   localparam logic [11:0] CSR_MSCRATCH  = 12'h340;
   localparam logic [11:0] CSR_MEPC      = 12'h341;
   localparam logic [11:0] CSR_MCAUSE    = 12'h342;
@@ -132,7 +157,10 @@ package onion_pkg;
   localparam logic [4:0] EXC_ILLEGAL        = 5'd2;
   localparam logic [4:0] EXC_BREAKPOINT     = 5'd3;
   localparam logic [4:0] EXC_LADDR_MISALIGN = 5'd4;
+  localparam logic [4:0] EXC_LACCESS        = 5'd5;    // v2.2: PMP
   localparam logic [4:0] EXC_SADDR_MISALIGN = 5'd6;
+  localparam logic [4:0] EXC_SACCESS        = 5'd7;    // v2.2: PMP
+  localparam logic [4:0] EXC_ECALL_U        = 5'd8;    // v2.2: U-mode
   localparam logic [4:0] EXC_ECALL_M        = 5'd11;
   // interrupt causes
   localparam logic [4:0] IRQ_MSI = 5'd3;

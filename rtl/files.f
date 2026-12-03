@@ -6,8 +6,10 @@ rtl/core/clk_gate.sv
 rtl/core/regfile.sv
 rtl/core/mul.sv
 rtl/core/bmu.sv
+rtl/core/simd.sv
 rtl/core/mdu.sv
 rtl/core/bpred.sv
+rtl/core/pmp.sv
 rtl/core/csr.sv
 rtl/core/core.sv
 rtl/cache/icache.sv
@@ -29,6 +31,8 @@ rtl/periph/dma.sv
 rtl/debug/jtag_dtm.sv
 rtl/debug/dm.sv
 rtl/periph/intc.sv
+rtl/periph/clic.sv
+rtl/periph/pmu.sv
 rtl/periph/simctrl.sv
 rtl/accel/mac_accel.sv
 rtl/top/soc_top.sv

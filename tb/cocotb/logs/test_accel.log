@@ -1,28 +1,29 @@
+Archive ar -rcs Vtop__ALL.a Vtop.o Vtop___024root__DepSet_h84412442__0.o Vtop___024root__DepSet_h84412442__1.o Vtop___024root__DepSet_h84412442__2.o Vtop___024root__DepSet_heccd7ead__0.o Vtop_sdp_ram__W10_D40__DepSet_h31e7ab4f__0.o Vtop__Dpi.o Vtop___024root__Slow.o Vtop___024root__DepSet_h84412442__0__Slow.o Vtop___024root__DepSet_h84412442__1__Slow.o Vtop___024root__DepSet_heccd7ead__0__Slow.o Vtop_onion_pkg__Slow.o Vtop_onion_pkg__DepSet_hffe6ff17__0__Slow.o Vtop_onion_pkg__DepSet_h332bc3fa__0__Slow.o Vtop_sdp_ram__W10_D40__Slow.o Vtop_sdp_ram__W10_D40__DepSet_h31e7ab4f__0__Slow.o Vtop_sdp_ram__W10_D40__DepSet_h792af7b2__0__Slow.o Vtop__Syms.o
      -.--ns INFO     gpi                                ..mbed/gpi_embed.cpp:79   in set_program_name_in_venv        Did not detect Python virtual environment. Using system-wide Python interpreter
      -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:101  in gpi_print_registered_impl       VPI registered
      0.00ns INFO     cocotb                             Running on Verilator version 5.020 2024-01-01
      0.00ns INFO     cocotb                             Running tests with cocotb v1.9.2 from /usr/local/lib/python3.13/site-packages/cocotb
-     0.00ns INFO     cocotb                             Seeding Python random module with 1796181978
+     0.00ns INFO     cocotb                             Seeding Python random module with 1796250076
      0.00ns INFO     cocotb.regression                  Found test test_accel.random_jobs
      0.00ns INFO     cocotb.regression                  Found test test_accel.readback_and_regs
      0.00ns INFO     cocotb.regression                  Found test test_accel.packed_view
      0.00ns INFO     cocotb.regression                  running random_jobs (1/3)
-360330.00ns INFO     cocotb.regression                  random_jobs passed
-360330.00ns INFO     cocotb.regression                  running readback_and_regs (2/3)
-361470.00ns INFO     cocotb.regression                  readback_and_regs passed
-361470.00ns INFO     cocotb.regression                  running packed_view (3/3)
+361690.00ns INFO     cocotb.regression                  random_jobs passed
+361690.00ns INFO     cocotb.regression                  running readback_and_regs (2/3)
+362830.00ns INFO     cocotb.regression                  readback_and_regs passed
+362830.00ns INFO     cocotb.regression                  running packed_view (3/3)
                                                           CTRL[4] PACK: word i of a buffer window = {e[2i+1], e[2i]}. Load X/W packed,
                                                           run FIR jobs (odd and even lengths), read Y packed and unpacked, and check
                                                           the packed and unpacked views of X/W agree.
-436930.00ns INFO     cocotb.regression                  packed_view passed
-436930.00ns INFO     cocotb.regression                  **************************************************************************************
+438530.00ns INFO     cocotb.regression                  packed_view passed
+438530.00ns INFO     cocotb.regression                  **************************************************************************************
                                                         ** TEST                          STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
                                                         **************************************************************************************
-                                                        ** test_accel.random_jobs         PASS      360330.00           3.76      95725.10  **
-                                                        ** test_accel.readback_and_regs   PASS        1140.00           0.01      99094.56  **
-                                                        ** test_accel.packed_view         PASS       75460.00           0.78      96127.73  **
+                                                        ** test_accel.random_jobs         PASS      361690.00           3.68      98200.69  **
+                                                        ** test_accel.readback_and_regs   PASS        1140.00           0.01     101333.25  **
+                                                        ** test_accel.packed_view         PASS       75700.00           0.80      95044.36  **
                                                         **************************************************************************************
-                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0             436930.00           4.65      93911.75  **
+                                                        ** TESTS=3 PASS=3 FAIL=0 SKIP=0             438530.00           4.58      95781.66  **
                                                         **************************************************************************************
                                                         
 - :0: Verilog $finish
