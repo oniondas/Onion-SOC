@@ -1,0 +1,53 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p.....|....."
+  },
+  {},
+  [
+   "pmu / core",
+   {
+    "name": "sleep_q (core)",
+    "wave": "0.1...|..0.."
+   },
+   {
+    "name": "stop_q",
+    "wave": "0..1..|.0..."
+   },
+   {
+    "name": "irq_wake",
+    "wave": "0.....|1...."
+   }
+  ],
+  {},
+  [
+   "clocks",
+   {
+    "name": "cclk (core)",
+    "wave": "p..l..|..p.."
+   },
+   {
+    "name": "sclk (stop domain)",
+    "wave": "p...l.|..p.."
+   },
+   {
+    "name": "pwm_clk (CLKEN ∧ ¬stop)",
+    "wave": "p...l.|..p.."
+   },
+   {
+    "name": "aclk (always-on)",
+    "wave": "p.....|....."
+   }
+  ]
+ ],
+ "head": {
+  "text": "Stop mode: enter on WFI with DEEP = 1, leave on an interrupt"
+ },
+ "foot": {
+  "text": "from simulation: pmutest, first stop, cycles 22952–22957 and 25912–25917 (2959 cycles stopped)"
+ },
+ "config": {
+  "hscale": 2
+ }
+}

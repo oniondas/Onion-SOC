@@ -1,0 +1,63 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p......."
+  },
+  {},
+  [
+   "CLIC",
+   {
+    "name": "ip[24]",
+    "wave": "01.0...."
+   },
+   {
+    "name": "irq_valid",
+    "wave": "0.10...."
+   },
+   {
+    "name": "ack_q (mask)",
+    "wave": "0..10..."
+   }
+  ],
+  {},
+  [
+   "core",
+   {
+    "name": "take_trap",
+    "wave": "0.10...."
+   },
+   {
+    "name": "vf_arm_q",
+    "wave": "0..10..."
+   },
+   {
+    "name": "vf_wait_q",
+    "wave": "0...10.."
+   },
+   {
+    "name": "vf_go_q",
+    "wave": "0....10."
+   },
+   {
+    "name": "pc_f",
+    "wave": "=...=.==",
+    "data": [
+     "nop",
+     "table entry",
+     "handler",
+     "mret"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "CLIC hardware vectoring: interrupt 24 → table word → handler"
+ },
+ "foot": {
+  "text": "from simulation: clictest, first warm vectored trap, cycles 21641–21648"
+ },
+ "config": {
+  "hscale": 3
+ }
+}

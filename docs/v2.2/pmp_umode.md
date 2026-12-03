@@ -115,8 +115,10 @@ the high half.
 
 ## Cost
 
-* **CPI: none.** Both checks run in parallel with existing logic. CoreMark stays
-  3.390/MHz (CPI 1.109) and Dhrystone 0.940, cycle for cycle the same as v2.1.
+* **CPI: none.** Both checks run in parallel with existing logic. On the M1 tree CoreMark
+  stayed 3.390/MHz (CPI 1.109) and Dhrystone 0.940, cycle for cycle the same as v2.1.
+  (The final v2.2 tree measures 3.367 because of the registered crossbar grant in the
+  FPGA timing baseline, not because of the PMP; see `docs/v2.2/RESULTS.md`.)
 * **Area and timing (Vivado, Arty A7-35T, perf strategy), first version with the
   check in EX:** +2,400 LUTs (11,511 → 13,907, +21 %) and +350 FFs over the same
   tree without PMP. The CSR block grew by 954 LUTs, which includes the comparators

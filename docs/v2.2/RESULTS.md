@@ -16,7 +16,7 @@ with the `perf` strategy, one full synth + place + route per clock.
 
 | Benchmark | v2.2 | Change from v2.1 |
 |---|---|---|
-| CoreMark/MHz | 3.367 (CPI 1.117) | unchanged |
+| CoreMark/MHz | 3.367 (CPI 1.117) | −0.7 % (v2.1: 3.390), from the FPGA timing work, not from the v2.2 features (below) |
 | DMIPS/MHz | 0.940 | unchanged |
 | CLIC interrupt latency | 12 cycles vectored, 10 common entry | new |
 | Wake-up from stop / sleep | 4–5 / 6 cycles | new |
@@ -24,9 +24,13 @@ with the `perf` strategy, one full synth + place + route per clock.
 | Q15 FIR 16 taps, SIMD vs RV32IM | 4.0× (accelerator, CPU-fed: 5.2×) | new |
 | int8 FC layer 64→16, SIMD vs RV32IM | 5.5× | new |
 
-None of the features cost a cycle on existing code. The pipeline changes that
+None of the v2.2 features cost a cycle on existing code. The pipeline changes that
 moved traps later (PMP and misalignment taken in MEM) only add a cycle when
-the trap actually happens.
+the trap actually happens. The 0.7 % CoreMark drop comes from one change in the FPGA
+timing baseline the features were built on: the crossbar grant is now registered
+(commit 36d09e2, `docs/fpga/v2.2-fpga.md` §3), which adds one cycle per bus transaction (a cache refill burst or an uncached load/store,
+not per beat). Same CoreMark binary on each tree: 3.390 on the commit before it, 3.367
+from it on, and 3.367 at every v2.2 milestone after it.
 
 ## FPGA cost (Artix-7 35T, Vivado `perf`)
 

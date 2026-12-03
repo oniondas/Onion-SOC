@@ -1,0 +1,91 @@
+{
+ "signal": [
+  {
+   "name": "clk",
+   "wave": "p......"
+  },
+  {},
+  [
+   "instructions",
+   {
+    "name": "sw zero,0(t1)",
+    "wave": "====x..",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "MEM: trap"
+    ]
+   },
+   {
+    "name": "auipc t1,0x1",
+    "wave": "x====x.",
+    "data": [
+     "IF",
+     "ID",
+     "EX",
+     "flushed"
+    ]
+   },
+   {
+    "name": "addi t1,t1,-1204",
+    "wave": "x.===x.",
+    "data": [
+     "IF",
+     "ID",
+     "flushed"
+    ]
+   },
+   {
+    "name": "lw s6,0(t1)",
+    "wave": "x..==x.",
+    "data": [
+     "IF",
+     "flushed"
+    ]
+   },
+   {
+    "name": "addi s0,s0,1",
+    "wave": "x...===",
+    "data": [
+     "IF",
+     "ID",
+     "EX"
+    ]
+   },
+   {
+    "name": "csrr s3,mcause",
+    "wave": "x....==",
+    "data": [
+     "IF",
+     "ID"
+    ]
+   }
+  ],
+  {},
+  [
+   "MEM",
+   {
+    "name": "m_q.pmp_bad",
+    "wave": "0..10.."
+   },
+   {
+    "name": "mem_redirect",
+    "wave": "0..10.."
+   },
+   {
+    "name": "dc_req (never raised)",
+    "wave": "0......"
+   }
+  ]
+ ],
+ "head": {
+  "text": "PMP-denied store: checked in EX, trapped in MEM, no D-cache request"
+ },
+ "foot": {
+  "text": "from simulation: pmp.S, first denied access, cycles 373–379"
+ },
+ "config": {
+  "hscale": 2
+ }
+}
