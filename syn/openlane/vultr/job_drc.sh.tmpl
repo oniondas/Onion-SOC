@@ -1,0 +1,25 @@
+#!/bin/bash
+# cloud-init user-data: KLayout DRC of a routed ASAP7 GDS with the OpenROAD-flow-scripts
+# ASAP7 deck (flow/platforms/asap7/drc/asap7_drc.py, run by flow/util/klayout_drc.py).
+# The input tarball holds 6_final.gds and the two scripts. Needs more RAM than a laptop.
+exec > /var/log/onionjob.log 2>&1
+set -x
+export DEBIAN_FRONTEND=noninteractive
+systemctl stop unattended-upgrades || true
+IN_URL='__IN_URL__'
+PUT_FINAL='__PUT_FINAL__'
+PUT_LOGS='__PUT_LOGS__'
+PUT_TAIL='__PUT_TAIL__'
+PUT_RC='__PUT_RC__'
+( while true; do tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"; sleep 60; done ) &
+apt-get update -q && apt-get install -y -q python3-pip python3-venv curl
+python3 -m venv /opt/venv && /opt/venv/bin/pip install -q klayout
+mkdir -p /opt/drc && cd /opt/drc && curl -sf -o in.tgz "$IN_URL" && tar xzf in.tgz
+nproc; free -g
+time /opt/venv/bin/python3 klayout_drc.py --deck asap7_drc.py --in-gds 6_final.gds --report-file drc.lyrdb
+rc=$?
+grep -c "<item>" drc.lyrdb
+tar czf /opt/final.tgz drc.lyrdb
+curl -s -X PUT -T /opt/final.tgz "$PUT_FINAL"
+echo $rc > /tmp/rc; curl -s -X PUT -T /tmp/rc "$PUT_RC"
+tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"

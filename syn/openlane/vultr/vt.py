@@ -51,7 +51,8 @@ elif cmd == "launch":
            "__PUT_LOGS__": url(c, "put_object", f"out/{name}/runlogs.tgz"),
            "__PUT_TAIL__": url(c, "put_object", f"out/{name}/tail.txt"),
            "__PUT_RC__": url(c, "put_object", f"out/{name}/rc"),
-           "__PERIOD__": period, "__DESIGN__": design}
+           "__PERIOD__": period, "__DESIGN__": design,
+           "__PDK__": os.environ.get("PDK", "sky130A"), "__SCL__": os.environ.get("SCL", "sky130_fd_sc_hd")}
     for k, v in rep.items(): t = t.replace(k, v)
     r = api("POST", "/instances", {"region": "ewr", "plan": plan, "os_id": 2284, "label": "onion-" + name,
         "hostname": "onion-" + name, "user_data": base64.b64encode(t.encode()).decode(), "backups": "disabled",

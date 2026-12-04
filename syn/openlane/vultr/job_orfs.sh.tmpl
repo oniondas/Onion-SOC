@@ -1,0 +1,57 @@
+#!/bin/bash
+# cloud-init user-data: one OpenROAD-flow-scripts run of the OnionSoC core on ASAP7
+# (predictive 7 nm, no fab). Results go to presigned S3 URLs, like job_ol.sh.tmpl.
+# The flow is implemented at the slow corner (CORNER=WC: SS, 0.63 V, 100 C); ORFS's ASAP7
+# default is BC (fast corner), which would report an optimistic Fmax. After the flow,
+# OpenSTA re-times the routed design with the extracted parasitics at the SS and TT libraries.
+exec > /var/log/onionjob.log 2>&1
+set -x
+export DEBIAN_FRONTEND=noninteractive
+systemctl stop unattended-upgrades || true
+IN_URL='__IN_URL__'
+PUT_FINAL='__PUT_FINAL__'
+PUT_LOGS='__PUT_LOGS__'
+PUT_TAIL='__PUT_TAIL__'
+PUT_RC='__PUT_RC__'
+PERIOD=__PERIOD__
+( while true; do tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"; sleep 60; done ) &
+apt-get update -q && apt-get install -y -q docker.io curl
+IMG=openroad/orfs:latest
+docker pull -q $IMG
+docker inspect --format '{{index .RepoDigests 0}}' $IMG
+mkdir -p /opt/des && cd /opt && curl -sf -o in.tgz "$IN_URL" && tar xzf in.tgz -C /opt/des
+sed -i "s/^set period .*/set period $PERIOD/" /opt/des/constraint.sdc
+cat /opt/des/config.mk; head -5 /opt/des/constraint.sdc
+nproc; free -g
+cat > /opt/des/sta.tcl <<'EOF'
+# Post-route re-timing at one library corner: sta.tcl <TT|SS>
+set c $::env(STA_CORNER)
+set R /work/results/asap7/onion_core/base
+read_db $R/6_final.odb
+foreach f [glob /OpenROAD-flow-scripts/flow/platforms/asap7/lib/NLDM/*RVT_${c}_nldm*.lib*] { read_liberty $f }
+foreach f [glob -nocomplain /OpenROAD-flow-scripts/flow/platforms/asap7/lib/NLDM/*DFFHQN*RVT_${c}_nldm_FAKE.lib*] { read_liberty $f }
+read_sdc $R/6_final.sdc
+read_spef $R/6_final.spef
+set_propagated_clock [all_clocks]
+puts "CORNER $c"
+puts "WNS [sta::worst_slack -max]"
+puts "TNS [sta::total_negative_slack -max]"
+puts "HOLD_WNS [sta::worst_slack -min]"
+report_checks -path_delay max -from [all_registers -clock_pins] -to [all_registers -data_pins] -digits 1 -fields {fanout}
+report_checks -path_delay max -digits 1
+report_power
+EOF
+time docker run --rm --name orfs -v /opt/des:/des -v /opt/work:/work $IMG bash -c "
+  source /OpenROAD-flow-scripts/env.sh && cd /OpenROAD-flow-scripts/flow &&
+  make DESIGN_CONFIG=/des/config.mk WORK_HOME=/work NUM_CORES=\$(nproc); m=\$?
+  for c in SS TT; do STA_CORNER=\$c openroad -exit -no_init /des/sta.tcl > /work/sta_\$c.txt 2>&1; done
+  ls /OpenROAD-flow-scripts/flow/platforms/asap7 > /work/platform_ls.txt; exit \$m"
+rc=$?
+ls -R /opt/work | head -80
+cd /opt/work
+tar czf /opt/final.tgz results/asap7/onion_core/base/6_final.* results/asap7/onion_core/base/1_synth.v reports sta_*.txt platform_ls.txt
+tar czf /opt/runlogs.tgz logs reports sta_*.txt
+curl -s -X PUT -T /opt/final.tgz "$PUT_FINAL"
+curl -s -X PUT -T /opt/runlogs.tgz "$PUT_LOGS"
+echo $rc > /tmp/rc; curl -s -X PUT -T /tmp/rc "$PUT_RC"
+tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"

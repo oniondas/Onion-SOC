@@ -243,7 +243,7 @@ module csr
   // bound). cfg keeps R, W, X, A, L (bits 6:5 read 0), and the reserved
   // combination R = 0, W = 1 is stored as W = 0.
   function automatic logic [7:0] cfg_legal(input logic [7:0] v);
-    return {v[7], 2'b00, v[4:3], v[2], v[1] & v[0], v[0]};
+    cfg_legal = {v[7], 2'b00, v[4:3], v[2], v[1] & v[0], v[0]};
   endfunction
   logic [7:0] pmp_lock;
   for (genvar i = 0; i < 8; i++) begin : g_lock

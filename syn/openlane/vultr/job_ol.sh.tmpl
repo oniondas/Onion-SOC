@@ -1,5 +1,6 @@
 #!/bin/bash
 # cloud-init user-data: one LibreLane run of the OnionSoC core, results to presigned S3 URLs.
+# PDK / SCL: sky130A + sky130_fd_sc_hd (default) or ihp-sg13g2 + sg13g2_stdcell.
 exec > /var/log/onionjob.log 2>&1
 set -x
 export DEBIAN_FRONTEND=noninteractive
@@ -11,11 +12,13 @@ PUT_TAIL='__PUT_TAIL__'
 PUT_RC='__PUT_RC__'
 PERIOD=__PERIOD__
 DESIGN=__DESIGN__
+PDK=__PDK__
+SCL=__SCL__
 ( while true; do tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"; sleep 60; done ) &
 apt-get update -q && apt-get install -y -q docker.io python3-pip python3-venv curl
 python3 -m venv /opt/venv && /opt/venv/bin/pip install -q librelane==3.0.17
 H=8afc8346a57fe1ab7934ba5a6056ea8b43078e71
-/opt/venv/bin/ciel enable --pdk-family sky130 $H
+case $PDK in sky130*) /opt/venv/bin/ciel enable --pdk-family sky130 $H ;; esac
 docker pull -q ghcr.io/librelane/librelane:3.0.17
 mkdir -p /opt/core && cd /opt && curl -sf -o in.tgz "$IN_URL" && tar xzf in.tgz -C /opt/core
 cd /opt/core
@@ -24,7 +27,7 @@ sed -i "s/^set period .*/set period $PERIOD/" core.sdc
 cat config.json; head -5 core.sdc
 nproc; free -g
 time docker run --rm --name ol --user 0:0 -v /root:/root -v /opt:/opt -e PDK_ROOT=/root/.ciel -w /opt/core \
-  ghcr.io/librelane/librelane:3.0.17 python3 -m librelane --docker-no-tty --pdk sky130A --scl sky130_fd_sc_hd --run-tag run config.json
+  ghcr.io/librelane/librelane:3.0.17 python3 -m librelane --docker-no-tty --pdk $PDK --scl $SCL --run-tag run config.json
 rc=$?
 R=/opt/core/runs/run
 ls $R; ls $R/final
