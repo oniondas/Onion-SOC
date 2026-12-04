@@ -114,7 +114,7 @@ and manufacturable) is in progress. Nothing has been made in silicon. Flow:
 
 | | v1 | v2 | v2.1 | v2.2 |
 |---|---|---|---|---|
-| Theme | first working SoC | more peripherals, DMA, debug, clock gating | fix v2's measured weak spots | real-MCU features |
+| Focus | first working SoC | more peripherals, DMA, debug, clock gating | fix v2's measured weak spots | user mode and PMP, CLIC, sleep and stop modes, packed SIMD |
 | ISA | RV32IM | + Zba, Zbb | same | + packed SIMD, U-mode, PMP |
 | CoreMark/MHz (own build) | 2.713 | 3.218 | 3.390 | 3.367 |
 | Best board result | – | – | 212 CoreMark at 62.5 MHz | **240 CoreMark at 71.4 MHz** |
