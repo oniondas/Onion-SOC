@@ -30,6 +30,7 @@ Nothing has been made in silicon.
 | FIR 16 taps × 256 samples vs software, CPU copies data | sim | 7.84× | 7.93× | 7.39× (accelerator unchanged; the software baseline got faster) | not re-measured (accelerator unchanged) |
 | FIR vs software, best path | sim | 7.84× | **32.5×** (DMA, data in scratchpad) | 30.2× (same hardware; faster software baseline) | not re-measured (accelerator unchanged); Q15 FIR on packed SIMD alone: 4.0× over RV32IM |
 | FIR vs software, data in cached SRAM | sim | 7.84× | **26.8×** (DMA + flush) | not re-measured (DMA unchanged) | not re-measured |
+| int8 MNIST CNN, whole inference, SIMD vs RV32IM | sim + board | – | – | – | **4.16×** (294 vs 70.6 inferences/s at 71.4 MHz, 98.85 % accuracy, docs/v2.2/tinyml.md) |
 | Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | **89.9 MHz** reg-to-reg (81.6 incl. debug-port paths, see note) | 77.2 MHz reg-to-reg (−14 % vs v2.1) |
 | Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | **47.2 MHz** | 40.6 MHz reg-to-reg |
 | Core std-cell area after layout | layout | 0.536 mm² (die 0.896 mm²) | **pending** | **0.502 mm²** (die 1.025 mm², 30 % utilisation) | 0.724 mm² (die 1.489 mm²) |
