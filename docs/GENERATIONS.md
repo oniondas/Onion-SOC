@@ -139,7 +139,10 @@ placement, buffering and repair.
   cell (0.186 mm² of it antenna diodes), the same measure as v2.1's 0.502 mm². The same core on
   ASAP7 (predictive 7 nm, OpenROAD flow scripts, worst-case corner, 1.5 ns target): 608 MHz TT,
   404 MHz SS register-to-register, 6 108 µm² std cells, router DRC 0, netlist equivalence
-  passes, no sign-off DRC/LVS. IHP SG13G2 run in progress.
+  passes, no sign-off DRC/LVS. IHP SG13G2 (130 nm, LibreLane 3.0.17, same SDC and 10 ns target):
+  typ −3.143 ns → 76.1 MHz, slow (125 °C, 1.08 V) −11.032 ns → 47.5 MHz register-to-register,
+  1.220 mm² std cells (die 2.336 mm²), DRC 0 (Magic, KLayout), LVS clean, antenna 0
+  (syn/openlane/results/v2.2/SUMMARY.md).
 * **v2.2 board rows**: Vivado 2026.1 bitstream at 71.4 MHz (PLL), firmware over UART;
   logs in `fpga/vivado/results/v2.2/board_71mhz/`. CoreMark takes 11 878 431 cycles for 40
   iterations on the board and in Verilator. v2.1: `fpga/vivado/results/board/`.

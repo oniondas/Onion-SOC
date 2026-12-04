@@ -1,0 +1,165 @@
+OpenROAD unknown 
+Features included (+) or not (-): -GPU +GUI
+This program is licensed under the BSD-3 license. See the LICENSE file for details.
+Components of this program may be licensed under more restrictive licenses which must be honored.
+CORNER SS
+WNS -1076.4961187730473
+TNS -994236.4198360426
+HOLD_WNS 11.432799197516918
+Startpoint: m_q[155]$_DFFE_PP_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: m_q[178]$_DFFE_PP_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout  Delay   Time   Description
+-------------------------------------------------------------
+          0.0    0.0   clock clk (rise edge)
+        495.5  495.5   clock network delay (propagated)
+          0.0  495.5 ^ m_q[155]$_DFFE_PP_/CLK (DFFHQNx1_ASAP7_75t_R)
+     2   80.1  575.6 ^ m_q[155]$_DFFE_PP_/QN (DFFHQNx1_ASAP7_75t_R)
+     2   22.0  597.6 v _45010_/Y (INVx1_ASAP7_75t_R)
+     3   76.4  674.0 v _79860_/SN (HAxp5_ASAP7_75t_R)
+     2   47.1  721.1 v rebuffer15092/Y (BUFx3_ASAP7_75t_R)
+     2   69.0  790.2 v _47020_/Y (OR5x1_ASAP7_75t_R)
+     2   34.8  825.0 v place13583/Y (BUFx3_ASAP7_75t_R)
+     2   29.1  854.1 v _47144_/Y (OA21x2_ASAP7_75t_R)
+     3   37.2  891.3 v _47150_/Y (AO31x2_ASAP7_75t_R)
+     1   33.2  924.5 v rebuffer15440/Y (BUFx2_ASAP7_75t_R)
+     7   28.7  953.2 v rebuffer15103/Y (BUFx6f_ASAP7_75t_R)
+     2   36.2  989.4 v _47155_/Y (AND5x1_ASAP7_75t_R)
+     2   63.0 1052.5 v _47165_/Y (OR3x1_ASAP7_75t_R)
+     2   47.1 1099.5 v _47185_/Y (OA21x2_ASAP7_75t_R)
+     2   39.1 1138.6 v _47186_/Y (OR2x2_ASAP7_75t_R)
+     2   14.5 1153.1 ^ _47188_/Y (INVx2_ASAP7_75t_R)
+     2   42.6 1195.7 v _47190_/Y (AOI21x1_ASAP7_75t_R)
+     3   37.6 1233.3 ^ _47191_/Y (INVx2_ASAP7_75t_R)
+     4   37.6 1271.0 ^ place11719/Y (BUFx3_ASAP7_75t_R)
+     2   32.6 1303.6 ^ _68262_/Y (AND2x2_ASAP7_75t_R)
+     1   20.2 1323.8 v _79868_/CON (HAxp5_ASAP7_75t_R)
+     1   25.5 1349.3 ^ _51562_/Y (INVx1_ASAP7_75t_R)
+     1   64.7 1414.0 v _77244_/SN (FAx1_ASAP7_75t_R)
+     1   21.6 1435.7 ^ _51678_/Y (INVx1_ASAP7_75t_R)
+     1   22.0 1457.7 v _78589_/CON (HAxp5_ASAP7_75t_R)
+     1   18.4 1476.1 ^ _78589_/SN (HAxp5_ASAP7_75t_R)
+     1   17.9 1494.0 v _67530_/Y (INVx1_ASAP7_75t_R)
+     1   43.1 1537.1 v _78133_/SN (HAxp5_ASAP7_75t_R)
+     1   23.5 1560.6 ^ _52310_/Y (INVx1_ASAP7_75t_R)
+     1   59.9 1620.5 v _76699_/SN (FAx1_ASAP7_75t_R)
+     1   21.8 1642.4 ^ _52705_/Y (INVx1_ASAP7_75t_R)
+     2   27.3 1669.7 v _77944_/CON (HAxp5_ASAP7_75t_R)
+     1   28.6 1698.2 ^ _51047_/Y (INVx1_ASAP7_75t_R)
+     2   34.0 1732.2 v _76709_/CON (FAx1_ASAP7_75t_R)
+     1   43.3 1775.5 v _74249_/Y (OA21x2_ASAP7_75t_R)
+     2   38.4 1813.9 v _74250_/Y (OA21x2_ASAP7_75t_R)
+     1   37.4 1851.4 v _74263_/Y (OA21x2_ASAP7_75t_R)
+     2   39.1 1890.5 v _74264_/Y (OA21x2_ASAP7_75t_R)
+     1   37.4 1927.9 v _74277_/Y (OA21x2_ASAP7_75t_R)
+     2   38.4 1966.3 v _74278_/Y (OA21x2_ASAP7_75t_R)
+     1   38.1 2004.4 v _74289_/Y (OA21x2_ASAP7_75t_R)
+     2   39.2 2043.6 v _74290_/Y (OA21x2_ASAP7_75t_R)
+     2   40.0 2083.6 v _74305_/Y (OA21x2_ASAP7_75t_R)
+     3   42.3 2125.8 v _74315_/Y (OA21x2_ASAP7_75t_R)
+     2   53.3 2179.1 v _74336_/Y (OA211x2_ASAP7_75t_R)
+     1   61.0 2240.1 v _74352_/Y (OR5x1_ASAP7_75t_R)
+     2   49.6 2289.7 v _74356_/Y (AO32x1_ASAP7_75t_R)
+     1   38.8 2328.5 v _74361_/Y (OA21x2_ASAP7_75t_R)
+     1   37.2 2365.7 v _74362_/Y (OA21x2_ASAP7_75t_R)
+     1   49.5 2415.2 ^ _74363_/Y (XOR2x2_ASAP7_75t_R)
+     1   33.8 2449.0 ^ _74364_/Y (AO21x2_ASAP7_75t_R)
+     1   28.1 2477.1 v _76567_/CON (FAx1_ASAP7_75t_R)
+     1   27.8 2504.9 ^ _76567_/SN (FAx1_ASAP7_75t_R)
+     1   26.9 2531.7 v _67959_/Y (INVx1_ASAP7_75t_R)
+     1   37.7 2569.5 ^ _76598_/CON (FAx1_ASAP7_75t_R)
+     1   69.0 2638.5 v _69775_/Y (XNOR2x2_ASAP7_75t_R)
+     1   44.3 2682.9 ^ _69776_/Y (XNOR2x2_ASAP7_75t_R)
+     1   53.5 2736.3 v _69777_/Y (XNOR2x2_ASAP7_75t_R)
+     1   43.7 2780.1 ^ _69778_/Y (XNOR2x2_ASAP7_75t_R)
+     1   66.4 2846.5 v _69779_/Y (XNOR2x2_ASAP7_75t_R)
+     1   52.3 2898.8 v _70267_/Y (AO221x1_ASAP7_75t_R)
+     1   37.3 2936.1 v _70270_/Y (OA21x2_ASAP7_75t_R)
+          0.1 2936.1 v m_q[178]$_DFFE_PP_/D (DFFHQNx1_ASAP7_75t_R)
+              2936.1   data arrival time
+
+       1500.0 1500.0   clock clk (rise edge)
+        478.3 1978.3   clock network delay (propagated)
+        -37.5 1940.8   clock uncertainty
+         21.6 1962.4   clock reconvergence pessimism
+              1962.4 ^ m_q[178]$_DFFE_PP_/CLK (DFFHQNx1_ASAP7_75t_R)
+          0.7 1963.1   library setup time
+              1963.1   data required time
+-------------------------------------------------------------
+              1963.1   data required time
+              -2936.1   data arrival time
+-------------------------------------------------------------
+              -973.0   slack (VIOLATED)
+
+
+Startpoint: m_q[156]$_DFFE_PP_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: clic_ack (output port clocked by clk)
+Path Group: clk
+Path Type: max
+
+ Delay   Time   Description
+-------------------------------------------------------
+   0.0    0.0   clock clk (rise edge)
+ 495.0  495.0   clock network delay (propagated)
+   0.0  495.0 ^ m_q[156]$_DFFE_PP_/CLK (DFFHQNx1_ASAP7_75t_R)
+  74.5  569.5 ^ m_q[156]$_DFFE_PP_/QN (DFFHQNx1_ASAP7_75t_R)
+  19.9  589.4 v _45011_/Y (INVx1_ASAP7_75t_R)
+  35.7  625.1 ^ _77981_/CON (HAxp5_ASAP7_75t_R)
+  31.0  656.0 v _77981_/SN (HAxp5_ASAP7_75t_R)
+  42.6  698.7 v rebuffer15089/Y (BUFx3_ASAP7_75t_R)
+  31.3  729.9 v rebuffer15088/Y (BUFx2_ASAP7_75t_R)
+  30.3  760.2 v place13899/Y (BUFx2_ASAP7_75t_R)
+  58.1  818.4 v _47022_/Y (OR4x1_ASAP7_75t_R)
+  34.6  853.0 v _47023_/Y (AND2x2_ASAP7_75t_R)
+  30.9  883.9 v place13404/Y (BUFx2_ASAP7_75t_R)
+  15.0  898.9 ^ _47830_/Y (OAI21x1_ASAP7_75t_R)
+  87.4  986.3 ^ _48042_/Y (AO221x1_ASAP7_75t_R)
+  86.9 1073.2 ^ _48253_/Y (OA21x2_ASAP7_75t_R)
+  41.1 1114.3 v _48254_/Y (INVx3_ASAP7_75t_R)
+  55.0 1169.3 v place12063/Y (BUFx3_ASAP7_75t_R)
+  69.7 1239.0 v place12062/Y (BUFx2_ASAP7_75t_R)
+  90.4 1329.5 v _78902_/SN (HAxp5_ASAP7_75t_R)
+  69.7 1399.2 v _57812_/Y (OR4x1_ASAP7_75t_R)
+  77.1 1476.3 v _57813_/Y (OR4x1_ASAP7_75t_R)
+  81.6 1557.9 v _57814_/Y (OR3x2_ASAP7_75t_R)
+  74.8 1632.7 v _57855_/Y (OR3x1_ASAP7_75t_R)
+  38.8 1671.5 v _57879_/Y (AND3x1_ASAP7_75t_R)
+  32.9 1704.4 v _57882_/Y (AO21x1_ASAP7_75t_R)
+  64.5 1768.9 v _57883_/Y (AO211x2_ASAP7_75t_R)
+  66.0 1834.9 v _58797_/Y (OA21x2_ASAP7_75t_R)
+  31.0 1865.9 ^ _58798_/Y (NAND3x2_ASAP7_75t_R)
+  36.2 1902.1 ^ _61193_/Y (OR3x2_ASAP7_75t_R)
+  22.2 1924.3 v _61194_/Y (AOI21x1_ASAP7_75t_R)
+  52.1 1976.4 v _64341_/Y (AO21x2_ASAP7_75t_R)
+  72.9 2049.3 v _75933_/Y (AO32x2_ASAP7_75t_R)
+  39.3 2088.5 v output290/Y (BUFx6f_ASAP7_75t_R)
+   0.4 2089.0 v clic_ack (out)
+       2089.0   data arrival time
+
+1500.0 1500.0   clock clk (rise edge)
+   0.0 1500.0   clock network delay (propagated)
+ -37.5 1462.5   clock uncertainty
+   0.0 1462.5   clock reconvergence pessimism
+-450.0 1012.5   output external delay
+       1012.5   data required time
+-------------------------------------------------------
+       1012.5   data required time
+       -2089.0   data arrival time
+-------------------------------------------------------
+       -1076.5   slack (VIOLATED)
+
+
+[WARNING STA-2402] power activity propagation through registers did not converge after 50 passes.
+Group                  Internal  Switching    Leakage      Total
+                          Power      Power      Power      Power (Watts)
+----------------------------------------------------------------
+Sequential             1.01e-03   5.92e-05   1.64e-05   1.09e-03  16.1%
+Combinational          1.83e-03   2.53e-03   8.08e-05   4.44e-03  65.6%
+Clock                  7.66e-04   4.55e-04   1.95e-05   1.24e-03  18.3%
+Macro                  0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+Pad                    0.00e+00   0.00e+00   0.00e+00   0.00e+00   0.0%
+----------------------------------------------------------------
+Total                  3.61e-03   3.04e-03   1.17e-04   6.77e-03 100.0%
+                          53.4%      44.9%       1.7%

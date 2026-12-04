@@ -26,6 +26,10 @@ Built from standard-cell flip-flops they would be about 600 k cells.
 
 ## Results
 
+**v2.2 core on Sky130, IHP SG13G2 and ASAP7**: [results/v2.2/SUMMARY.md](results/v2.2/SUMMARY.md)
+(inputs for the other two kits in `ihp/` and `asap7/`).
+
+
 See [results/SUMMARY.md](results/SUMMARY.md) and REPORT.md §7.3. The best run is SDC v2 at
 12.5 ns:
 - setup WNS +0.71 ns at tt, so **Fmax ≈ 84.8 MHz (tt)** and ≈ 46 MHz (ss 100 °C, 1.60 V);

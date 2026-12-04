@@ -96,18 +96,21 @@ is used.
 
 The v2.2 core on its own (`rtl/core/`, without caches, memories or peripherals), taken from RTL to GDSII.
 
-| | Sky130 HD | ASAP7 (predictive) |
-|---|---|---|
-| Flow | LibreLane 3.0.17, 10 ns target | OpenROAD flow scripts, worst-case corner, 1.5 ns target |
-| Fmax, typical corner | **77.2 MHz** (tt 25 °C 1.80 V) | 608 MHz |
-| Fmax, slow corner | **40.6 MHz** (ss 100 °C 1.60 V) | 404 MHz |
-| Std-cell area | 0.724 mm² (die 1.489 mm²) | 6 108 µm² (48 452 cells) |
-| Checks | DRC 0 (Magic, KLayout), LVS clean, antenna 0 | router DRC 0, netlist equivalence passes, no sign-off DRC or LVS |
+| | Sky130 HD | IHP SG13G2 | ASAP7 (predictive) |
+|---|---|---|---|
+| Flow | LibreLane 3.0.17, 10 ns target | LibreLane 3.0.17, 10 ns target | OpenROAD flow scripts, worst-case corner, 1.5 ns target |
+| Fmax, typical corner | **77.2 MHz** (tt 25 °C 1.80 V) | **76.1 MHz** (typ 25 °C 1.20 V) | 608 MHz |
+| Fmax, slow corner | **40.6 MHz** (ss 100 °C 1.60 V) | **47.5 MHz** (slow 125 °C 1.08 V) | 404 MHz |
+| Std-cell area | 0.724 mm² (die 1.489 mm²) | 1.220 mm² (die 2.336 mm²) | 6 108 µm² (48 452 cells) |
+| Checks | DRC 0 (Magic, KLayout), LVS clean, antenna 0 | DRC 0 (Magic, KLayout), LVS clean, antenna 0 | router DRC 0, netlist equivalence passes, no sign-off DRC or LVS |
 
 On Sky130 the v2.2 core is about 14 % slower and 44 % larger than v2.1 (89.9 / 47.2 MHz,
-0.502 mm²); the core now also holds the PMP, the CLIC CSRs and the SIMD datapath. ASAP7 is a research kit,
-not a manufacturable process, so its numbers show scaling only. A run on IHP SG13G2 (130 nm, open
-and manufacturable) is in progress. Nothing has been made in silicon. Flow:
+0.502 mm²); the core now also holds the PMP, the CLIC CSRs and the SIMD datapath. IHP SG13G2
+(130 nm, open and manufacturable) gives the same typical speed as Sky130 in 1.7× the cell area.
+On all three nodes the limit is the same path: a result forwarded from MEM into the EX stage.
+ASAP7 is a research kit, not a manufacturable process, so its numbers show scaling only.
+Details: [syn/openlane/results/v2.2/SUMMARY.md](syn/openlane/results/v2.2/SUMMARY.md).
+Nothing has been made in silicon. Flow:
 [syn/openlane/](syn/openlane/README.md).
 
 ## Generations

@@ -1,0 +1,3 @@
+[miter_logger] [info] Starting solver
+[miter_logger] [info] SAT solver finished: UNSAT
+[miter_logger] [info] Circuits are IDENTICAL
