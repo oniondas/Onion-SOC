@@ -13,3 +13,6 @@ sw/**/build/
 syn/pdk/
 syn/build/
 __pycache__/
+model/tinyml/data/
+model/tinyml/golden_logits.bin
+sw/**/build-quick/

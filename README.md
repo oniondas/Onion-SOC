@@ -43,7 +43,10 @@ runs on the same Arty A7-35T: **240 CoreMark** (3.367 CoreMark/MHz, validated, 1
 for 40 iterations, the simulator's exact count), v1 demo 10 of 10, v2 demo 16 of 18 (the two
 I²C EEPROM checks: the board has no EEPROM), and the v2.2 tests all pass on the hardware:
 interrupt controller (latency 12 cycles vectored), sleep and stop (wake-up in 5 to 6 cycles,
-watchdog reset out of stop) and the SIMD benchmark (bit-exact, 3.4× to 6.3× over RV32IM). It uses
+watchdog reset out of stop) and the SIMD benchmark (bit-exact, 3.4× to 6.3× over RV32IM). A
+small int8 CNN reads MNIST digits on the board at **294 inferences/s** with SIMD (4.2× over
+RV32IM, 98.85 % test accuracy, every logit bit-exact with the Python model;
+[docs/v2.2/tinyml.md](docs/v2.2/tinyml.md)). It uses
 16 837 LUTs (81 %), 5 924 flip-flops, 6 DSP48 and 27 block-RAM tiles. Logs:
 [fpga/vivado/results/v2.2/](fpga/vivado/results/v2.2/board_71mhz/).
 
@@ -90,7 +93,7 @@ the v2.1-only view is in <a href="docs/figures/v2.1/">docs/figures/v2.1/</a>.</s
 | U-mode + PMP | M and U privilege, 8-entry PMP (TOR, NA4, NAPOT, lock), privileged spec 1.12 | riscv-tests 159/159 in M and U mode, trace-matched with the ISS |
 | CLIC | 32 interrupts, 8 levels/priorities, hardware vectoring, `mnxti` tail chaining (Smclic draft 0.9) | latency 12 cycles vectored, 10 common entry |
 | PMU | sleep, stop (bus, memories and stop-domain peripherals clocked off), sleep-on-exit, per-block clock enables | wake-up 6 cycles from sleep, 4–5 from stop |
-| Packed SIMD | 37 instructions of the RISC-V P draft 020: lane add/sub/saturate/min/max/shift, int8 and int16 dot products | int8 dot product 3.4× / 6.3×, Q15 FIR 4.0×, int8 FC layer 5.5× over RV32IM |
+| Packed SIMD | 37 instructions of the RISC-V P draft 020: lane add/sub/saturate/min/max/shift, int8 and int16 dot products | int8 dot product 3.4× / 6.3×, Q15 FIR 4.0×, int8 FC layer 5.5×, whole MNIST CNN 4.2× (294 inferences/s) over RV32IM |
 
 None of the features costs a cycle on existing code. CoreMark/MHz is 3.367 against v2.1's 3.390:
 the 0.7 % comes from the registered crossbar grant of the FPGA timing work, which also took the
@@ -270,11 +273,11 @@ rtl/periph/       UART, GPIO, timer, SPI, I²C, PWM, watchdog, DMA, interrupt co
 rtl/accel/        MAC / convolution accelerator
 rtl/debug/        JTAG DTM and RISC-V debug module
 rtl/top/          soc_top; rtl/files.f is the file list
-model/            Python golden models and the ISS
+model/            Python golden models and the ISS; model/tinyml/ trains and quantises the MNIST CNN
 tb/cocotb/        unit tests, RTL against the models
 tb/verilator/     full-SoC testbench
 sw/               boot ROM, crt0 and runtime, riscv-tests environment, CoreMark and
-                  Dhrystone ports, demo and test firmware
+                  Dhrystone ports, demo and test firmware, sw/tinyml/ int8 CNN kernels
 scripts/          regressions, trace compare, coverage, power estimate, demo
 syn/              Yosys flows (Artix-7, Sky130), area reports
 syn/openlane/     Sky130 RTL-to-GDSII flow for the core, and its results
@@ -299,7 +302,7 @@ Requirements: Verilator 5.0 or newer, Python 3 with cocotb 1.9, `riscv64-unknown
 scripts/fetch_third_party.sh            # riscv-tests and CoreMark at pinned commits
 make -C sw/bootrom && make -C sw/tests && make -C sw/demo
 make -C sw/bench/coremark && make -C sw/bench/dhrystone
-make -C sw/clictest && make -C sw/pmutest && make -C sw/simdbench   # v2.2 system tests
+make -C sw/clictest && make -C sw/pmutest && make -C sw/simdbench && make -C sw/tinyml quick   # v2.2 system tests
 make -C tb/verilator
 
 python3 scripts/run_isa_tests.py        # 159 tests, trace-compared against the ISS

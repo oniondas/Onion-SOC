@@ -10,7 +10,7 @@ cd "$ROOT"
 OUT=build/regress; mkdir -p $OUT
 rc=0
 scripts/fetch_third_party.sh >/dev/null
-for d in sw/bootrom sw/tests sw/demo sw/v2demo sw/clictest sw/pmutest sw/simdbench sw/cov sw/dbgtest sw/bench/coremark sw/bench/dhrystone; do
+for d in sw/bootrom sw/tests sw/demo sw/v2demo sw/clictest sw/pmutest sw/simdbench sw/tinyml sw/cov sw/dbgtest sw/bench/coremark sw/bench/dhrystone; do
   make -s -C $d >/dev/null || { echo "build failed: $d"; rc=1; }
 done
 make -s -C tb/verilator >/dev/null 2>$OUT/verilator.log || { echo "verilator build failed"; rc=1; }

@@ -23,6 +23,7 @@ with the `perf` strategy, one full synth + place + route per clock.
 | int8 dot product, 64 / 256 elements, SIMD vs RV32IM | 3.4× / 6.3× | new |
 | Q15 FIR 16 taps, SIMD vs RV32IM | 4.0× (accelerator, CPU-fed: 5.2×) | new |
 | int8 FC layer 64→16, SIMD vs RV32IM | 5.5× | new |
+| int8 MNIST CNN, whole inference, SIMD vs RV32IM ([tinyml.md](tinyml.md)) | 4.2× (294 vs 71 inferences/s at 71.4 MHz), 98.85 % accuracy | new |
 
 None of the v2.2 features cost a cycle on existing code. The pipeline changes that
 moved traps later (PMP and misalignment taken in MEM) only add a cycle when
@@ -46,6 +47,7 @@ firmware loaded over UART. Logs: `fpga/vivado/results/v2.2/board_71mhz/`.
 | CLIC test | – | – | **pass** (latency 12 vectored / 10 common) |
 | PMU test | – | – | **pass** (wake 6 from sleep, 5 from stop; watchdog reset from stop) |
 | SIMD bench, bit-exact | – | – | **pass** (3.44× / 6.32× / 4.01× / 5.53×) |
+| Tiny ML: int8 MNIST CNN, bit-exact | – | – | **pass** (40/40, 4.16×, 294 inferences/s) |
 
 The board runs take exactly the cycle counts the Verilator model predicts (CoreMark:
 11 878 431 cycles for 40 iterations on both). The two v2 demo failures are the I2C EEPROM

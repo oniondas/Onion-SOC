@@ -94,6 +94,15 @@ results["simd"] = ("PASS" if sok else "FAIL") + f" ({p.stdout.count('[PASS]')} c
     ", ".join(f"{k} {m.group(1) if m else '?'}x" for k, m in sp.items()) + ")"
 ok_all &= sok
 
+# v2.2 tiny ML: int8 MNIST CNN, RV32IM vs SIMD, every logit vs the Python golden model
+# (4 of the 40 embedded test images here; sw/tinyml's default build runs all 40)
+subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/tinyml"), "quick"], capture_output=True)
+p = run("tinyml", ["+sram=sw/tinyml/build-quick/tinyml.hex", "+uart_div=4", "+max_cycles=20000000"])
+tok = p.returncode == 0 and "TINYML PASSED" in p.stdout
+m = re.search(r"speedup (\S+)x", p.stdout)
+results["tiny ML"] = ("PASS" if tok else "FAIL") + f" (MNIST CNN bit-exact; SIMD {m.group(1) if m else '?'}x)"
+ok_all &= tok
+
 # JTAG debug: OpenOCD-style bit-banging of the TAP/DTM/DM against the running SoC
 gdb = ["--gdb"] if shutil.which("openocd") and shutil.which("gdb-multiarch") else []
 p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/debug_test.py")] + gdb,
