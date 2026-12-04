@@ -13,6 +13,8 @@ rtl/core/pmp.sv
 rtl/core/csr.sv
 rtl/core/core.sv
 rtl/cache/icache.sv
+rtl/cache/icache_pf.sv
+rtl/cache/icache_2w.sv
 rtl/cache/dcache.sv
 rtl/bus/axil_xbar.sv
 rtl/bus/axil_reg_bridge.sv

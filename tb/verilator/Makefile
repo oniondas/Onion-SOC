@@ -2,13 +2,17 @@
 #   NOCG=1 -> FPGA-style build: no clock gates, plain register enables (+define+ONION_NO_CG)
 #   TRACE=1 -> FST waveforms (small),  TRACE=vcd -> VCD (opens anywhere, used by scripts/demo.sh)
 ROOT    := $(abspath ../..)
-OBJ     := obj_dir$(if $(COVERAGE),_cov)$(if $(TRACE),_trace$(TRACE))$(if $(NOCG),_nocg)
+OBJ     := obj_dir$(if $(COVERAGE),_cov)$(if $(TRACE),_trace$(TRACE))$(if $(NOCG),_nocg)$(if $(IC),_ic$(IC))
 VFLAGS  := --cc --exe --build -j 4 -O3 -sv --top-module soc_top -Wno-fatal --timescale 1ns/1ns \
            -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM --x-assign fast --x-initial fast \
            -GBOOTROM_FILE='"$(ROOT)/sw/bootrom/build/bootrom.hex"' \
            -CFLAGS -O2 --Mdir $(OBJ)
 ifdef NOCG
 VFLAGS  += +define+ONION_NO_CG
+endif
+# IC=PF | 2W -> I-cache organisation experiments (docs/icache_explore.md)
+ifdef IC
+VFLAGS  += +define+ONION_IC_$(IC)
 endif
 ifdef COVERAGE
 VFLAGS  += --coverage-line --coverage-toggle

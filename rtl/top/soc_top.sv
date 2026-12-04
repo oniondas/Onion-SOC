@@ -141,7 +141,14 @@ module soc_top #(
   logic [NM*2-1:0]  m_awburst, m_arburst;
   logic [NM-1:0]    m_wlast, m_rlast;
 
+  // I-cache organisation experiments (docs/icache_explore.md); default = icache.sv
+`ifdef ONION_IC_PF
+  icache_pf u_icache (
+`elsif ONION_IC_2W
+  icache_2w u_icache (
+`else
   icache u_icache (
+`endif
     .clk(sclk), .rst,
     .addr_next (ic_addr_next), .addr_cur (ic_addr_cur),
     .valid (ic_valid), .instr (ic_instr), .fault (ic_fault), .invalidate (ic_inval),

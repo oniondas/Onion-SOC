@@ -138,6 +138,22 @@ module icache
     end
   end
 
+
+`ifndef SYNTHESIS
+  // ---- simulation-only statistics (printed at $finish) --------------------
+  longint st_cyc, st_miss, st_wait, st_rdm, st_deliv;
+  initial begin st_cyc = 0; st_miss = 0; st_wait = 0; st_rdm = 0; st_deliv = 0; end
+  always_ff @(posedge clk) if (!rst) begin
+    st_cyc <= st_cyc + 1;
+    if (state == S_IDLE && cacheable && rd_match && !hit && !invalidate) st_miss <= st_miss + 1;
+    if (!valid && !fault && !(state == S_IDLE && !rd_match)) st_wait <= st_wait + 1;
+    if (state == S_IDLE && !rd_match) st_rdm <= st_rdm + 1;
+    if (valid) st_deliv <= st_deliv + 1;
+  end
+  final $display("[icstat] variant=dm4k cycles=%0d misses=%0d miss_wait=%0d rdmismatch=%0d valid_cycles=%0d prefetches=0 pf_hits=0",
+                 st_cyc, st_miss, st_wait, st_rdm, st_deliv);
+`endif
+
   // rresp is ignored in v1 (ROM/SRAM never error); documented limitation.
   logic unused;
   assign unused = ^m_rresp;
