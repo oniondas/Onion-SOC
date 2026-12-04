@@ -14,7 +14,9 @@ PERIOD=__PERIOD__
 DESIGN=__DESIGN__
 PDK=__PDK__
 SCL=__SCL__
-( while true; do tail -c 6000 /var/log/onionjob.log > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"; sleep 60; done ) &
+# progress beacon, without xtrace so its own commands do not fill the uploaded tail:
+# the last step directories of the run, then the end of the log
+( set +x; while true; do { date -u; ls /opt/core/runs/run 2>/dev/null | tail -4; grep -v '^+ ' /var/log/onionjob.log | tail -c 5000; } > /tmp/tail.txt; curl -s -X PUT -T /tmp/tail.txt "$PUT_TAIL"; sleep 60; done ) &
 apt-get update -q && apt-get install -y -q docker.io python3-pip python3-venv curl
 python3 -m venv /opt/venv && /opt/venv/bin/pip install -q librelane==3.0.17
 H=8afc8346a57fe1ab7934ba5a6056ea8b43078e71
