@@ -2,17 +2,17 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/figures/layout/core_v21_layout_full.jpg" alt="OnionSoC v2.1 core after place-and-route on Sky130"></td>
-    <td width="50%"><img src="docs/figures/layout/core_v21_layout_zoom.jpg" alt="Close-up of the routed standard cells and metal layers"></td>
+    <td width="50%"><img src="docs/figures/layout/core_v22_layout_full.jpg" alt="OnionSoC v2.2 core after place-and-route on Sky130"></td>
+    <td width="50%"><img src="docs/figures/layout/core_v22_layout_zoom.jpg" alt="Close-up of the routed standard cells and metal layers"></td>
   </tr>
   <tr>
-    <td align="center">v2.1 core after place-and-route, Sky130 HD, 1007 × 1018 µm, 238 205 cells</td>
-    <td align="center">v2.1 core, 20 × 20 µm at the die centre: cells, local interconnect, met1–met3</td>
+    <td align="center">v2.2 core after place-and-route, Sky130 HD, 1215 × 1225 µm, 350 455 cells</td>
+    <td align="center">v2.2 core, 20 × 20 µm at the die centre: cells, local interconnect, met1–met3</td>
   </tr>
 </table>
 
-<p align="center"><sub>DRC 0, LVS clean, antenna 0. The v1 layout images are kept in
-<a href="docs/figures/layout/">docs/figures/layout/</a> (<code>core_layout_*.jpg</code>); both are rendered by
+<p align="center"><sub>DRC 0 (Magic and KLayout), LVS clean, antenna 0. The v1 and v2.1 layout images are kept in
+<a href="docs/figures/layout/">docs/figures/layout/</a> (<code>core_layout_*.jpg</code>, <code>core_v21_layout_*.jpg</code>); all are rendered by
 <code>render_layout.py</code> in that folder.</sub></p>
 
 A RISC-V system-on-chip designed from scratch in SystemVerilog: a five-stage RV32IM + Zba/Zbb
@@ -102,32 +102,51 @@ Vivado clock from 62.5 to 80 MHz before the features were added. With them the F
 adder (55.5 MHz) and registering those decisions won most of it back. Details, costs and what is
 left: [docs/v2.2/RESULTS.md](docs/v2.2/RESULTS.md). Technical report: `node docs/report/v2.2/make_pdf.js`.
 
-## v1, v2 and v2.1 at a glance
+**v2.2 core after layout.** The v2.2 core on its own, as in the v1 and v2.1 runs, was taken
+through place-and-route on two process kits. Register-to-register Fmax from post-route static
+timing with extracted parasitics:
 
-v1 is commit `20616f2`, v2 is `3a910b7`, v2.1 is the `v2.1` branch (`d321800`). Every number was re-measured on a
-clean checkout of each. The full table, with the evidence type and method for every row, is
-[docs/GENERATIONS.md](docs/GENERATIONS.md); the v2.1 step-by-step numbers are in
-[docs/v2.1/RESULTS.md](docs/v2.1/RESULTS.md).
+| | Sky130 HD (LibreLane 3.0.17, 10 ns target) | ASAP7 (OpenROAD flow, 1.5 ns target) |
+|---|---|---|
+| Fmax, typical corner | **77.2 MHz** (tt 25 °C 1.80 V, WNS −2.953 ns) | 608 MHz (TT, WNS −144 ps) |
+| Fmax, slow corner | **40.6 MHz** (ss 100 °C 1.60 V, WNS −14.602 ns) | 404 MHz (SS, WNS −973 ps) |
+| Std-cell area | 0.724 mm² (die 1.489 mm², 1215 × 1225 µm) | 0.0061 mm² (6 108 µm², 48 452 cells) |
+| Checks | DRC 0 (Magic, KLayout), LVS clean, antenna 0 | router DRC 0, netlist equivalence passes; no sign-off DRC or LVS |
 
-| | v1 | v2 | v2.1 |
-|---|---|---|---|
-| ISA | RV32IM + Zicsr + Zifencei | RV32IM + Zba + Zbb + Zicsr + Zifencei | same as v2 |
-| CoreMark/MHz (each version's own build) | 2.713 | 3.218 | **3.390** |
-| CoreMark/MHz (same binary on all three) | 2.965 | 3.145 | **3.294** |
-| CoreMark/MHz (same plain `-O2` binary) | 2.713 | 2.714 | **2.902** |
-| Dhrystone DMIPS/MHz (`-O2 -fno-inline`) | 0.855 | 0.889 | **0.940** |
-| CPI, CoreMark (own build) | 1.176 | 1.169 | **1.110** |
-| Branch mispredicts, Dhrystone | 23.8 % | 6.3 % | **2.5 %** |
-| Core Fmax after layout, tt / ss (register to register) | 87.1 / 46 MHz | not routed | **89.9 / 47.2 MHz** |
-| Core std-cell area after layout | 0.536 mm² | not routed | **0.502 mm²** |
-| Core area, Sky130 HD synthesis | 236 523 µm² | 213 920 µm² | 212 453 µm² |
-| Whole SoC on Artix-7, logic LUTs / flip-flops | 6 982 / 3 399 | 13 916 / 8 338 | **11 344 / 5 030** |
-| Clock gates / core clock-pin energy | 0 / 203 µW/MHz | 86 / 41 µW/MHz | 86 / not re-measured |
-| Bus | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first refill | same as v2 |
-| Added blocks | | I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad, JTAG debug | none (audit release) |
-| FIR on the accelerator vs software, best path | 7.8× | 32.5× | 30.2× (faster software baseline) |
-| riscv-tests, RTL vs ISS trace match | 50/50 | 71/71 | 72/72 |
-| Line coverage / toggle coverage (raw) | 97.9 % / 91.0 % | 90.7 % / 81.6 % | **98.1 %** / 90.1 % |
+Stated plainly: on Sky130 v2.2 is about 14 % slower than the v2.1 core (89.9 / 47.2 MHz) and
+44 % larger (0.502 mm²); the core now also holds the PMP, the CLIC CSRs and the SIMD datapath.
+ASAP7 is a predictive 7 nm kit for research, not a manufacturable process, so its numbers show
+scaling, not a real chip. A third run on IHP SG13G2 (130 nm BiCMOS, open and manufacturable) is
+in progress. All generations side by side: [docs/GENERATIONS.md](docs/GENERATIONS.md).
+
+## v1, v2, v2.1 and v2.2 at a glance
+
+v1 is commit `20616f2`, v2 is `3a910b7`, v2.1 is the `v2.1` branch (`d321800`), v2.2 is the `v2.2`
+branch (`98e1014`). The v1 to v2.1 numbers were re-measured on a clean checkout of each; the
+v2.2 numbers come from [docs/v2.2/RESULTS.md](docs/v2.2/RESULTS.md) and the layout runs above,
+and rows marked "not re-measured" have not been run on v2.2 yet. The full table, with the
+evidence type and method for every row, is [docs/GENERATIONS.md](docs/GENERATIONS.md); the
+v2.1 step-by-step numbers are in [docs/v2.1/RESULTS.md](docs/v2.1/RESULTS.md).
+
+| | v1 | v2 | v2.1 | v2.2 |
+|---|---|---|---|---|
+| ISA | RV32IM + Zicsr + Zifencei | RV32IM + Zba + Zbb + Zicsr + Zifencei | same as v2 | v2 + 37 packed-SIMD instructions (P draft 020), M + U mode, PMP |
+| CoreMark/MHz (each version's own build) | 2.713 | 3.218 | **3.390** | 3.367 (registered crossbar grant) |
+| CoreMark/MHz (same binary on all three) | 2.965 | 3.145 | **3.294** | not re-measured |
+| CoreMark/MHz (same plain `-O2` binary) | 2.713 | 2.714 | **2.902** | not re-measured |
+| Dhrystone DMIPS/MHz (`-O2 -fno-inline`) | 0.855 | 0.889 | **0.940** | **0.940** |
+| CPI, CoreMark (own build) | 1.176 | 1.169 | **1.110** | 1.117 |
+| Branch mispredicts, Dhrystone | 23.8 % | 6.3 % | **2.5 %** | not re-measured |
+| Core Fmax after layout, tt / ss (register to register) | 87.1 / 46 MHz | not routed | **89.9 / 47.2 MHz** | 77.2 / 40.6 MHz |
+| Core std-cell area after layout | 0.536 mm² | not routed | **0.502 mm²** | 0.724 mm² |
+| Core area, Sky130 HD synthesis | 236 523 µm² | 213 920 µm² | 212 453 µm² | not re-measured |
+| Whole SoC on Artix-7, logic LUTs / flip-flops | 6 982 / 3 399 | 13 916 / 8 338 | **11 344 / 5 030** | not re-measured (Vivado board build: 16 837 / 5 924) |
+| Clock gates / core clock-pin energy | 0 / 203 µW/MHz | 86 / 41 µW/MHz | 86 / not re-measured | not re-measured |
+| Bus | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first refill | same as v2 | same as v2, registered crossbar grant |
+| Added blocks | | I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad, JTAG debug | none (audit release) | CLIC, PMU (sleep / stop), PMP, packed-SIMD unit |
+| FIR on the accelerator vs software, best path | 7.8× | 32.5× | 30.2× (faster software baseline) | accelerator unchanged; Q15 FIR on SIMD alone 4.0× |
+| riscv-tests, RTL vs ISS trace match | 50/50 | 71/71 | 72/72 | **159/159** (M and U mode, rv32mi, directed) |
+| Line coverage / toggle coverage (raw) | 97.9 % / 91.0 % | 90.7 % / 81.6 % | **98.1 %** / 90.1 % | not re-measured |
 
 v2 Artix-7 numbers use the same fixed script as v2.1 (`syn/soc_xc7.sh`). v1's Fmax here is the
 register-to-register figure, the same measure as v2.1; v1's headline 84.8 MHz counted every path.
@@ -161,8 +180,10 @@ The v2.1 FPGA board runs are [above](#runs-on-real-hardware): 212 CoreMark at 62
 113 at 33.3 MHz with the open-source flow, the same cycle count as the RTL simulation (v2.2: 240
 at 71.4 MHz). It has not been made in silicon.
 
-The layout at the top of this page is the v2.1 core, routed with LibreLane 3.0.17 at a 10 ns
-target, utilisation 30 %: DRC 0, LVS clean, antenna 0.
+The layout at the top of this page is the v2.2 core, routed with LibreLane 3.0.17 at a 10 ns
+target: DRC 0, LVS clean, antenna 0 ([v2.2 core after layout](#v22-the-real-mcu-release)).
+The v2.1 core layout (same flow and target, utilisation 30 %) is in
+[docs/figures/layout/](docs/figures/layout/).
 
 ## Virtual dev board
 

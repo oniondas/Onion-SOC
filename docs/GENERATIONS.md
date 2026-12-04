@@ -2,45 +2,51 @@
 
 One table, one column per generation. Every number was re-measured from a clean checkout of
 that generation on 2026-12-01 (v1 = commit `20616f2`, v2 = `3a910b7`; v2.1 measured 2026-12-02), or is traced to a result
-file named in the row. Nothing here is copied from older write-ups.
+file named in the row. Nothing here is copied from older write-ups. The v2.2 column (branch `v2.2`,
+`98e1014`) is traced to docs/v2.2/RESULTS.md and to the v2.2 layout runs of 2026-12-03 (notes below);
+"not re-measured" means the row has not been run on v2.2.
 
 **Type** says what kind of evidence a row is:
 **sim** = cycle-accurate Verilator simulation of the full SoC RTL,
 **synth** = logic synthesis only (no placement, no wires),
 **layout** = post-route static timing with extracted parasitics (OpenLane 2, Sky130),
-**model** = a calculation on top of synth + sim (method in the row's note).
-Nothing has run on an FPGA or on silicon yet.
+**model** = a calculation on top of synth + sim (method in the row's note),
+**board** = measured on a real Arty A7-35T (fpgas.online remote board, Vivado 2026.1 build).
+Nothing has been made in silicon.
 
 ## Summary
 
-| Metric | Type | v1 | v2 | v2.1 | v3 |
-|---|---|---|---|---|---|---|
-| ISA | – | RV32IM + Zicsr + Zifencei | RV32IM + **Zba + Zbb** + Zicsr + Zifencei | same as v2 | |
-| CoreMark/MHz, each version's published build | sim | 2.713 | **3.218** (+18.6 %) | **3.390** (+5.3 % vs v2) | |
-| CoreMark/MHz, same binary on both (v2 flags, RV32IM) | sim | 2.965 | **3.145** (+6.1 %) | **3.294** (+4.7 % vs v2) | |
-| Dhrystone DMIPS/MHz (strict `-O2 -fno-inline`) | sim | 0.855 | **0.889** (+4.0 %) | **0.940** (+5.7 %) | |
-| CPI, CoreMark (published build) | sim | 1.176 | 1.169 | **1.110** | |
-| CPI, CoreMark (same binary, v2 flags, RV32IM) | sim | 1.223 | **1.153** | **1.101** | |
-| Branch mispredict rate, Dhrystone | sim | 23.8 % | **6.3 %** | **2.5 %** | |
-| Branch mispredict rate, CoreMark (same binary) | sim | 13.0 % | **9.1 %** | **6.9 %** | |
-| ISA tests passed, RTL vs ISS trace match | sim | 50/50 | **71/71** (+21 Zba/Zbb) | **72/72** (+1 late-branch test) | |
-| FIR 16 taps × 256 samples vs software, CPU copies data | sim | 7.84× | 7.93× | 7.39× (accelerator unchanged; the software baseline got faster) | |
-| FIR vs software, best path | sim | 7.84× | **32.5×** (DMA, data in scratchpad) | 30.2× (same hardware; faster software baseline) | |
-| FIR vs software, data in cached SRAM | sim | 7.84× | **26.8×** (DMA + flush) | not re-measured (DMA unchanged) | |
-| Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | **89.9 MHz** reg-to-reg (81.6 incl. debug-port paths, see note) | |
-| Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | **47.2 MHz** | |
-| Core std-cell area after layout | layout | 0.536 mm² (die 0.896 mm²) | **pending** | **0.502 mm²** (die 1.025 mm², 30 % utilisation) | |
-| Core area, Sky130 HD | synth | 236 523 µm² | **213 920 µm²** (−9.6 %) | **212 453 µm²** (−0.7 % vs v2) | |
-| Core flops / clock gates | synth | 4 413 / 0 | 4 528 / **86** | 4 596 / 86 | |
-| Core clock-pin energy, CoreMark | model | 203.4 µW/MHz | **40.9 µW/MHz** (−80 %) | not re-measured | |
-| Whole SoC, Artix-7: logic LUTs / flip-flops | synth | 6 982 / 3 399 | 14 224 / 8 337 | **11 344 / 5 030** (v2 on the same fixed script: 13 916 / 8 338) | |
-| Whole SoC, Artix-7: LUT-RAM cells / BRAM tiles / DSP48 | synth | 468 / 49 / 8 | 400 / 49 / 8 | 789 / 49 / 8 (v2 same script: 688 / 49 / 8) | |
-| Peripherals | – | UART, GPIO, timer, SPI, interrupt controller, MAC accelerator | + I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad | same as v2 | |
-| Debug | sim | none | RISC-V debug 0.13.2 over JTAG; stock OpenOCD + GDB halt, step, break, memory (35 checks) | same, 2 spec fixes (dmactive reset, SBA size error); 45 checks | |
-| Bus | – | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first I-cache refill | same as v2 | |
-| Unit test suites (cocotb, against Python models) | sim | 15/15 pass | 22/22 pass | 22/22 pass | |
-| Line + branch coverage | sim | 97.9 % | **90.7 %** | **98.1 %** | |
-| Toggle coverage, raw / with documented exclusions | sim | 91.0 % / 99.1 % | **81.6 % / 87.2 %** | **90.1 % / 97.8 %** | |
+| Metric | Type | v1 | v2 | v2.1 | v2.2 |
+|---|---|---|---|---|---|
+| ISA | – | RV32IM + Zicsr + Zifencei | RV32IM + **Zba + Zbb** + Zicsr + Zifencei | same as v2 | v2 + 37 packed-SIMD instructions (P draft 020); M + U privilege, 8-entry PMP |
+| CoreMark/MHz, each version's published build | sim | 2.713 | **3.218** (+18.6 %) | **3.390** (+5.3 % vs v2) | 3.367 (−0.7 % vs v2.1, registered crossbar grant) |
+| CoreMark/MHz, same binary on both (v2 flags, RV32IM) | sim | 2.965 | **3.145** (+6.1 %) | **3.294** (+4.7 % vs v2) | not re-measured |
+| Dhrystone DMIPS/MHz (strict `-O2 -fno-inline`) | sim | 0.855 | **0.889** (+4.0 %) | **0.940** (+5.7 %) | 0.940 (unchanged) |
+| CPI, CoreMark (published build) | sim | 1.176 | 1.169 | **1.110** | 1.117 |
+| CPI, CoreMark (same binary, v2 flags, RV32IM) | sim | 1.223 | **1.153** | **1.101** | not re-measured |
+| Branch mispredict rate, Dhrystone | sim | 23.8 % | **6.3 %** | **2.5 %** | not re-measured |
+| Branch mispredict rate, CoreMark (same binary) | sim | 13.0 % | **9.1 %** | **6.9 %** | not re-measured |
+| ISA tests passed, RTL vs ISS trace match | sim | 50/50 | **71/71** (+21 Zba/Zbb) | **72/72** (+1 late-branch test) | **159/159** (riscv-tests in M and U mode, rv32mi, directed PMP/SIMD/CSR tests) |
+| FIR 16 taps × 256 samples vs software, CPU copies data | sim | 7.84× | 7.93× | 7.39× (accelerator unchanged; the software baseline got faster) | not re-measured (accelerator unchanged) |
+| FIR vs software, best path | sim | 7.84× | **32.5×** (DMA, data in scratchpad) | 30.2× (same hardware; faster software baseline) | not re-measured (accelerator unchanged); Q15 FIR on packed SIMD alone: 4.0× over RV32IM |
+| FIR vs software, data in cached SRAM | sim | 7.84× | **26.8×** (DMA + flush) | not re-measured (DMA unchanged) | not re-measured |
+| Core Fmax, typical (tt 25 °C 1.80 V) | layout | 84.8 MHz | **pending** (step-4 snapshot: 86.2) | **89.9 MHz** reg-to-reg (81.6 incl. debug-port paths, see note) | 77.2 MHz reg-to-reg (−14 % vs v2.1) |
+| Core Fmax, slow (ss 100 °C 1.60 V) | layout | 46 MHz | **pending** (step-4 snapshot: 46.0) | **47.2 MHz** | 40.6 MHz reg-to-reg |
+| Core std-cell area after layout | layout | 0.536 mm² (die 0.896 mm²) | **pending** | **0.502 mm²** (die 1.025 mm², 30 % utilisation) | 0.724 mm² (die 1.489 mm²) |
+| Core area, Sky130 HD | synth | 236 523 µm² | **213 920 µm²** (−9.6 %) | **212 453 µm²** (−0.7 % vs v2) | not re-measured |
+| Core flops / clock gates | synth | 4 413 / 0 | 4 528 / **86** | 4 596 / 86 | 5 082 / 86 (from the layout netlist) |
+| Core clock-pin energy, CoreMark | model | 203.4 µW/MHz | **40.9 µW/MHz** (−80 %) | not re-measured | not re-measured |
+| Whole SoC, Artix-7: logic LUTs / flip-flops | synth | 6 982 / 3 399 | 14 224 / 8 337 | **11 344 / 5 030** (v2 on the same fixed script: 13 916 / 8 338) | not re-measured with this script (Vivado: 17 123 / 5 935, see board rows) |
+| Whole SoC, Artix-7: LUT-RAM cells / BRAM tiles / DSP48 | synth | 468 / 49 / 8 | 400 / 49 / 8 | 789 / 49 / 8 (v2 same script: 688 / 49 / 8) | not re-measured (Vivado: 27 BRAM tiles / 6 DSP48) |
+| Arty A7-35T: clock that meets timing, Vivado | board | – | – | 62.5 MHz | **71.4 MHz** |
+| Arty A7-35T: CoreMark (validated, cycle count = simulation) | board | – | – | 212 | **240** |
+| Arty A7-35T: Slice LUTs used | board | – | – | 12 381 (60 %) | 16 837 (81 %) |
+| Peripherals | – | UART, GPIO, timer, SPI, interrupt controller, MAC accelerator | + I²C, 4-ch PWM, windowed watchdog, 2-ch DMA, 8 KB scratchpad | same as v2 | + CLIC (32 interrupts, 8 levels), PMU (sleep, stop, sleep-on-exit, clock enables) |
+| Debug | sim | none | RISC-V debug 0.13.2 over JTAG; stock OpenOCD + GDB halt, step, break, memory (35 checks) | same, 2 spec fixes (dmactive reset, SBA size error); 45 checks | same; 47 checks incl. debug in stop mode |
+| Bus | – | AXI4-Lite, 2 masters | AXI4 bursts, 4 masters, critical-word-first I-cache refill | same as v2 | same as v2, crossbar grant registered (FPGA timing) |
+| Unit test suites (cocotb, against Python models) | sim | 15/15 pass | 22/22 pass | 22/22 pass | 26/26 pass |
+| Line + branch coverage | sim | 97.9 % | **90.7 %** | **98.1 %** | not re-measured |
+| Toggle coverage, raw / with documented exclusions | sim | 91.0 % / 99.1 % | **81.6 % / 87.2 %** | **90.1 % / 97.8 %** | not re-measured |
 
 ## v2.1: the weak spots of v2, measured again
 
@@ -124,6 +130,18 @@ placement, buffering and repair.
   not a sign-off frequency. A 12.5 ns run was stopped when detailed routing stalled at 10
   violations; the unregistered-redirect variant was also laid out and not adopted
   (docs/v2.1/RESULTS.md).
+* **v2.2 Fmax and layout**: same flow, SDC and 10 ns target as v2.1 (LibreLane 3.0.17, Sky130 HD),
+  on the v2.2 core; the only source change is a Yosys-parsable rewrite of one `return {...}` in
+  `csr.sv` (re-verified: ISA 159/159, system tests, cocotb 26/26). Register-to-register setup WNS:
+  tt −2.953 ns → 1 / 12.953 ns = 77.2 MHz; ss −14.602 ns → 1 / 24.602 ns = 40.6 MHz. Hold clean.
+  DRC 0 (Magic, KLayout), LVS clean, antenna 0. Std-cell area 0.724 mm² counts every non-fill
+  cell (0.186 mm² of it antenna diodes), the same measure as v2.1's 0.502 mm². The same core on
+  ASAP7 (predictive 7 nm, OpenROAD flow scripts, worst-case corner, 1.5 ns target): 608 MHz TT,
+  404 MHz SS register-to-register, 6 108 µm² std cells, router DRC 0, netlist equivalence
+  passes, no sign-off DRC/LVS. IHP SG13G2 run in progress.
+* **v2.2 board rows**: Vivado 2026.1 bitstream at 71.4 MHz (PLL), firmware over UART;
+  logs in `fpga/vivado/results/v2.2/board_71mhz/`. CoreMark takes 11 878 431 cycles for 40
+  iterations on the board and in Verilator. v2.1: `fpga/vivado/results/board/`.
 * **Fmax and layout area**: v1 from `syn/openlane` results, LibreLane 3.0.17, v2 SDC, 12.5 ns run:
   tt setup WNS +0.712 ns → 1 / 11.788 ns = 84.8 MHz; ss WNS −9.27 ns → 1 / 21.77 ns ≈ 46 MHz.
   DRC 0, LVS clean, antenna 0. Single-corner Fmax from WNS, not a sign-off frequency.
