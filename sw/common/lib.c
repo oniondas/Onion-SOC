@@ -18,7 +18,13 @@ int uart_getc_nb(void) {
     return (v & 0x80000000u) ? -1 : (int)(v & 0xFF);
 }
 
-void putstr(const char *s) { while (*s) uart_putc(*s++); }
+// printf and putstr send every character through lib_putc(). This weak default
+// writes the UART registers directly; the driver layer (sw/drivers/console.c)
+// overrides it to go through the UART driver. GCC never inlines a weak function,
+// so the override takes effect even for calls inside this file.
+__attribute__((weak)) void lib_putc(char c) { uart_putc(c); }
+
+void putstr(const char *s) { while (*s) lib_putc(*s++); }
 
 static void put_uint(uint32_t v, unsigned base, int width, char pad, int upper) {
     char buf[12];
@@ -26,12 +32,12 @@ static void put_uint(uint32_t v, unsigned base, int width, char pad, int upper) 
     const char *dig = upper ? "0123456789ABCDEF" : "0123456789abcdef";
     do { buf[n++] = dig[v % base]; v /= base; } while (v);
     while (n < width) buf[n++] = pad;
-    while (n) uart_putc(buf[--n]);
+    while (n) lib_putc(buf[--n]);
 }
 
 int vprintf_(const char *fmt, va_list ap) {
     for (; *fmt; fmt++) {
-        if (*fmt != '%') { uart_putc(*fmt); continue; }
+        if (*fmt != '%') { lib_putc(*fmt); continue; }
         fmt++;
         char pad = ' ';
         int width = 0;
@@ -41,16 +47,16 @@ int vprintf_(const char *fmt, va_list ap) {
         switch (*fmt) {
         case 'd': {
             int32_t v = va_arg(ap, int32_t);
-            if (v < 0) { uart_putc('-'); put_uint((uint32_t)(-v), 10, width ? width - 1 : 0, pad, 0); }
+            if (v < 0) { lib_putc('-'); put_uint((uint32_t)(-v), 10, width ? width - 1 : 0, pad, 0); }
             else put_uint((uint32_t)v, 10, width, pad, 0);
             break;
         }
         case 'u': put_uint(va_arg(ap, uint32_t), 10, width, pad, 0); break;
         case 'x': put_uint(va_arg(ap, uint32_t), 16, width, pad, 0); break;
         case 'X': put_uint(va_arg(ap, uint32_t), 16, width, pad, 1); break;
-        case 'c': uart_putc((char)va_arg(ap, int)); break;
+        case 'c': lib_putc((char)va_arg(ap, int)); break;
         case 's': putstr(va_arg(ap, const char *)); break;
-        case '%': uart_putc('%'); break;
+        case '%': lib_putc('%'); break;
         default: break;
         }
     }

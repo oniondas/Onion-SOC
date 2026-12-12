@@ -8,6 +8,7 @@ void uart_init(uint32_t bauddiv);
 void uart_putc(char c);
 int  uart_getc_nb(void);          // -1 if no byte
 void putstr(const char *s);
+void lib_putc(char c);          // weak: the driver layer overrides it
 int  printf(const char *fmt, ...);
 int  vprintf_(const char *fmt, va_list ap);
 void *memset(void *d, int c, size_t n);
