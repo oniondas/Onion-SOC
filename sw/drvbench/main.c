@@ -38,11 +38,14 @@ static void __attribute__((noinline)) work_until_done(void) {
 }
 static void calibrate(void) {
     // Run the loop for a fixed number of iterations with nothing else going on.
-    work = 0;
-    done_flag = 0;
-    uint32_t c0 = cycles();
-    while (work < 20000) work++;
-    uint32_t c = cycles() - c0;
+    uint32_t c = 0;
+    for (int pass = 0; pass < 2; pass++) {         // pass 0 only warms the I-cache
+        work = 0;
+        done_flag = 0;
+        uint32_t c0 = cycles();
+        while (work < 20000) work++;
+        c = cycles() - c0;
+    }
     k_x1000 = (uint32_t)((uint64_t)c * 1000 / 20000);
     B("work_loop_cycles_x1000", k_x1000);
 }
@@ -173,6 +176,12 @@ static void bench_uart_tx(uint32_t baud, uint32_t n, const char *tag) {
     uart_config(baud, 0, 0);
 }
 
+// Counts loop iterations until n bytes are in the RX ring (or lim iterations).
+static __attribute__((noinline)) void rx_wait(uint32_t n, uint32_t lim) {
+    work = 0;
+    while (uart_rx_available() < n && work < lim) work++;
+}
+
 static void bench_uart_rx(uint32_t baud, uint32_t n, const char *tag) {
     char name[48];
     // polled: the CPU does nothing but poll
@@ -190,17 +199,21 @@ static void bench_uart_rx(uint32_t baud, uint32_t n, const char *tag) {
     irq_global_enable();
     // this wait loop calls uart_rx_available(), so it costs more per iteration
     // than work_until_done(): measure its own K first (nothing arrives yet)
-    work = 0;
-    c0 = cycles();
-    while (uart_rx_available() < n && work < 5000) work++;
-    uint32_t k_rx = (uint32_t)((uint64_t)(cycles() - c0) * 1000 / 5000);
+    // (the same noinline function is used for the measurement, so the loop
+    //  code, and therefore its cost per iteration, is identical)
+    uint32_t k_rx = 0;
+    for (int pass = 0; pass < 2; pass++) {         // pass 0 only warms the I-cache
+        c0 = cycles();
+        rx_wait(n, 5000);
+        k_rx = (uint32_t)((uint64_t)(cycles() - c0) * 1000 / 5000);
+    }
     snprintf_u(name, tag, "_rx_loop_cycles_x1000"); B(name, k_rx);
     uart_stats.irqs = 0;
     work = 0;
     printf("@RX %u %u\n", n, uart_bauddiv());
     while (!uart_rx_available()) { }
     c0 = cycles();
-    while (uart_rx_available() < n) work++;
+    rx_wait(n, 0xFFFFFFFFu);
     c = cycles() - c0;
     uint32_t ok = 1, k = (uint32_t)uart_read(buf, n);
     for (uint32_t i = 0; i < n; i++) ok &= buf[i] == (uint8_t)(i * 7);

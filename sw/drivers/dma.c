@@ -65,6 +65,16 @@ static void dma_isr(void) {
 
 static int dma_irq_ready;
 
+// Attach the DMA interrupt now. The async calls would do it on first use, but
+// irq_attach() runs FENCE.I (the vector-table rule), which also empties the
+// I-cache: a few hundred cycles that would land inside the first transfer.
+// Time-critical code calls dma_init() once at start-up instead.
+drv_err_t dma_init(unsigned level) {
+    drv_err_t e = irq_attach(CLIC_ID_DMA, dma_isr, level, IRQ_LEVEL);
+    dma_irq_ready = e == DRV_OK;
+    return e;
+}
+
 static drv_err_t go_async(unsigned ch, const volatile void *src, volatile void *dst, uint32_t count,
                           uint32_t ctrl, drv_cb_t cb, void *arg, int invalidate) {
     if (ch >= DMA_CHANNELS || count == 0 || count > DMA_MAX_COUNT) return DRV_EINVAL;

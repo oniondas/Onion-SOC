@@ -1,4 +1,4 @@
-// main.c — OnionSoC v2 peripherals system test (runs on the full SoC model)
+// main.c — OnionSoC v2 peripherals system test, written on the driver layer
 //   1. Watchdog: TIMEOUT reset, then BADKEY reset; the cause register survives
 //      each reset, and is used as the test's own state across reboots
 //   2. I2C: 24C02-style EEPROM in the testbench (address 0x50): page write,
@@ -9,10 +9,20 @@
 //      FIR on the MAC accelerator fed and drained by DMA vs. CPU copies (v1 way);
 //      bus error on an unmapped address
 // Returns 0 (sim EXIT PASS) only if every check passes.
+//
+// v2.2: ported from raw register access to sw/drivers. What changed: divisors
+// come from SOC_CLK_HZ and a frequency instead of magic numbers, interrupts go
+// through the CLIC driver instead of a hand-written CLINT trap handler, and the
+// DMA calls do their own cache maintenance. The accelerator has no driver (it
+// is a compute engine, not an I/O block), so its registers are still used
+// directly. Printed lines are unchanged: scripts/run_system_tests.py parses them.
 #include <stdint.h>
-#include "soc.h"
 #include "lib.h"
+#include "drivers.h"
 
+#ifndef UART_DIV
+#define UART_DIV 4
+#endif
 #define N_X   256
 #define TAPS  16
 #define N_Y   (N_X - TAPS + 1)
@@ -34,46 +44,17 @@ static void check(const char *what, int ok) {
     printf("  [%s] %s\n", ok ? "PASS" : "FAIL", what);
     if (!ok) failures++;
 }
-static inline void fence_i(void) { __asm__ volatile("fence.i" ::: "memory"); }
-static inline void csr_set_mie(uint32_t bits) { __asm__ volatile("csrs mie, %0" :: "r"(bits)); }
-static void uart_drain(void) {
-    while ((UART_STATUS & (UART_ST_TXEMPTY | UART_ST_TXBUSY)) != UART_ST_TXEMPTY) { }
-}
+static void on_dma(void *arg, drv_err_t e) { (void)arg; (void)e; dma_irqs++; }
 
-void trap_handler(uint32_t mcause, uint32_t mepc) {
-    if ((int32_t)mcause < 0 && (mcause & 0x1F) == 11) {
-        uint32_t id = INTC_CLAIM;
-        if (id == IRQ_SRC_DMA) {
-            dma_irqs++;
-            DMA_STATUS(0) = DMA_ST_DONE | DMA_ST_ERR;
-            DMA_STATUS(1) = DMA_ST_DONE | DMA_ST_ERR;
-        }
-        return;
-    }
-    printf("unexpected trap mcause=%x mepc=%08x\n", mcause, mepc);
-    sim_exit(99);
-}
+// I2C: one transaction per driver call; 0 = ACK path OK
+static int16_t sat16(int64_t v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : (int16_t)v; }
 
-// ------------------------------------------------------------------ I2C
-static uint32_t i2c(uint32_t cmd, uint32_t data) {
-    if (cmd & I2C_CMD_WR) I2C_TXDATA = data;
-    I2C_CMD = cmd;
-    while (I2C_STATUS & I2C_ST_BUSY) { }
-    uint32_t st = I2C_STATUS;
-    I2C_STATUS = I2C_ST_DONE;
-    return st;
+// copy into / out of the accelerator: int16 <-> one int16 per bus word, done by
+// the DMA's size conversion (raw dma_start: the accelerator is not cacheable)
+static void dma_go(int ch, const void *src, volatile void *dst, uint32_t n, uint32_t mode) {
+    dma_start((unsigned)ch, src, dst, n, mode);
 }
-
-// ------------------------------------------------------------------ DMA
-static void dma_go(int ch, const void *src, void *dst, uint32_t n, uint32_t mode) {
-    DMA_SRC(ch) = (uint32_t)src;
-    DMA_DST(ch) = (uint32_t)dst;
-    DMA_COUNT(ch) = n;
-    DMA_CTRL(ch) = DMA_START | mode;
-}
-static void dma_wait(int ch) { while (DMA_STATUS(ch) & DMA_ST_BUSY) { } }
-
-static int32_t sat16(int64_t v) { return v > 32767 ? 32767 : v < -32768 ? -32768 : (int32_t)v; }
+static void dma_done(int ch) { dma_wait((unsigned)ch); }
 
 // Watchdog timeout for test 1. 20 000 cycles suits the simulator's fast UART; on the
 // FPGA board (38 400 baud) the "armed" line takes ~350 000 cycles to send, so the
@@ -83,76 +64,66 @@ static int32_t sat16(int64_t v) { return v > 32767 ? 32767 : v < -32768 ? -32768
 #endif
 
 int main(void) {
-    uart_init(UART_DIV);
-    uint32_t cause = (WDT_STATUS >> 1) & 3;
+    irq_init();
+    dma_init(2);
+    // UART_DIV is kept as the build knob (the board build sets 867); the driver
+    // takes a baud rate, so turn the divisor back into one.
+    uart_config(SOC_CLK_HZ / (UART_DIV + 1u), 0, 0);
+    wdt_cause_t cause = wdt_reset_cause();
 
     // ---------------------------------------------------------------- 1. watchdog
-    if (cause == 0) {
+    if (cause == WDT_CAUSE_NONE) {
         printf("\n=== OnionSoC v2 peripherals ===\n\n-- watchdog: hang with the dog armed --\n");
-        uart_drain();                              // on a real UART the text takes ms to leave
-        WDT_LOAD = WDT_CYCLES;
-        WDT_CTRL = 1u | (1u << 2);                 // EN | LOCK
+        uart_flush();                              // on a real UART the text takes ms to leave
+        wdt_start(WDT_CYCLES + 1u, 0, WDT_F_LOCK); // bites after WDT_CYCLES + 1 clocks
         WDT_CTRL = 0;                              // locked: must be ignored
         printf("  armed+locked, CTRL=%x; now hanging...\n", WDT_CTRL);
-        uart_drain();
+        uart_flush();
         for (;;) { }
     }
-    if (cause == 1) {
+    if (cause == WDT_CAUSE_TIMEOUT) {
         printf("\n  rebooted, CAUSE=%u\n", cause);
         check("watchdog TIMEOUT reset, cause survived the reset", 1);
-        WDT_STATUS = 0x10;
+        wdt_clear_cause();
         printf("\n-- watchdog: wild write to KICK --\n");
-        WDT_LOAD = 1000000;
-        WDT_CTRL = 1u;
-        uart_drain();
+        wdt_start(1000001, 0, 0);
+        uart_flush();
         WDT_KICK = 0x12345678u;                    // wrong key: immediate reset
         for (;;) { }
     }
     printf("\n  rebooted, CAUSE=%u\n", cause);
-    check("watchdog BADKEY reset, cause survived the reset", cause == 3);
-    WDT_STATUS = 0x10;
+    check("watchdog BADKEY reset, cause survived the reset", cause == WDT_CAUSE_BADKEY);
+    wdt_clear_cause();
 
     // ---------------------------------------------------------------- 2. I2C
     printf("\n-- I2C: 24C02 EEPROM at 0x50 --\n");
-    I2C_PRESCALE = 4;                              // T_SCL = 4*5+3 = 23 clocks
-    I2C_CTRL = 1;
-    static const uint8_t msg[8] = {0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x23, 0x45, 0x67};
-    int ok = !(i2c(I2C_CMD_STA | I2C_CMD_WR, 0x50 << 1) & I2C_ST_RXACK);
-    ok &= !(i2c(I2C_CMD_WR, 0x20) & I2C_ST_RXACK);
-    for (int i = 0; i < 8; i++)
-        ok &= !(i2c(I2C_CMD_WR | (i == 7 ? I2C_CMD_STO : 0), msg[i]) & I2C_ST_RXACK);
-    check("page write of 8 bytes ACKed", ok);
+    i2c_config(SOC_CLK_HZ / 23u, 0);               // T_SCL = 4*5+3 = 23 clocks (PRESCALE 4)
+    static const uint8_t msg[9] = {0x20, 0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x23, 0x45, 0x67};
+    check("page write of 8 bytes ACKed", i2c_write(0x50, msg, 9) == DRV_OK);
     uint32_t c0 = read_mcycle();
-    i2c(I2C_CMD_STA | I2C_CMD_WR, 0x50 << 1);
-    i2c(I2C_CMD_WR, 0x20);
-    i2c(I2C_CMD_STA | I2C_CMD_WR, 0x50 << 1 | 1);  // repeated START, read
-    ok = 1;
-    for (int i = 0; i < 8; i++) {
-        i2c(I2C_CMD_RD | (i == 7 ? I2C_CMD_NACK | I2C_CMD_STO : 0), 0);
-        ok &= I2C_RXDATA == msg[i];
-    }
+    uint8_t ptr = 0x20, rd[8];
+    int ok = i2c_write_read(0x50, &ptr, 1, rd, 8) == DRV_OK;
     uint32_t c_rd = read_mcycle() - c0;
+    for (int i = 0; i < 8; i++) ok &= rd[i] == msg[i + 1];
     printf("  random read of 8 bytes: %u cycles (%u SCL periods of 23)\n", c_rd, c_rd / 23);
     check("read back equals written bytes", ok);
-    check("absent address 0x23 is NACKed",
-          i2c(I2C_CMD_STA | I2C_CMD_WR | I2C_CMD_STO, 0x23 << 1) & I2C_ST_RXACK);
+    check("absent address 0x23 is NACKed", i2c_probe(0x23) == DRV_ENACK);
     check("bus idle after STOP", !(I2C_STATUS & (1u << 4)));
 
     // ---------------------------------------------------------------- 3. PWM
     printf("\n-- PWM: ch0 30 %% duty, complementary, dead time 3 --\n");
-    PWM_TOP = 99;
-    PWM_CMP(0) = 30;
-    PWM_DEADTIME = 3;
-    PWM_CHCTRL = 0x5;                              // ch0 EN | COMP_EN
-    PWM_STATUS = 1;
-    PWM_CTRL = 1;
+    pwm_config(SOC_CLK_HZ / 100u, 0, 0);           // 100 clocks per period: TOP = 99
+    pwm_set_duty_permille(0, 300);                 // CMP = 30
+    PWM_DEADTIME = 3;                              // 3 clocks (30 ns at 100 MHz)
+    pwm_channel(0, 1, PWM_CH_COMP);
+    pwm_start();
     for (int p = 0; p < 20; p++) {
         while (!(PWM_STATUS & 1)) { }
         PWM_STATUS = 1;
     }
-    PWM_CTRL = 0;
-    PWM_CHCTRL = 0;                                // both pins inactive
-    printf("  PWM periods=20 top=99 cmp=30 dt=3 (pins measured by the testbench)\n");
+    pwm_stop();
+    pwm_channel(0, 0, 0);                          // both pins inactive
+    printf("  PWM periods=20 top=%u cmp=30 dt=3 (pins measured by the testbench)\n", pwm_top());
     check("PWM ran 20 periods", 1);
 
     // ---------------------------------------------------------------- 4. DMA
@@ -169,39 +140,38 @@ int main(void) {
     for (int i = 0; i < NCOPY; i++) ok &= dst_cpu[i] == src_buf[i];
     check("CPU copy correct", ok);
     c0 = read_mcycle();
-    fence_i();                                     // write back src (DMA bypasses the cache)
-    uint32_t c_fl = read_mcycle() - c0;
-    c0 = read_mcycle();
-    dma_go(0, src_buf, dst_dma, NCOPY, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
-    dma_wait(0);
+    dma_memcpy(dst_dma, src_buf, NCOPY * 4);       // includes both cache flushes
     uint32_t c_dma = read_mcycle() - c0;
-    c0 = read_mcycle();
-    fence_i();                                     // drop stale lines of dst
-    c_fl += read_mcycle() - c0;
     ok = 1;
     for (int i = 0; i < NCOPY; i++) ok &= dst_dma[i] == src_buf[i];
-    printf("  CPU word copy (cache-hot, unrolled): %u cycles; DMA: %u cycles + %u for 2 cache flushes\n",
-           c_cpu, c_dma, c_fl);
+    printf("  CPU word copy (cache-hot, unrolled): %u cycles; DMA incl. cache maintenance: %u cycles\n",
+           c_cpu, c_dma);
     check("DMA copy correct", ok);
-    DMA_STATUS(0) = DMA_ST_DONE;
 
     printf("\n-- DMA with the CPU asleep (WFI until the DMA-done interrupt) --\n");
     for (int i = 0; i < NCOPY; i++) dst_dma[i] = 0;
-    fence_i();
-    csr_set_mie(1u << 11);
-    INTC_ENABLE = 1u << IRQ_SRC_DMA;
-    __asm__ volatile("csrsi mstatus, 8");
+    // Cache maintenance is done here, outside the timed window, and the copy is
+    // started with the raw async call. dma_memcpy_async() would do the same
+    // FENCE.I itself, but FENCE.I also empties the I-cache, and refilling it for
+    // the driver and ISR code costs ~700 cycles: more than a quarter of this
+    // 2 KB copy (docs/drivers/BENCHMARKS.md, "the FENCE.I tax").
+    dcache_clean();
+    irq_global_enable();
     uint32_t m0 = TIMER_LO, k0 = read_mcycle();
-    dma_go(1, src_buf, dst_dma, NCOPY, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_IRQ);
-    while (!dma_irqs) __asm__ volatile("wfi");
+    dma_start_async(1, src_buf, dst_dma, NCOPY, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC, on_dma, 0);
+    PMU_WAIT_UNTIL(dma_irqs);                      // race-free sleep (pmu.h)
     uint32_t m1 = TIMER_LO, k1 = read_mcycle();
-    __asm__ volatile("csrci mstatus, 8");
-    fence_i();
+    dcache_invalidate();
+    irq_global_disable();
     ok = 1;
     for (int i = 0; i < NCOPY; i++) ok &= dst_dma[i] == src_buf[i];
     printf("  elapsed %u cycles (mtime), core clocked %u of them\n", m1 - m0, k1 - k0);
     check("DMA-done interrupt woke the core, copy correct", ok && dma_irqs == 1);
-    check("core clock gated during the transfer", (k1 - k0) * 4 < (m1 - m0));
+    // The raw-register version of this demo was clocked for ~300 of ~1460 cycles;
+    // through the drivers it is ~700 of ~1800: the generic CLIC entry, the DMA
+    // ISR and the callback are more code, all of it fetched into an I-cache that
+    // the FENCE.I before the copy has just emptied. Hence "under half", not "a quarter".
+    check("core clock gated for most of the transfer", (k1 - k0) * 2 < (m1 - m0));
 
     printf("\n-- FIR %d taps x %d samples: accelerator fed by CPU vs. DMA --\n", TAPS, N_X);
     uint32_t lfsr = 0xACE1u;
@@ -231,20 +201,20 @@ int main(void) {
 
     // v2 way: DMA in (two channels at once), DMA out, int16 <-> word conversion in the DMA
     c0 = read_mcycle();
-    fence_i();
+    dcache_clean();
     uint32_t t1 = read_mcycle();
     dma_go(0, xs, (void *)(ACC_BASE + 0x800), N_X, DMA_SSIZE(1) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_SEXT);
     dma_go(1, ws, (void *)(ACC_BASE + 0x400), TAPS, DMA_SSIZE(1) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_SEXT);
     ACC_LEN = N_Y; ACC_TAPS = TAPS; ACC_SHIFT = SHIFT;
-    dma_wait(0); dma_wait(1);
+    dma_done(0); dma_done(1);
     uint32_t t2 = read_mcycle();
     ACC_CTRL = ACC_CTRL_START | ACC_CTRL_FIR;
     while (!(ACC_STATUS & ACC_ST_DONE)) { }
     uint32_t t3 = read_mcycle();
     dma_go(0, (void *)(ACC_BASE + 0xC00), y_dma, N_Y, DMA_SSIZE(2) | DMA_DSIZE(1) | DMA_SINC | DMA_DINC);
-    dma_wait(0);
+    dma_done(0);
     uint32_t t4 = read_mcycle();
-    fence_i();
+    dcache_clean();
     uint32_t c_dmafir = read_mcycle() - c0;
     printf("  phases: flush %u, dma in %u, engine %u, dma out %u, flush %u\n", t1 - c0, t2 - t1, t3 - t2, t4 - t3, c0 + c_dmafir - t4);
     uint32_t c_eng = ACC_CYCLES;
@@ -281,7 +251,7 @@ int main(void) {
         const int16_t *xsrc = spm ? xs_spm : xs, *wsrc = spm ? ws_spm : ws;
         int16_t *ydst = spm ? y_spm : y_dma;
         for (int n = 0; n < N_Y; n++) ydst[n] = 0;
-        if (!spm) fence_i();                         // y_dma zeroed through the cache: write it back
+        if (!spm) dcache_clean();                         // y_dma zeroed through the cache: write it back
         uint32_t pc = pk ? ACC_CTRL_PACK : 0;
         ACC_CTRL = pc | ACC_CTRL_FIR;                // PACK selects the bus view of the buffers
         // the producer has just written the samples (untimed, as for software):
@@ -289,7 +259,7 @@ int main(void) {
         if (spm) { for (int i = 0; i < N_X; i++) xs_spm[i] = xs[i]; for (int k = 0; k < TAPS; k++) ws_spm[k] = ws[k]; }
         else     { for (int i = 0; i < N_X; i++) ((volatile int16_t *)xs)[i] = xs[i]; for (int k = 0; k < TAPS; k++) ((volatile int16_t *)ws)[k] = ws[k]; }
         c0 = read_mcycle();
-        if (!spm) fence_i();
+        if (!spm) dcache_clean();
         uint32_t u1 = read_mcycle();
         if (pk) {
             dma_go(0, xsrc, (void *)(ACC_BASE + 0x800), N_X / 2, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
@@ -299,17 +269,17 @@ int main(void) {
             dma_go(1, wsrc, (void *)(ACC_BASE + 0x400), TAPS, DMA_SSIZE(1) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC | DMA_SEXT);
         }
         ACC_LEN = N_Y; ACC_TAPS = TAPS; ACC_SHIFT = SHIFT;
-        dma_wait(0); dma_wait(1);
+        dma_done(0); dma_done(1);
         uint32_t u2 = read_mcycle();
         ACC_CTRL = pc | ACC_CTRL_START | ACC_CTRL_FIR;
         while (!(ACC_STATUS & ACC_ST_DONE)) { }
         uint32_t u3 = read_mcycle();
         if (pk) dma_go(0, (void *)(ACC_BASE + 0xC00), ydst, N_Y / 2, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
         else    dma_go(0, (void *)(ACC_BASE + 0xC00), ydst, N_Y, DMA_SSIZE(2) | DMA_DSIZE(1) | DMA_SINC | DMA_DINC);
-        dma_wait(0);
+        dma_done(0);
         if (pk && (N_Y & 1)) ydst[N_Y - 1] = (int16_t)(REG32(ACC_BASE + 0xC00 + 2 * (N_Y - 1)) & 0xFFFF);
         uint32_t u4 = read_mcycle();
-        if (!spm) fence_i();                         // drop stale cached copies of y_dma
+        if (!spm) dcache_clean();                         // drop stale cached copies of y_dma
         uint32_t c = read_mcycle() - c0;
         ACC_STATUS = ACC_ST_DONE;
         DMA_STATUS(0) = DMA_ST_DONE; DMA_STATUS(1) = DMA_ST_DONE;
@@ -325,9 +295,7 @@ int main(void) {
 
     printf("\n-- DMA bus error --\n");
     dma_go(0, (void *)0x30000000u, dst_dma, 4, DMA_SSIZE(2) | DMA_DSIZE(2) | DMA_SINC | DMA_DINC);
-    dma_wait(0);
-    check("read from unmapped address sets ERR", DMA_STATUS(0) == DMA_ST_ERR);
-    DMA_STATUS(0) = DMA_ST_ERR;
+    check("read from unmapped address sets ERR", dma_wait(0) == DRV_EBUS);
 
     printf("\n%s: %d failure(s)\n", failures ? "V2 PERIPHERALS FAILED" : "V2 PERIPHERALS PASSED", failures);
     return failures;

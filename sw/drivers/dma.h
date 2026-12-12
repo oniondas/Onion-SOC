@@ -26,6 +26,9 @@
 #define DMA_HALF 1u
 #define DMA_WORD 2u
 
+// Attach the DMA interrupt (level 0..7). Optional; see dma.c for why to call it.
+drv_err_t dma_init(unsigned level);
+
 // Raw start: ctrl = DMA_SSIZE()|DMA_DSIZE()|DMA_SINC|DMA_DINC|DMA_SEXT from soc.h.
 drv_err_t dma_start(unsigned ch, const volatile void *src, volatile void *dst, uint32_t count, uint32_t ctrl);
 static inline int dma_busy(unsigned ch) { return DMA_STATUS(ch) & DMA_ST_BUSY; }
