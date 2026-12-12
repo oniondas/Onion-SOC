@@ -4,6 +4,15 @@
 #include "csr.h"
 
 static uint32_t tick_hz = SOC_CLK_HZ;
+static uint32_t ticks_per_us_q16;      // tick_hz / 10^6 in 16.16 fixed point
+
+// tick_hz / 10^6 as a 16.16 fixed-point number, without a 64-bit division:
+// tick_hz = a 10^6 + r, so the value is (a << 16) + r 65536 / 10^6, and
+// 65536 / 10^6 = 4096 / 62500, where r 4096 < 2^32 fits in 32 bits.
+static void update_q16(void) {
+    uint32_t a = tick_hz / 1000000u, r = tick_hz % 1000000u;
+    ticks_per_us_q16 = (a << 16) + (r * 4096u + 62499u) / 62500u;
+}
 static void (*alarm_cb)(void);
 static uint64_t alarm_deadline;
 static uint32_t alarm_period;          // 0 = one-shot
@@ -14,6 +23,7 @@ drv_err_t timer_init(uint32_t hz) {
     TIMER_CMP_HI = 0xFFFFFFFFu;        // no match while we change things
     TIMER_PRE = pre;
     tick_hz = SOC_CLK_HZ / (pre + 1u);
+    update_q16();
     return DRV_OK;
 }
 
@@ -32,12 +42,19 @@ uint64_t timer_now(void) {
 }
 
 uint32_t timer_us_to_ticks(uint32_t us) {
-    // 64-bit product: us * tick_hz overflows 32 bits after 43 us at 100 MHz.
-    return (uint32_t)(((uint64_t)us * tick_hz + 999999u) / 1000000u);
+    // ticks = us * tick_hz / 10^6 = (us * ticks_per_us_q16) >> 16, rounded up.
+    // A 32x32 -> 64-bit multiply is two instructions (mul, mulhu); the
+    // division it replaces would be a libgcc call of ~1 KB and ~100 cycles.
+    if (!ticks_per_us_q16) update_q16();
+    return (uint32_t)(((uint64_t)us * ticks_per_us_q16 + 0xFFFFu) >> 16);
 }
 
 void delay_ticks(uint32_t ticks) {
-    uint32_t end = TIMER_LO + ticks;
+    // We start somewhere inside the current tick, so waiting for the counter to
+    // advance by N can take as little as N - 1 full ticks. Waiting for N + 1
+    // edges guarantees at least N ticks (and at most N + 1). With one tick per
+    // clock the partial tick is irrelevant, so no extra tick is added.
+    uint32_t end = TIMER_LO + ticks + (TIMER_PRE ? 1u : 0u);
     while ((int32_t)(TIMER_LO - end) < 0) { }
 }
 void delay_us(uint32_t us) { delay_ticks(timer_us_to_ticks(us)); }

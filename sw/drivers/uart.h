@@ -54,6 +54,10 @@ size_t uart_rx_available(void);
 void   uart_flush(void);                           // wait until the last stop bit has left
 int    uart_tx_idle(void);
 
+// Interrupt mode: cb(arg, DRV_OK) runs in the ISR each time the TX ring, FIFO
+// and shifter have all run empty (the last stop bit has left the pin).
+void uart_on_tx_complete(drv_cb_t cb, void *arg);
+
 // DMA-fed transmit of a buffer that stays valid until cb runs. Uses DMA channel
 // 1 and the TX-empty interrupt; while it runs, uart_write() must not be used.
 drv_err_t uart_write_dma(const void *buf, size_t n, drv_cb_t cb, void *arg);

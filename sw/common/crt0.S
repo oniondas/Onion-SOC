@@ -36,6 +36,7 @@ _start:
 #   void trap_handler(uint32_t mcause, uint32_t mepc)
     .align 2
     .weak trap_handler
+    .globl trap_entry
 trap_entry:
     addi sp, sp, -64
     sw   ra,  0(sp)

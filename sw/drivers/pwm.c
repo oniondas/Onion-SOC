@@ -43,13 +43,17 @@ void pwm_set_compare(unsigned ch, uint32_t cmp) { if (ch < 4) PWM_CMP(ch) = cmp;
 drv_err_t pwm_set_duty_permille(unsigned ch, uint32_t pm) {
     if (ch > 3 || pm > 1000) return DRV_EINVAL;
     uint32_t steps = center_q ? top_q : top_q + 1u;
-    // 64-bit product: 65536 * 1000 does not fit comfortably with rounding added
-    PWM_CMP(ch) = (uint32_t)(((uint64_t)pm * steps + 500u) / 1000u);
+    // pm <= 1000 and steps <= 65536, so pm * steps < 2^26: 32 bits are enough
+    PWM_CMP(ch) = (pm * steps + 500u) / 1000u;
     return DRV_OK;
 }
 
 drv_err_t pwm_deadtime_ns(uint32_t ns) {
-    uint32_t clk = (uint32_t)(((uint64_t)ns * SOC_CLK_HZ + 999999999u) / 1000000000u);
+    // clocks = ceil(ns * f / 10^9) = ceil(ns * (f / 10^4) / 10^5). The longest
+    // dead time is 255 clocks, i.e. under 40 us for any clock above 6.4 MHz, so
+    // refusing ns > 40 000 keeps ns * (f / 10^4) inside 32 bits up to 1 GHz.
+    if (ns > 40000u) return DRV_EINVAL;
+    uint32_t clk = (ns * (SOC_CLK_HZ / 10000u) + 99999u) / 100000u;
     if (clk > 255) return DRV_EINVAL;
     PWM_DEADTIME = clk;
     return DRV_OK;

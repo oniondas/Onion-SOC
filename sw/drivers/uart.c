@@ -26,6 +26,10 @@ static const uint8_t *dma_ptr;
 static volatile uint32_t dma_left;
 static drv_cb_t dma_cb;
 static void *dma_arg;
+static drv_cb_t txc_cb;                 // "transmission complete" callback (IRQ mode)
+static void *txc_arg;
+
+void uart_on_tx_complete(drv_cb_t cb, void *arg) { txc_cb = cb; txc_arg = arg; }
 
 static inline void ctrl_write(uint32_t v) { ctrl_shadow = v; UART_CTRL = v; }
 
@@ -56,11 +60,18 @@ static void uart_isr(void) {
             dma_cb = 0;
             ctrl_write(ctrl_shadow & ~CTRL_TX_IRQ);
             cb(dma_arg, DRV_OK);
+        } else if (rb_empty(&tx_rb)) {
+            // FIFO empty, shifter idle and nothing queued: the transfer is
+            // complete. Only now switch the interrupt off. Switching it off as
+            // soon as the ring empties would leave up to 16 bytes still shifting
+            // out with no interrupt to mark the end, and a caller sleeping in
+            // PMU_WAIT_UNTIL(uart_tx_idle()) would never wake up.
+            ctrl_write(ctrl_shadow & ~CTRL_TX_IRQ);
+            if (txc_cb) txc_cb(txc_arg, DRV_OK);
         } else {
             uint32_t n = rb_used(&tx_rb);
             if (n > UART_FIFO) n = UART_FIFO;
             while (n--) UART_TXDATA = (uint8_t)rb_get(&tx_rb);
-            if (rb_empty(&tx_rb)) ctrl_write(ctrl_shadow & ~CTRL_TX_IRQ);
         }
     }
 }
@@ -90,10 +101,15 @@ drv_err_t uart_config(uint32_t baud, unsigned flags, unsigned irq_level) {
 uint32_t uart_bauddiv(void) { return div_q; }
 
 int32_t uart_baud_error_ppm(void) {
-    // (actual - wanted) / wanted in parts per million, in integer maths:
-    // actual = f / (div+1); multiply through by (div+1) to stay exact.
-    int64_t num = (int64_t)SOC_CLK_HZ - (int64_t)baud_q * (div_q + 1u);
-    return (int32_t)(num * 1000000 / ((int64_t)baud_q * (div_q + 1u)));
+    // error = (actual - wanted) / wanted = (f - baud (div+1)) / (baud (div+1)),
+    // after multiplying top and bottom by (div+1). In 32-bit integers only: a
+    // 64-bit division would pull 2.5 KB of libgcc (__divdi3) into every image.
+    //   d = f - baud (div+1)      |d| < baud, so d * 100 fits in 32 bits
+    //   ppm = d * 1e6 / B = (d * 100) / (B / 10^4),  B = baud (div+1) ~ f
+    // B / 10^4 is ~10 000 at 100 MHz, so the result is good to about 0.01 %.
+    uint32_t b = baud_q * (div_q + 1u);
+    int32_t d = (int32_t)(SOC_CLK_HZ - b);
+    return d * 100 / (int32_t)(b / 10000u);
 }
 
 void uart_write_byte(uint8_t b) {
@@ -164,6 +180,10 @@ size_t uart_rx_available(void) {
 }
 
 int uart_tx_idle(void) {
+    // Interrupt mode: the TX interrupt stays on until the last stop bit has
+    // left (see the ISR), so the shadow bit alone answers the question with a
+    // RAM read instead of an uncached bus read.
+    if (ctrl_shadow & CTRL_TX_IRQ) return 0;
     return rb_empty(&tx_rb) && !dma_left && !dma_cb &&
            (UART_STATUS & (UART_ST_TXEMPTY | UART_ST_TXBUSY)) == UART_ST_TXEMPTY;
 }

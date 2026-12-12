@@ -8,7 +8,7 @@ fails the test on any firmware [FAIL] line.
 import random
 import cocotb
 from cocotb.triggers import ClockCycles, RisingEdge, Edge, First
-from board import Board, now
+from board import Board, now, cyc
 
 
 @cocotb.test(timeout_time=60, timeout_unit="sec")
@@ -44,15 +44,15 @@ async def drivers(dut):
     await b.wait_line("@GPIO_IRQ")
     lat = []
     for k in range(3):
-        await ClockCycles(dut.clk, 300)
+        await cyc(300)
         dut.gpio_drv.value = 0xA0 | 0x10          # rising edge on pin 4
         t0 = now()
         while not (int(dut.gpio_o.value) >> 8) & 1:
             await Edge(dut.gpio_o)
         lat.append(now() - t0)
-        await ClockCycles(dut.clk, 50)
+        await cyc(50)
         dut.gpio_drv.value = 0xA0
-        await ClockCycles(dut.clk, 400)
+        await cyc(400)
     log.info("  GPIO pin-in -> pin-out latency through the driver: %s clocks", lat)
     expect(all(20 < x < 200 for x in lat), f"GPIO edge-to-response latency {lat}")
     b.gpio_latency = lat
@@ -91,7 +91,7 @@ async def drivers(dut):
         k = len(b.spi_rx)
         t_end = now() + 100_000
         while len(b.spi_rx) < k + 8 and now() < t_end:
-            await ClockCycles(dut.clk, 100)
+            await cyc(100)
         expect(b.spi_rx[k:k + 8] == tx, f"SPI mode {m} {'LSB' if lsb else 'MSB'}: slave saw the master's bytes")
 
     # ---- I2C: the EEPROM model's memory must hold the page
@@ -120,6 +120,7 @@ async def drivers(dut):
     passes = [l for l in b.lines if "[PASS]" in l]
     log.info("firmware: %d PASS, %d FAIL; bench: %d errors; exit code %d", len(passes), len(fails), len(errs), code)
     expect(any(l.startswith("  rebooted: cause TIMEOUT") for l in b.lines), "watchdog TIMEOUT reboot seen")
+    expect(not b.uart_errors, f"no UART framing errors {b.uart_errors[:3]}")
     assert not fails, f"firmware failures: {fails}"
     assert not errs, f"bench failures: {errs}"
     assert code == 0
