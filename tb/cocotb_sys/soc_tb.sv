@@ -13,7 +13,9 @@
 //     sda_tgt_low / scl_tgt_low (scl_tgt_low = clock stretching)
 // =============================================================================
 module soc_tb (
+`ifndef CLK_INTERNAL
   input  logic        clk,
+`endif
   input  logic        rst_ni,
   input  logic        uart_loop,
   input  logic        uart_rx_drv,
@@ -46,6 +48,13 @@ module soc_tb (
   output logic        pwm0_n,
   output logic        pwm1_p
 );
+`ifdef CLK_INTERNAL
+  // 100 MHz clock generated inside the simulator (Verilator --timing). A clock
+  // driven from Python costs two Python callbacks per cycle and limits the run
+  // to ~15 k cycles/s; this one runs at Verilator speed. Make: CLK_INTERNAL=1.
+  logic clk = 1'b0;
+  always #5 clk = ~clk;
+`endif
   logic uart_rx, spi_miso, scl_oe, sda_oe, jtag_tdo;
   logic [31:0] gpio_i;
   assign uart_rx  = uart_loop ? uart_tx : uart_rx_drv;

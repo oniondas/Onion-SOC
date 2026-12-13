@@ -11,6 +11,11 @@ SIM_BUILD       := sim_build
 EXTRA_ARGS      += -O3 -Wno-fatal -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM -Wno-WIDTHTRUNC -Wno-WIDTHEXPAND \
                    --x-assign fast --x-initial fast -CFLAGS -O2 \
                    +define+BOOTROM='"$(ROOT)/sw/bootrom/build/bootrom.hex"'
+ifeq ($(CLK_INTERNAL),1)
+EXTRA_ARGS      += --timing +define+CLK_INTERNAL
+SIM_BUILD       := sim_build_clk
+export CLK_INTERNAL
+endif
 MODULE          ?= test_drivers
 export PYTHONPATH := $(ROOT)/model:$(abspath .):$(PYTHONPATH)
 include $(shell cocotb-config --makefiles)/Makefile.sim

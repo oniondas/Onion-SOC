@@ -9,6 +9,7 @@ simulator runs at close to native Verilator speed between events. The models:
                bit level, same behaviour as the Verilator bench's C++ model
   pulses()     widths of high and low phases of any pin
 """
+import os
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge, FallingEdge, ClockCycles, Edge, First, Event, ReadOnly, Timer
@@ -56,7 +57,8 @@ class Board:
         d.sda_tgt_low.value = 0
         d.scl_tgt_low.value = 0
         d.rst_ni.value = 0
-        cocotb.start_soon(Clock(d.clk, CLK_NS, units="ns").start())
+        if os.environ.get("CLK_INTERNAL") != "1":      # else soc_tb.sv makes the clock
+            cocotb.start_soon(Clock(d.clk, CLK_NS, units="ns").start())
         await cyc(10)
         d.rst_ni.value = 1
         for c in (self._console(), self._uart_tx(), self._spi_slave(), self._i2c_target()):

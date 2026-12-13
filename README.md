@@ -92,6 +92,18 @@ a long dot product, but only 2.4× on the first, where requantising each output 
 is why the whole network gains 4.2× and not the 6.3× of a long dot product. No inference library
 is used.
 
+## Runs FreeRTOS
+
+The unmodified FreeRTOS kernel runs on a port written for this chip's CLIC
+(`sw/rtos/`): context switch in a lowest-level software interrupt, critical
+sections that raise the CLIC threshold so levels 5-7 are never delayed (20-cycle
+latency inside a kernel critical section), interrupts moved to their own stack by
+`mscratchcswl`, a drift-free tick and tickless idle with PMU stop. A six-task demo
+(UART shell, I2C sensor with alarm, DMA, button, LED) is checked at the pins in
+simulation. Design: [docs/rtos/README.md](docs/rtos/README.md); measurements,
+including why the direct-mapped D-cache sets the context-switch cost:
+[docs/rtos/RESULTS.md](docs/rtos/RESULTS.md).
+
 ## Silicon layout of the core
 
 The v2.2 core on its own (`rtl/core/`, without caches, memories or peripherals), taken from RTL to GDSII.
@@ -177,6 +189,9 @@ Register-level details: [memory_map.md](docs/spec/memory_map.md) and the per-blo
   the instruction-set simulator `model/iss.py`.
 - **System tests:** demos, UART boot, DMA and accelerator variants, JTAG debug through stock
   OpenOCD and GDB (47 checks), CLIC, PMU, SIMD and tiny ML tests, CoreMark and Dhrystone.
+- **Firmware tests:** the C driver layer (63 checks) and FreeRTOS (port measurements and the
+  six-task demo) on the full SoC with a cocotb board model (UART, SPI, I²C, pins):
+  `python3 tb/cocotb_sys/run.py`.
 - **Coverage:** 98.1 % line and branch, 90.1 % raw toggle (97.8 % with documented exclusions),
   measured on v2.1 and not yet re-measured on v2.2. Gaps and reasons: [coverage.md](docs/v2.1/coverage.md).
 
@@ -201,7 +216,7 @@ Requirements: Verilator 5.0 or newer, Python 3 with cocotb 1.9, `riscv64-unknown
 Yosys or `yowasp-yosys`.
 
 ```sh
-scripts/fetch_third_party.sh            # riscv-tests and CoreMark at pinned commits
+scripts/fetch_third_party.sh            # riscv-tests, CoreMark, FreeRTOS kernel at pinned commits
 make -C sw/bootrom && make -C sw/tests && make -C sw/demo
 make -C sw/bench/coremark && make -C sw/bench/dhrystone
 make -C sw/clictest && make -C sw/pmutest && make -C sw/simdbench && make -C sw/tinyml quick
@@ -210,6 +225,7 @@ make -C tb/verilator
 python3 scripts/run_isa_tests.py        # 159 tests, trace-compared against the ISS
 python3 scripts/run_system_tests.py     # demos, peripherals, JTAG debug, benchmarks
 (cd tb/cocotb && python3 run_all.py)    # unit tests
+python3 tb/cocotb_sys/run.py            # drivers and FreeRTOS on the full SoC (~15 min)
 
 sh syn/area_sky130.sh                   # core area, Sky130 HD
 ```
@@ -231,7 +247,7 @@ rtl/debug/      JTAG DTM and RISC-V debug module
 rtl/top/        soc_top; rtl/files.f is the file list
 model/          Python golden models, the ISS, tiny ML training and quantisation
 tb/             cocotb unit tests, Verilator full-SoC testbench
-sw/             boot ROM, runtime, tests, benchmarks, demos, tiny ML kernels
+sw/             boot ROM, runtime, drivers, FreeRTOS port, tests, benchmarks, demos, tiny ML
 scripts/        regressions, trace compare, coverage, demo
 syn/            Yosys flows (Artix-7, Sky130), OpenLane flow, constraints
 fpga/           Vivado and openXC7 builds for the Arty A7, board logs

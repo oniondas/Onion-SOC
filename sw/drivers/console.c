@@ -8,7 +8,12 @@
 #include "drv_common.h"
 #include "uart.h"
 
+// When set, every printf character goes here instead (e.g. into a buffer, as
+// sw/rtos/rtos_printf does to send one task's line in one piece).
+void (*console_redirect)(char);
+
 void lib_putc(char c) {
+    if (console_redirect) { console_redirect(c); return; }
 #ifdef CONSOLE_SIM
     SIM_PUTC = (uint8_t)c;
 #else

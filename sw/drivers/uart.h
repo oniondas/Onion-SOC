@@ -58,6 +58,14 @@ int    uart_tx_idle(void);
 // and shifter have all run empty (the last stop bit has left the pin).
 void uart_on_tx_complete(drv_cb_t cb, void *arg);
 
+// Interrupt mode: cb(arg, DRV_OK) runs in the UART interrupt after it has moved
+// one or more received bytes into the RX ring. An RTOS uses it to wake the task
+// that reads the UART instead of making it poll (sw/rtos/rtos_drv.c).
+void uart_on_rx(drv_cb_t cb, void *arg);
+
+// console.c: printf's output goes to this function instead, when it is set.
+extern void (*console_redirect)(char);
+
 // DMA-fed transmit of a buffer that stays valid until cb runs. Uses DMA channel
 // 1 and the TX-empty interrupt; while it runs, uart_write() must not be used.
 drv_err_t uart_write_dma(const void *buf, size_t n, drv_cb_t cb, void *arg);

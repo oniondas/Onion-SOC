@@ -1,6 +1,7 @@
 third_party/
 build/
 sim_build/
+sim_build_clk/
 obj_dir*/
 __pycache__/
 *.pyc
@@ -16,4 +17,5 @@ __pycache__/
 model/tinyml/data/
 model/tinyml/golden_logits.bin
 sw/**/build-quick/
+sw/**/build-rel/
 syn/openlane/core/src/core_rtl_icg.v

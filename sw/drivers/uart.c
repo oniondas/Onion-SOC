@@ -28,19 +28,25 @@ static drv_cb_t dma_cb;
 static void *dma_arg;
 static drv_cb_t txc_cb;                 // "transmission complete" callback (IRQ mode)
 static void *txc_arg;
+static drv_cb_t rxd_cb;                 // "bytes received" callback (IRQ mode)
+static void *rxd_arg;
 
 void uart_on_tx_complete(drv_cb_t cb, void *arg) { txc_cb = cb; txc_arg = arg; }
+void uart_on_rx(drv_cb_t cb, void *arg) { rxd_cb = cb; rxd_arg = arg; }
 
 static inline void ctrl_write(uint32_t v) { ctrl_shadow = v; UART_CTRL = v; }
 
 static void uart_isr(void) {
     uart_stats.irqs++;
     // RX: one load per byte; bit 31 set means the FIFO was empty.
+    int got = 0;
     for (;;) {
         uint32_t v = UART_RXDATA;
         if (v & 0x80000000u) break;
         if (!rb_put(&rx_rb, (uint8_t)v)) uart_stats.rx_dropped++;
+        got = 1;
     }
+    if (got && rxd_cb) rxd_cb(rxd_arg, DRV_OK);     // e.g. wake a task (sw/rtos)
     // TX: the interrupt only fires with the FIFO empty and the shifter idle, so
     // there are 16 free slots and no need to read STATUS before each store.
     if ((ctrl_shadow & CTRL_TX_IRQ) && (UART_STATUS & UART_ST_TXEMPTY)) {
