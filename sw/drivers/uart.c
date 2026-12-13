@@ -64,7 +64,13 @@ static void uart_isr(void) {
         } else if (dma_cb) {
             drv_cb_t cb = dma_cb;
             dma_cb = 0;
-            ctrl_write(ctrl_shadow & ~CTRL_TX_IRQ);
+            // Bytes queued with uart_write()/printf while the DMA was feeding the
+            // FIFO wait in the ring. Keep the interrupt on for them (it re-enters
+            // at once, the FIFO being empty, and the ring branch below sends
+            // them); switching it off here would strand them, and the next
+            // uart_flush() would wait forever. Found on the Arty, where printf
+            // shares this UART; the simulation's console did not.
+            if (rb_empty(&tx_rb)) ctrl_write(ctrl_shadow & ~CTRL_TX_IRQ);
             cb(dma_arg, DRV_OK);
         } else if (rb_empty(&tx_rb)) {
             // FIFO empty, shifter idle and nothing queued: the transfer is

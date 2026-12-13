@@ -4,11 +4,17 @@ UART loader and log everything the SoC prints.
 
   osoc_run.py <prog.bin> [--port /dev/ttyUSB1] [--baud 57600] [--secs 30] [--until TEXT]
               [--bit top.bit] [--log out.log] [--reload]
+              [--send TEXT=HEX ...] [--type TEXT=cmd|cmd ...]
 
   --bit     program the FPGA first (openFPGALoader -b arty, SRAM only); this also
             resets the SoC, so the boot ROM prints "OSOC" and waits for an image
   --reload  send the image again every time "OSOC" appears (the watchdog test in
             v2demo resets the whole SoC, which re-enters the boot ROM)
+  --send    when a console line contains TEXT, send the bytes HEX (stands in for a
+            test bench's UART sender, e.g. drvtest's "@UART_IRQ_RX 200")
+  --type    when a console line contains TEXT, type each command plus CR, one per
+            1.5 s (drives an interactive shell such as the FreeRTOS demo's)
+  Each --send/--type fires once per load of the image.
 
 Loader protocol (sw/bootrom/boot.S): host sends 'O''S''O''C', length (4 bytes LE),
 payload; the ROM stores it at 0x1000_0000, echoes the 32-bit byte sum (LE) and jumps.
@@ -23,7 +29,17 @@ ap.add_argument('prog'); ap.add_argument('--port', default='/dev/ttyUSB1')
 ap.add_argument('--baud', type=int, default=57600); ap.add_argument('--secs', type=float, default=30)
 ap.add_argument('--until'); ap.add_argument('--bit'); ap.add_argument('--log')
 ap.add_argument('--reload', action='store_true')
+ap.add_argument('--send', action='append', default=[])
+ap.add_argument('--type', action='append', default=[])
 a = ap.parse_args()
+
+def trig(spec):
+    t, _, v = spec.partition('=')
+    return t, v
+sends = [trig(x) for x in a.send]
+types = [trig(x) for x in a.type]
+fired = set()
+queue = []                      # (due time, bytes) for --type
 
 img = open(a.prog, 'rb').read()
 img += b'\0' * (-len(img) % 4)
@@ -60,13 +76,30 @@ def send():
 buf, loads, t0 = b'', 0, time.time()
 while time.time() - t0 < a.secs:
     buf += ser.read(256)
+    while queue and queue[0][0] <= time.time():
+        cmd = queue.pop(0)[1]
+        out('host: typing "%s"' % cmd)
+        ser.write(cmd.encode() + b'\r'); ser.flush()
     while b'\n' in buf:
         line, buf = buf.split(b'\n', 1)
         txt = line.decode('latin-1').rstrip('\r')
         out('| ' + txt)
         if txt.endswith('OSOC') and (loads == 0 or a.reload):
             loads += 1
+            fired.clear(); queue.clear()
             if not send(): sys.exit(2)
+        for i, (t, v) in enumerate(sends):
+            if t in txt and ('s', i) not in fired:
+                fired.add(('s', i))
+                data = bytes.fromhex(v)
+                out('host: sending %d bytes' % len(data))
+                ser.write(data); ser.flush()
+        for i, (t, v) in enumerate(types):
+            if t in txt and ('t', i) not in fired:
+                fired.add(('t', i))
+                now = time.time()
+                for k, cmd in enumerate(v.split('|')):
+                    queue.append((now + 1.0 + 1.5 * k, cmd))
         if a.until and a.until in txt:
             t0 = -1e9
 if buf: out('| ' + buf.decode('latin-1'))

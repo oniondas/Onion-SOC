@@ -137,7 +137,11 @@ python3 fpga/arty/host/osoc_run.py v2demo.bin   --bit onion_arty_div30.bit --bau
 `osoc_run.py` programs the FPGA (which resets the SoC), waits for the boot ROM's `OSOC`
 banner, sends the program with the loader header (`OSOC`, length, payload), checks the
 checksum the ROM echoes and logs every line with the host time. `--reload` sends the
-program again each time the SoC resets itself (the watchdog tests).
+program again each time the SoC resets itself (the watchdog tests). `--send TEXT=HEX`
+sends bytes when a console line contains `TEXT` (the board build of `sw/drvtest` uses it
+in place of the simulation bench's UART sender), and `--type TEXT=cmd|cmd` types commands
+into an interactive shell, one every 1.5 s (the FreeRTOS demo). See
+[docs/drivers/BOARD.md](../../docs/drivers/BOARD.md).
 
 `sw/fpga/ledshow` is a slow LED chaser (150 ms per step, timed with `mcycle`) for the
 board camera. Each sweep prints its cycle count, and the host time stamps between sweeps

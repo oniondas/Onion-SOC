@@ -74,7 +74,8 @@ or 80 MHz for the Vivado Arty builds, 33.33 MHz for the openXC7 build).
 
 Ported firmware that uses the drivers: `sw/v2demo` (all v2 peripherals, DMA
 FIR, sleep), `sw/fpga/ledshow` (board LED demo), `sw/drvtest` (system test),
-`sw/drvbench` (benchmarks).
+`sw/drvbench` (benchmarks). `make BOARD=1` builds the last two for the Arty
+board; results from a real board are in [BOARD.md](BOARD.md).
 
 ## Things the hardware forces on the driver (read before writing your own)
 

@@ -17,6 +17,14 @@
 // cost per iteration, K cycles. During a transfer, work_count * K is the time the
 // loop actually got; divided by the elapsed time that is the free share. Polled
 // transfers have no free time by construction (the CPU is the transfer).
+//
+// make BOARD=1 (Arty, fpga/arty): the UART is both the console and a device
+// under test, so every line goes into a RAM buffer (console_redirect) and is
+// printed at the boot ROM's console rate at the end. SOC_CLK_HZ stays at
+// 100 MHz, so the configured divisors, and with them every cycle count, match
+// the simulation; the line rates on the wire are scaled by f_clk / 100 MHz.
+// UART RX and I2C need the bench's sender and EEPROM and are skipped; SPI uses
+// the board's MOSI -> MISO loopback.
 #include <stdint.h>
 #include "lib.h"
 #include "drivers.h"
@@ -182,7 +190,7 @@ static __attribute__((noinline)) void rx_wait(uint32_t n, uint32_t lim) {
     while (uart_rx_available() < n && work < lim) work++;
 }
 
-static void bench_uart_rx(uint32_t baud, uint32_t n, const char *tag) {
+static void __attribute__((unused)) bench_uart_rx(uint32_t baud, uint32_t n, const char *tag) {
     char name[48];
     // polled: the CPU does nothing but poll
     uart_config(baud, 0, 0);
@@ -224,6 +232,11 @@ static void bench_uart_rx(uint32_t baud, uint32_t n, const char *tag) {
     uart_config(baud, 0, 0);
 }
 
+#ifdef BOARD
+#define SPI_EXPECT(i) (uint8_t)(i)      // MISO is wired to MOSI: we read back buf[]
+#else
+#define SPI_EXPECT(i) (uint8_t)(0xC3 ^ ((i) * 29))   // the bench's SPI slave
+#endif
 static void bench_spi(uint32_t hz, uint32_t n, const char *tag) {
     char name[48];
     uint32_t actual;
@@ -247,11 +260,11 @@ static void bench_spi(uint32_t hz, uint32_t n, const char *tag) {
     snprintf_u(name, tag, "_spi_irq_cycles"); B(name, c);
     snprintf_u(name, tag, "_spi_irq_free_permille"); B(name, free_pct_x10(work, c));
     int ok = 1;
-    for (uint32_t i = 0; i < n; i++) ok &= buf2[i] == (uint8_t)(0xC3 ^ (i * 29));
+    for (uint32_t i = 0; i < n; i++) ok &= buf2[i] == SPI_EXPECT(i);
     snprintf_u(name, tag, "_spi_ok"); B(name, ok);
 }
 
-static void bench_i2c(uint32_t hz, uint32_t n, const char *tag) {
+static void __attribute__((unused)) bench_i2c(uint32_t hz, uint32_t n, const char *tag) {
     char name[48];
     uint32_t actual;
     i2c_config(hz, &actual);
@@ -389,9 +402,26 @@ static void bench_latency(void) {
     irq_detach(CLIC_ID_MTI);
 }
 
+#ifdef BOARD
+extern void (*console_redirect)(char);
+static char cbuf[6144];
+static uint32_t cn;
+static void cbuf_putc(char c) { if (cn < sizeof cbuf) cbuf[cn++] = c; }
+static void cbuf_dump(void) {
+    console_redirect = 0;
+    irq_global_disable();
+    uart_config(115200, 0, 0);          // divisor 867: the boot ROM's console rate
+    for (uint32_t i = 0; i < cn; i++) uart_write_byte((uint8_t)cbuf[i]);
+    uart_flush();
+}
+#endif
+
 int main(void) {
     irq_init();
     timer_init(0);
+#ifdef BOARD
+    console_redirect = cbuf_putc;
+#endif
     printf("\n=== OnionSoC driver benchmarks (SOC_CLK_HZ %u) ===\n", SOC_CLK_HZ);
     calibrate();
     bench_calls();
@@ -399,11 +429,19 @@ int main(void) {
     bench_copy(4096);
     bench_uart_tx(115200, 128, "uart115k");
     bench_uart_tx(1000000, 256, "uart1m");
+#ifndef BOARD
     bench_uart_rx(1000000, 128, "uart1m");
+#endif
     bench_spi((SOC_CLK_HZ + 5) / 6, 256, "spi16m");
     bench_spi(1000000, 64, "spi1m");
+#ifndef BOARD
     bench_i2c(400000, 32, "i2c400k");
     bench_i2c(1000000, 32, "i2c1m");
+#else
+    printf("(board: UART RX and I2C benchmarks skipped: no bench sender, no EEPROM)\n");
+    printf("\n");
+    cbuf_dump();
+#endif
     printf("BENCH DONE\n");
     return 0;
 }

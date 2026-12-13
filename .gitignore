@@ -17,4 +17,5 @@ __pycache__/
 model/tinyml/data/
 model/tinyml/golden_logits.bin
 sw/**/build-quick/
+sw/**/build-board/
 syn/openlane/core/src/core_rtl_icg.v

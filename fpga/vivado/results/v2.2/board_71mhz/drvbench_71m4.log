@@ -1,0 +1,79 @@
+05:46:05 programming FPGA: top.bit
+05:46:07   empty
+05:46:07   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+05:46:07   Open file DONE
+05:46:07   Parse file DONE
+05:46:07   load program
+05:46:07   Load SRAM: [===========================                       ] 54.00%
+05:46:07   Load SRAM: [==================================================] 100.00%
+05:46:07   Done
+05:46:07   Shift IR 35
+05:46:07   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+05:46:07 | OSOC
+05:46:07 OSOC banner seen: sending drvbench.bin (19640 bytes, sum 0x00187fe9)
+05:46:10 boot ROM checksum echo: 0x00187fe9 -> OK
+05:46:10 | dtddddd	
+05:46:10 |  !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~	
+05:46:10 |  !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~	
+05:46:10 |  !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~	
+05:46:10 |  !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~L ¤´°´¬¬¸ÿ\äPÑËÛÊÚÅ×ÆÞæÏÏÞÿ\äPÓÂÛÊþÇÖ×ÖÆßÎþÿ\äPÑËÚÊÙÇ×ÎÞÍßÏÞÿ
+05:46:10 | === OnionSoC driver benchmarks (SOC_CLK_HZ 100000000) ===
+05:46:10 | #B work_loop_cycles_x1000 6001
+05:46:10 | #B call_gpio_set_raw_x100 734
+05:46:10 | #B call_gpio_set_drv_x100 750
+05:46:10 | #B call_gpio_toggle_raw_x100 1337
+05:46:10 | #B call_gpio_toggle_drv_x100 2076
+05:46:10 | #B call_timer64_raw_x100 1470
+05:46:10 | #B call_timer64_drv_x100 2956
+05:46:10 | @BAUDDIV 99
+05:46:10 | #B call_uart_byte_raw_x100 1562
+05:46:10 | #B call_uart_byte_drv_x100 2596
+05:46:10 | #B call_spi_byte_raw_x100 7150
+05:46:10 | #B call_spi_byte_drv_x100 8265
+05:46:10 | #B call_dma_1word_raw_x100 4668
+05:46:10 | #B call_dma_1word_drv_x100 9781
+05:46:10 | #B lat_clic_common_cycles 43
+05:46:10 | #B lat_clic_vectored_cycles 16
+05:46:10 | #B lat_clint_cycles 40
+05:46:10 | #B lat_timer_common_cycles 45
+05:46:10 | #B copy4k_cpu_bytes_cycles 118818
+05:46:10 | #B copy4k_cpu_words_cycles 15082
+05:46:10 | #B copy4k_dma_cycles 5474
+05:46:10 | #B copy4k_dma_ok 1
+05:46:10 | #B copy4k_dma_async_cycles 6141
+05:46:10 | #B copy4k_dma_async_free_permille 358
+05:46:10 | #B copy4k_dma_spm_cycles 2846
+05:46:10 | @BAUDDIV 867
+05:46:10 | #B uart115k_tx_polled_cycles 1111278
+05:46:10 | #B uart115k_tx_irq_cycles 1115050
+05:46:10 | #B uart115k_tx_irq_queue_cycles 2972
+05:46:10 | #B uart115k_tx_irq_free_permille 994
+05:46:10 | #B uart115k_tx_irq_irqs 9
+05:46:10 | #B uart115k_tx_dma_cycles 1113610
+05:46:10 | #B uart115k_tx_dma_free_permille 997
+05:46:10 | #B uart115k_tx_dma_irqs 9
+05:46:10 | #B uart115k_tx_irq_sleep_clocked_permille 6
+05:46:10 | @BAUDDIV 99
+05:46:10 | #B uart1m_tx_polled_cycles 256351
+05:46:10 | #B uart1m_tx_irq_cycles 263383
+05:46:10 | #B uart1m_tx_irq_queue_cycles 4990
+05:46:10 | #B uart1m_tx_irq_free_permille 951
+05:46:10 | #B uart1m_tx_irq_irqs 17
+05:46:10 | #B uart1m_tx_dma_cycles 260118
+05:46:10 | #B uart1m_tx_dma_free_permille 980
+05:46:10 | #B uart1m_tx_dma_irqs 17
+05:46:10 | #B uart1m_tx_irq_sleep_clocked_permille 50
+05:46:10 | #B spi16m_spi_hz 16666666
+05:46:10 | #B spi16m_spi_polled_cycles 26304
+05:46:10 | #B spi16m_spi_irq_cycles 36558
+05:46:10 | #B spi16m_spi_irq_free_permille 125
+05:46:10 | #B spi16m_spi_ok 1
+05:46:10 | #B spi1m_spi_hz 1000000
+05:46:10 | #B spi1m_spi_polled_cycles 57811
+05:46:10 | #B spi1m_spi_irq_cycles 60242
+05:46:10 | #B spi1m_spi_irq_free_permille 868
+05:46:10 | #B spi1m_spi_ok 1
+05:46:10 | (board: UART RX and I2C benchmarks skipped: no bench sender, no EEPROM)
+05:46:10 | 
+05:46:10 | BENCH DONE
+05:46:10 done, 1 load(s)

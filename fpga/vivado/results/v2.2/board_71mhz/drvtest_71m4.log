@@ -1,0 +1,139 @@
+05:52:09 programming FPGA: top.bit
+05:52:11   empty
+05:52:11   Jtag frequency : requested 10.00MHz  -> real 10.00MHz
+05:52:11   Open file DONE
+05:52:11   Parse file DONE
+05:52:11   load program
+05:52:11   Load SRAM: [===========================                       ] 54.00%
+05:52:11   Load SRAM: [==================================================] 100.00%
+05:52:11   Done
+05:52:11   Shift IR 35
+05:52:11   ir: 1 isc_done 1 isc_ena 0 init 1 done 1
+05:52:11 | OSOC
+05:52:11 OSOC banner seen: sending drvtest.bin (20952 bytes, sum 0x001a6a7c)
+05:52:14 boot ROM checksum echo: 0x001a6a7c -> OK
+05:52:14 | 
+05:52:14 | === OnionSoC driver test ===
+05:52:14 | @IRQ
+05:52:14 |   [PASS] common entry: level 5 first, then id order within level 2
+05:52:14 |   [PASS] three interrupts, one trap entry (tail chaining)
+05:52:14 |   [PASS] level 6 preempts a running level 1 handler
+05:52:14 |   [PASS] threshold 5 masks a level 5 interrupt
+05:52:14 |   [PASS] taken once the threshold is cleared
+05:52:14 |   [PASS] hardware-vectored handler ran once
+05:52:14 | @TIMER
+05:52:14 |   [PASS] 1 MHz tick: PRESCALE 99, tick rate exact
+05:52:14 |   delay_us(50) took 5114 cycles
+05:52:14 |   [PASS] delay_us(50) = 5000..5200 cycles
+05:52:14 |   [PASS] timer_now() 64-bit read is sane
+05:52:14 | @TIMER_PERIODIC 2000
+05:52:14 |   [PASS] periodic alarm fired 6 times
+05:52:14 |   timer_sleep_ticks(3000): 3212 ticks elapsed, core clocked 323 cycles
+05:52:14 |   [PASS] sleep lasted >= 3000 ticks with the core clock mostly off
+05:52:14 |   [PASS] gpio_write sets exactly the masked bits
+05:52:14 |   [PASS] gpio_set / gpio_clear
+05:52:14 |   [PASS] gpio_toggle
+05:52:14 | @GPIO_IN
+05:52:14 |   [PASS] gpio_read sees the bench's pattern on pins 4-7
+05:52:14 | @GPIO_IRQ
+05:52:14 |   pin 4 edge -> callback: 294 cycles (store, pad sync, CLIC, handler)
+05:52:14 |   pin 4 edge -> callback: 142 cycles (store, pad sync, CLIC, handler)
+05:52:14 |   pin 4 edge -> callback: 142 cycles (store, pad sync, CLIC, handler)
+05:52:14 |   [PASS] three rising edges on pin 4, three callbacks
+05:52:14 |   115200 Bd: BAUDDIV 867, error 64 ppm
+05:52:14 |   [PASS] 115200 Bd at 100 MHz: BAUDDIV 867, |error| < 100 ppm
+05:52:14 |   [PASS] 300 Bd refused (divisor > 16 bits)
+05:52:14 |   [PASS] 20 Mbaud: BAUDDIV 4
+05:52:14 | @UART_POLL_TX
+05:52:14 | polled hello from the UART driver@UART_POLL_RX 64
+05:52:14 host: sending 64 bytes
+05:52:14 |   polled, busy CPU: received 16 of 64, overrun flag 1
+05:52:14 |   [PASS] polled RX with a busy CPU keeps only the 16-byte FIFO
+05:52:14 | @UART_IRQ_RX 200
+05:52:14 host: sending 200 bytes
+05:52:15 |   IRQ ring, busy CPU: received 200 of 200, dropped 0, 203 interrupts
+05:52:15 |   [PASS] IRQ RX: all 200 bytes, in order, none dropped
+05:52:15 | @UART_IRQ_TX 200
+05:52:15 | 0UzÄé3X}¢Çì6[¥Êï9^¨Íò<a«Ðõ?d®ÓøBg±Öû Ej´Ùþ#Hm·Ü&Kpºß)Ns½â,QvÀå
+05:52:15 | /TyÃè2W|¡Æë5Z¤Éî8]§Ìñ;`ªÏô>c­Ò÷Af°ÕúDi³Øý"Gl¶Û%Jo¹Þ(Mr¼á+Pu¿ä	.SxÂç1V{ Åê4Y~£Èí7\¦Ëð:_©Î  [PASS] IRQ TX: 200-byte echo queued and sent (bench checks the line)
+05:52:15 | @UART_DMA_TX 100
+05:52:15 | ÿþýüûúùø÷öõôóòñðïîíìëêéèçæåäãâáàßÞÝÜÛÚÙØ×ÖÕÔÓÒÑÐÏÎÍÌËÊÉÈÇÆÅÄÃÂÁÀ¿¾½¼»º¹¸·¶µ´³²±°¯®­¬«ª©¨§¦¥¤£¢¡   [PASS] uart_write_dma accepted
+05:52:15 |   [PASS] DMA-fed TX completed
+05:52:15 | 
+05:52:15 |   [PASS] 25 MHz request clamps to f_clk/6 (CLKDIV 2)
+05:52:15 |   [PASS] 1 MHz: CLKDIV 49, exactly 1 MHz
+05:52:15 | @SPI 0 0
+05:52:15 |   mode 0 MSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer: slave's bytes received
+05:52:15 | @SPI 1 0
+05:52:15 |   mode 1 MSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer: slave's bytes received
+05:52:15 | @SPI 2 0
+05:52:15 |   mode 2 MSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer: slave's bytes received
+05:52:15 | @SPI 3 0
+05:52:15 |   mode 3 MSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer: slave's bytes received
+05:52:15 | @SPI 0 1
+05:52:15 |   mode 0 LSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer, LSB first: slave's bytes received
+05:52:15 | @SPI 1 1
+05:52:15 |   mode 1 LSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer, LSB first: slave's bytes received
+05:52:15 | @SPI 2 1
+05:52:15 |   mode 2 LSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer, LSB first: slave's bytes received
+05:52:15 | @SPI 3 1
+05:52:15 |   mode 3 LSB: rx 9f 01 .. ff
+05:52:15 |   [PASS] polled transfer, LSB first: slave's bytes received
+05:52:15 | @SPI 0 0
+05:52:15 |   [PASS] interrupt-driven transfer: 8 bytes
+05:52:15 |   [PASS] 100 kHz at 100 MHz: PRESCALE 249 (99.7 kHz)
+05:52:15 |   [PASS] 400 kHz: PRESCALE 61 (398.4 kHz)
+05:52:15 | @I2C
+05:52:15 |   [PASS] board: probe 0x50 NACKs (no EEPROM fitted)
+05:52:15 |   [PASS] board: write to 0x23 returns DRV_ENACK
+05:52:15 |   [PASS] board: bus free after the NACK
+05:52:15 |   [PASS] board: async access NACKs through the callback
+05:52:15 |   [PASS] 20 kHz edge: PRESC 0, TOP 4999
+05:52:15 |   50 Hz: PRESC 30 TOP 64515 -> 50 Hz
+05:52:15 |   [PASS] 50 Hz edge: PRESC 30, TOP 64515
+05:52:15 | @PWM edge 100 30 3
+05:52:15 |   [PASS] period callback ran (>= 12 periods)
+05:52:15 |   [PASS] 500 kHz center: TOP 100
+05:52:15 | @PWM center 200 50 0
+05:52:15 | @PWM_DONE
+05:52:15 | @DMA
+05:52:15 |   memcpy 256 bytes, src+0 dst+0: ok
+05:52:15 |   [PASS] dma_memcpy (cache-coherent, any alignment)
+05:52:15 |   memcpy 130 bytes, src+2 dst+6: ok
+05:52:15 |   [PASS] dma_memcpy (cache-coherent, any alignment)
+05:52:15 |   memcpy 77 bytes, src+1 dst+4: ok
+05:52:15 |   [PASS] dma_memcpy (cache-coherent, any alignment)
+05:52:15 |   memcpy 1 bytes, src+3 dst+0: ok
+05:52:15 |   [PASS] dma_memcpy (cache-coherent, any alignment)
+05:52:15 |   [PASS] dma_memcpy_async: callback, data correct
+05:52:15 |   [PASS] unmapped source: DRV_EBUS
+05:52:15 | @PMU
+05:52:15 |   PMU_WAIT_UNTIL: core clocked 302 cycles, SLEEPCYC 3637, wakes 1
+05:52:15 |   [PASS] race-free sleep until the alarm: slept, woke once
+05:52:15 |   stop: STOPCYC 2602, PWM moved 28 counts
+05:52:15 |   [PASS] stop: clocks stopped >= 2500 cycles, timer woke us
+05:52:15 |   [PASS] gated PWM reads 0
+05:52:15 |   [PASS] ungated PWM reads its TOP again
+05:52:15 | @WDT
+05:52:15 | OSOC
+05:52:15 OSOC banner seen: sending drvtest.bin (20952 bytes, sum 0x001a6a7c)
+05:52:17 boot ROM checksum echo: 0x001a6a7c -> OK
+05:52:17 |   rebooted: cause TIMEOUT
+05:52:17 |   [PASS] warning callback ran before the reset (note in the scratchpad)
+05:52:17 |   [PASS] watchdog timeout reset, cause read after reboot
+05:52:17 | OSOC
+05:52:17 OSOC banner seen: sending drvtest.bin (20952 bytes, sum 0x001a6a7c)
+05:52:20 boot ROM checksum echo: 0x001a6a7c -> OK
+05:52:20 |   rebooted: cause 2
+05:52:20 |   [PASS] early kick inside a closed window: EARLY reset
+05:52:20 |   [PASS] three kicks inside the window, no reset
+05:52:20 | 
+05:52:20 | DRIVER TEST DONE: 0 failure(s) after the last reset
+05:53:11 done, 3 load(s)

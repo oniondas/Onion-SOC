@@ -2,10 +2,12 @@
 
 All numbers come from `sw/drvbench` running on the v2.2 RTL in a cycle-accurate
 Verilator simulation (`tb/cocotb_sys/test_bench.py`), core clock 100 MHz
-nominal. They were **not** measured on the Arty board: the core, caches and
-buses are synchronous, so cycle counts carry over to the board unchanged and
-only times in microseconds scale with the real clock (71.43 MHz in the Vivado
-build). Raw results: `tb/cocotb_sys/logs/bench.json` after a run.
+nominal. The core, caches and buses are synchronous, so cycle counts carry
+over to the board unchanged and only times in microseconds scale with the real
+clock (71.43 MHz in the Vivado build). That was checked on a real Arty A7 on
+13 Dec 2026: the board build of `drvbench` gives the same cycle counts as the
+RTL simulation to within a few cycles; see [BOARD.md](BOARD.md). Raw results:
+`tb/cocotb_sys/logs/bench.json` after a run.
 
 Reproduce:
 

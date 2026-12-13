@@ -8,6 +8,14 @@
 //
 // The watchdog section resets the chip twice; the watchdog's CAUSE register
 // (which survives its own reset) tells main() where to continue.
+//
+// make BOARD=1 builds the same test for the Arty board (fpga/arty): the console
+// is the real UART, and the bench's pin models are replaced by the loopbacks in
+// arty_top.sv (gpio_i = rotl(gpio_o, 8), MISO = MOSI, I2C pulled up with no
+// device) and by the host loader (fpga/arty/host/osoc_run.py --send) for UART RX.
+// SOC_CLK_HZ stays at 100 MHz on purpose: every check is in clock cycles, so the
+// expected numbers are the simulation's; only the UART line rate scales with
+// the real clock (divisor 867 -> f_clk / 868 Bd, the boot ROM's console rate).
 #include <stdint.h>
 #include "lib.h"
 #include "drivers.h"
@@ -19,6 +27,18 @@ static void check(const char *what, int ok) {
 }
 static void spin(uint32_t n) { for (volatile uint32_t i = 0; i < n; i++) { } }
 static void wait_cycles(uint32_t n) { uint32_t t = cycles(); while (cycles() - t < n) { } }
+#ifdef BOARD
+#define CONSOLE_BAUD 115200u            // divisor 867 at the nominal 100 MHz = the boot ROM's
+#define HOST_WAIT    20000000u          // board: 200 ms nominal for the host to answer a marker
+// After the line carried bytes at another rate (or binary data with no gaps),
+// the host's receiver can stay out of step until it sees an idle line: give it
+// 20 character times of silence.
+static void host_resync(void) { uart_flush(); wait_cycles(20 * 8680); }
+#else
+#define CONSOLE_BAUD 20000000u
+#define HOST_WAIT    0u
+static void host_resync(void) { }
+#endif
 
 // ------------------------------------------------------------------ IRQ / CLIC
 static volatile uint32_t log_buf[16], log_n;
@@ -133,6 +153,10 @@ static void test_gpio(void) {
     check("gpio_toggle", (GPIO_OUT & 0xFF00u) == 0x2A00u);
     gpio_write(0xFF00u, 0);
     printf("@GPIO_IN\n");
+#ifdef BOARD
+    gpio_output(0xF0000000u);           // loopback: pins 4-7 read gpio_o[28:31]
+    gpio_write(0xF0000000u, 0xA0000000u);
+#endif
     wait_cycles(200);
     uint32_t in = gpio_read();
     check("gpio_read sees the bench's pattern on pins 4-7", (in & 0xF0u) == 0xA0u);
@@ -140,7 +164,23 @@ static void test_gpio(void) {
     gpio_irq_attach(4, on_pin4, 7);
     printf("@GPIO_IRQ\n");
     uint32_t t0 = cycles();
+#ifdef BOARD
+    gpio_write(0xF0000000u, 0);
+    wait_cycles(50);
+    for (int k = 0; k < 3; k++) {       // three rising edges on pin 4 from gpio_o[28]
+        uint32_t h = gpio_hits, e0 = cycles();
+        gpio_set(1u << 28);
+        while (gpio_hits == h && cycles() - e0 < 10000) { }
+        uint32_t lat = cycles() - e0;
+        printf("  pin 4 edge -> callback: %u cycles (store, pad sync, CLIC, handler)\n", lat);
+        gpio_clear(1u << 28);
+        gpio_clear(1u << 8);
+        wait_cycles(100);
+    }
+#else
     while (gpio_hits < 3 && cycles() - t0 < 200000) { if (GPIO_OUT & 0x100u) { wait_cycles(50); gpio_clear(1u << 8); } }
+#endif
+    (void)t0;
     gpio_irq_detach(4);
     check("three rising edges on pin 4, three callbacks", gpio_hits == 3);
 }
@@ -158,7 +198,10 @@ static void test_uart(void) {
           UART_BAUDDIV == 867 && uart_baud_error_ppm() < 100 && uart_baud_error_ppm() > -100);
     check("300 Bd refused (divisor > 16 bits)", uart_config(300, 0, 0) == DRV_EINVAL);
     uart_config(20000000, 0, 0);
-    check("20 Mbaud: BAUDDIV 4", UART_BAUDDIV == 4);
+    int div4 = UART_BAUDDIV == 4;
+    uart_config(CONSOLE_BAUD, 0, 0);    // board: back to the console rate before printing
+    host_resync();
+    check("20 Mbaud: BAUDDIV 4", div4);
 
     printf("@UART_POLL_TX\n");
     static const char msg[] = "polled hello from the UART driver";
@@ -167,7 +210,7 @@ static void test_uart(void) {
 
     // polled RX while the CPU is busy: the 16-byte FIFO overflows
     printf("@UART_POLL_RX 64\n");
-    wait_cycles(64 * 50 + 2000);        // 64 frames of 50 clocks, CPU "busy"
+    wait_cycles(64 * 50 + 2000 + (HOST_WAIT ? HOST_WAIT + 64 * 8680 : 0));   // 64 frames, CPU "busy"
     int got = 0;
     while (uart_read_byte() >= 0) got++;
     int ovr = (UART_STATUS >> 4) & 1;
@@ -176,10 +219,10 @@ static void test_uart(void) {
     check("polled RX with a busy CPU keeps only the 16-byte FIFO", got == 16 && ovr);
 
     // interrupt RX into the ring: nothing lost while the CPU is busy
-    uart_config(20000000, UART_RX_IRQ | UART_TX_IRQ, 3);
+    uart_config(CONSOLE_BAUD, UART_RX_IRQ | UART_TX_IRQ, 3);
     irq_global_enable();
     printf("@UART_IRQ_RX 200\n");
-    wait_cycles(200 * 50 + 3000);
+    wait_cycles(200 * 50 + 3000 + (HOST_WAIT ? HOST_WAIT + 200 * 8680 : 0));
     got = (int)uart_read(big, sizeof big);
     int ok = got == 200;
     for (int i = 0; i < got; i++) ok &= big[i] == (uint8_t)(i * 37 + 11);
@@ -189,22 +232,35 @@ static void test_uart(void) {
     printf("@UART_IRQ_TX 200\n");
     uart_write(big, 200);               // returns once queued
     uart_flush();
+    host_resync();
     check("IRQ TX: 200-byte echo queued and sent (bench checks the line)", uart_tx_idle());
 
     printf("@UART_DMA_TX 100\n");
     for (int i = 0; i < 100; i++) big[i] = (uint8_t)(255 - i);
     dma_done = 0;
-    check("uart_write_dma accepted", uart_write_dma(big, 100, on_uart_dma, 0) == DRV_OK);
-    while (!dma_done) { }
+    uart_flush();                       // board: the marker line above is still in the TX ring,
+                                        // and uart_write_dma refuses (DRV_EBUSY) until it drains
+    drv_err_t de = uart_write_dma(big, 100, on_uart_dma, 0);
+    check("uart_write_dma accepted", de == DRV_OK);
+    if (de == DRV_OK) { while (!dma_done) { } }
     uart_flush();
+    host_resync();
     check("DMA-fed TX completed", dma_done == 1);
-    uart_config(20000000, 0, 0);
+    uart_config(CONSOLE_BAUD, 0, 0);
+#ifdef BOARD
+    printf("\n");                      // end the binary echo lines
+#endif
 }
 
 // ------------------------------------------------------------------ SPI
 static volatile int spi_done;
 static void on_spi(void *a, drv_err_t e) { (void)a; (void)e; spi_done = 1; }
 
+#ifdef BOARD
+#define SPI_EXPECT(i) tx[i]             // MISO is wired to MOSI on the board
+#else
+#define SPI_EXPECT(i) (uint8_t)(0xC3 ^ ((i) * 29))   // the bench's SPI slave
+#endif
 static void test_spi(void) {
     uint32_t hz;
     spi_config(25000000, SPI_MODE0, &hz);
@@ -221,7 +277,7 @@ static void test_spi(void) {
         spi_xfer(tx, rx, 8);
         spi_deselect();
         int ok = 1;
-        for (int i = 0; i < 8; i++) ok &= rx[i] == (uint8_t)(0xC3 ^ (i * 29));
+        for (int i = 0; i < 8; i++) ok &= rx[i] == SPI_EXPECT(i);
         printf("  mode %u %s: rx %02x %02x .. %02x\n", m, lsb ? "LSB" : "MSB", rx[0], rx[1], rx[7]);
         check(lsb ? "polled transfer, LSB first: slave's bytes received" : "polled transfer: slave's bytes received", ok);
     }
@@ -234,7 +290,7 @@ static void test_spi(void) {
     while (!spi_done) { }
     spi_deselect();
     int ok = 1;
-    for (int i = 0; i < 8; i++) ok &= rx[i] == (uint8_t)(0xC3 ^ (i * 29));
+    for (int i = 0; i < 8; i++) ok &= rx[i] == SPI_EXPECT(i);
     check("interrupt-driven transfer: 8 bytes", ok);
 }
 
@@ -250,6 +306,23 @@ static void test_i2c(void) {
     check("400 kHz: PRESCALE 61 (398.4 kHz)", I2C_PRESCALE == 61 && hz == 398406);
     i2c_config(4000000, &hz);           // fast for the simulator
     printf("@I2C\n");
+#ifdef BOARD
+    // No I2C device on the Arty (lines only pulled up): every access must end in
+    // a clean NACK with the bus released, polled and interrupt-driven.
+    {
+        static const uint8_t b3[3] = {1, 2, 3};
+        check("board: probe 0x50 NACKs (no EEPROM fitted)", i2c_probe(0x50) == DRV_ENACK);
+        check("board: write to 0x23 returns DRV_ENACK", i2c_write(0x23, b3, 3) == DRV_ENACK);
+        check("board: bus free after the NACK", !(I2C_STATUS & (1u << 4)));
+        irq_global_enable();
+        i2c_res = 1;
+        uint32_t t0 = cycles();
+        i2c_transfer_async(0x50, b3, 1, 0, 0, on_i2c, 0, 3);
+        while (i2c_res == 1 && cycles() - t0 < 1000000) { }
+        check("board: async access NACKs through the callback", i2c_res == DRV_ENACK);
+        return;
+    }
+#endif
     static const uint8_t page[9] = {0x40, 0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x23, 0x45, 0x67};
     check("probe 0x50 acks", i2c_probe(0x50) == DRV_OK);
     check("probe 0x23 nacks", i2c_probe(0x23) == DRV_ENACK);
@@ -406,20 +479,35 @@ int main(void) {
         test_dma();
         test_pmu();
         printf("@WDT\n");
+        host_resync();                  // board: a reset cutting a character off mid-frame
+                                        // would garble the boot ROM's "OSOC" for the host
         // RAM survives the reset but crt0 clears .bss, so the failure count is
         // lost; the bench counts the [FAIL] lines itself.
         irq_global_enable();
         warned = 0;
-        wdt_on_warning(1000, on_warn, 6);
-        wdt_start(4000, 0, WDT_F_LOCK);
+        wdt_on_warning(3000, on_warn, 6);  // 3000 cycles of warning: room for the printf below
+        wdt_start(6000, 0, WDT_F_LOCK);
         while (!warned) { }
+#ifdef BOARD
+        // A character still shifting out when the reset hits garbles the boot
+        // ROM's "OSOC" for the host, so leave a note in the scratchpad instead
+        // (crt0 clears .bss; the scratchpad keeps its contents across the reset).
+        REG32(SPM_BASE + 0x1FF0u) = 0x5741524Eu;   // "WARN"
+#else
         printf("  warning callback ran, now hanging\n");
+#endif
         for (;;) { }
     }
     if (cause == WDT_CAUSE_TIMEOUT) {
         printf("  rebooted: cause TIMEOUT\n");
+#ifdef BOARD
+        check("warning callback ran before the reset (note in the scratchpad)",
+              REG32(SPM_BASE + 0x1FF0u) == 0x5741524Eu);
+        REG32(SPM_BASE + 0x1FF0u) = 0;
+#endif
         check("watchdog timeout reset, cause read after reboot", 1);
         wdt_clear_cause();
+        host_resync();
         // window: kick too early -> EARLY reset
         wdt_start(20000, 5000, WDT_F_WINDOW);
         wait_cycles(1000);
@@ -435,9 +523,13 @@ int main(void) {
         while (wdt_remaining() > 4000) { }
         wdt_kick();
     }
-    check("three kicks inside the window, no reset", wdt_reset_cause() == WDT_CAUSE_NONE);
-    printf("\nDRIVER TEST DONE: %d failure(s) after the last reset\n", failures);
-    // the watchdog cannot be stopped once LOCKed, but this one is not locked
+    int alive = wdt_reset_cause() == WDT_CAUSE_NONE;
+    // Stop it before printing: the watchdog cannot be stopped once LOCKed, but
+    // this one is not. (On the board printf waits for the UART, which takes far
+    // longer than the 20000-cycle period: stopping it after the printf, as this
+    // test first did, let it reset the chip in the middle of the last line.)
     WDT_CTRL = 0;
+    check("three kicks inside the window, no reset", alive);
+    printf("\nDRIVER TEST DONE: %d failure(s) after the last reset\n", failures);
     return failures;
 }
