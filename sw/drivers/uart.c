@@ -46,7 +46,7 @@ static void uart_isr(void) {
         if (!rb_put(&rx_rb, (uint8_t)v)) uart_stats.rx_dropped++;
         got = 1;
     }
-    if (got && rxd_cb) rxd_cb(rxd_arg, DRV_OK);     // e.g. wake a task (sw/rtos)
+    if (got && rxd_cb) rxd_cb(rxd_arg, DRV_OK);     // e.g. wake an RTOS task
     // TX: the interrupt only fires with the FIFO empty and the shifter idle, so
     // there are 16 free slots and no need to read STATUS before each store.
     if ((ctrl_shadow & CTRL_TX_IRQ) && (UART_STATUS & UART_ST_TXEMPTY)) {

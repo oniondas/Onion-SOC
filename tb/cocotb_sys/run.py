@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Build the firmware images and run the firmware-level cocotb tests.
 Usage: tb/cocotb_sys/run.py [test ...]   (logs in tb/cocotb_sys/logs/)
-  tests: drivers  rtosbench  rtosbench_rel  rtosdemo   (default: all)
+  tests: drivers   (default: all)
+FreeRTOS firmware and its tests live in github.com/oniondas/Onionsoc-FreeRTOS.
 The clock is generated inside the simulator (CLK_INTERNAL=1, Verilator --timing),
 about 10x faster than a cocotb Python clock."""
 import os
@@ -11,10 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 #        name            cocotb module     firmware        make target  image
-ALL = [("drivers",       "test_drivers",   "sw/drvtest",   "all",       "build/drvtest.hex"),
-       ("rtosbench",     "test_rtosbench", "sw/rtosbench", "all",       "build/rtosbench.hex"),
-       ("rtosbench_rel", "test_rtosbench", "sw/rtosbench", "release",   "build-rel/rtosbench.hex"),
-       ("rtosdemo",      "test_rtosdemo",  "sw/rtosdemo",  "all",       "build/rtosdemo.hex")]
+ALL = [("drivers",       "test_drivers",   "sw/drvtest",   "all",       "build/drvtest.hex")]
 TESTS = [t for t in ALL if len(sys.argv) < 2 or t[0] in sys.argv[1:]]
 os.makedirs(os.path.join(HERE, "logs"), exist_ok=True)
 subprocess.run(["make", "-s", "-C", os.path.join(ROOT, "sw/bootrom")], check=True)

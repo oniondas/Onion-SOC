@@ -21,9 +21,3 @@ if [ ! -f syn/pdk/sky130_fd_sc_hd__tt_025C_1v80.lib ]; then
   curl -sSfL -o syn/pdk/sky130_fd_sc_hd__tt_025C_1v80.lib \
     https://raw.githubusercontent.com/The-OpenROAD-Project/OpenROAD-flow-scripts/8ba54e723175036fbe1a3541c7a1141cfc4f83b9/flow/platforms/sky130hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib
 fi
-# FreeRTOS kernel (MIT) for the RTOS firmware (sw/rtos, sw/rtosdemo, sw/rtosbench).
-# Only the portable kernel is used; the OnionSoC port is sw/rtos/port.
-if [ ! -d third_party/freertos-kernel ]; then
-  git clone -q https://github.com/FreeRTOS/FreeRTOS-Kernel.git third_party/freertos-kernel
-  git -C third_party/freertos-kernel checkout -q 4403197721d5b8eb997866dc4a905485a585e184   # V11.3.3
-fi

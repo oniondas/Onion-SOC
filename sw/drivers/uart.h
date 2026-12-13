@@ -60,7 +60,7 @@ void uart_on_tx_complete(drv_cb_t cb, void *arg);
 
 // Interrupt mode: cb(arg, DRV_OK) runs in the UART interrupt after it has moved
 // one or more received bytes into the RX ring. An RTOS uses it to wake the task
-// that reads the UART instead of making it poll (sw/rtos/rtos_drv.c).
+// that reads the UART instead of making it poll (Onionsoc-FreeRTOS: lib/rtos_drv.c).
 void uart_on_rx(drv_cb_t cb, void *arg);
 
 // console.c: printf's output goes to this function instead, when it is set.

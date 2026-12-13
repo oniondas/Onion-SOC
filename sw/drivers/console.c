@@ -9,7 +9,7 @@
 #include "uart.h"
 
 // When set, every printf character goes here instead (e.g. into a buffer, as
-// sw/rtos/rtos_printf does to send one task's line in one piece).
+// the FreeRTOS layer's rtos_printf does to send a line in one piece).
 void (*console_redirect)(char);
 
 void lib_putc(char c) {
